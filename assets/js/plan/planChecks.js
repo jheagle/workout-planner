@@ -10,7 +10,7 @@
  */
 
 import { convertWeight, formatAmount } from '../data/units.js'
-import { canMake, roundToEquipment } from './gymProfile.js'
+import { canMake, isAssisted, roundToEquipment } from './gymProfile.js'
 import { PHASE_PACE, parseDate, reachableMax } from './planSchedule.js'
 
 export const LIMITS = {
@@ -80,6 +80,8 @@ export const checkGoal = (goal, context) => {
   const exercise = context.exercises.find(row => row.id === String(goal.exerciseId))
   if (!exercise) {
     errors.push(error('goal.exerciseId', `exercise ${goal.exerciseId} isn't one this gym's equipment allows`))
+  } else if (isAssisted(exercise.load)) {
+    errors.push(error('goal.exerciseId', `${exercise.name} is assisted (less weight is harder); a goal is a lift that adds weight`))
   }
   if (!isWholeIn(goal.weeks, LIMITS.minWeeks, LIMITS.maxWeeks)) {
     errors.push(error('goal.weeks', `must be a whole number of weeks from ${LIMITS.minWeeks} to ${LIMITS.maxWeeks}`))
@@ -209,14 +211,23 @@ const setsByWeek = (items, weekCount) => {
   return totals
 }
 
-/** The heaviest entry of each loaded lift in each week: exerciseId -> weekIndex -> entry. */
+/**
+ * How much harder one weight is than another on this equipment: the difference in weight, turned around on an
+ * assisted machine (less counterweight is harder). Positive: `weight` is harder than `than`.
+ */
+const harderBy = (equipment, weight, than) => isAssisted(equipment) ? than - weight : weight - than
+
+/**
+ * The hardest entry of each loaded lift in each week (the heaviest, or on an assisted machine the least
+ * counterweight): exerciseId -> weekIndex -> entry.
+ */
 const topWeights = items => {
   const tops = new Map()
   known(items).filter(({ item, exercise }) => exercise.loadedEquipment && item.weight).forEach(entry => {
     if (!tops.has(entry.exercise.id)) tops.set(entry.exercise.id, new Map())
     const byWeek = tops.get(entry.exercise.id)
     const top = byWeek.get(entry.weekIndex)
-    if (!top || entry.item.weight.amount > top.item.weight.amount) byWeek.set(entry.weekIndex, entry)
+    if (!top || harderBy(entry.exercise.load, entry.item.weight.amount, top.item.weight.amount) > 0) byWeek.set(entry.weekIndex, entry)
   })
   return tops
 }
@@ -452,6 +463,9 @@ const otherTrainingRested = ({ weeks, items }, context) => {
  * Each lift's top weight rises at most its phase's jump a week (10% in a bulk, 5% in a cut; or one step of its
  * equipment, when that's more), starting from its last logged session. A lighter week isn't the baseline for the
  * week after it: the climb carries on from the build week before. Dropping is always fine.
+ *
+ * An assisted machine climbs the other way: its counterweight drops at most one step a week (a share of a
+ * counterweight isn't a share of the effort), and more help is always fine.
  */
 const weightsRiseGradually = ({ items }, { schedule }) => {
   const errors = []
@@ -465,6 +479,15 @@ const weightsRiseGradually = ({ items }, { schedule }) => {
       if (item.weight.unit !== equipment.unit) return // weightsFitEquipment reports it
       const week = schedule[weekIndex]
       const { maxJump } = PHASE_PACE[week ? week.phase : 'maintain']
+      if (isAssisted(equipment)) {
+        const least = previous && previous.amount - equipment.step
+        if (previous && item.weight.amount < least - EPSILON) {
+          errors.push(error(`${path}.weight`, `${exercise.name} drops from ${formatAmount(previous.amount)} to ${weightText(item.weight)} ` +
+            `of counterweight after ${previous.label}; at most one step (${formatAmount(equipment.step)}) less a week, so ${formatAmount(least)} ${equipment.unit} or more`))
+        }
+        if (!week || week.kind !== 'lighter') previous = { amount: item.weight.amount, label: `week ${weekIndex + 1}` }
+        return
+      }
       const allowed = previous && Math.max(previous.amount * (1 + maxJump), previous.amount + equipment.step)
       if (previous && item.weight.amount > allowed + EPSILON) {
         errors.push(error(`${path}.weight`, `${exercise.name} jumps from ${formatAmount(previous.amount)} to ${weightText(item.weight)} ` +
@@ -477,8 +500,9 @@ const weightsRiseGradually = ({ items }, { schedule }) => {
 }
 
 /**
- * A lighter week has at most 60% of the sets of the build week before it, and no lift heavier than in that week.
- * The taper week has at most 70% of the sets (its weights follow the usual climb).
+ * A lighter week has at most 60% of the sets of the build week before it, and no lift harder than in that week (not
+ * heavier, or on an assisted machine not less counterweight). The taper week has at most 70% of the sets (its weights
+ * follow the usual climb).
  */
 const lighterWeeksAreLighter = ({ weeks, items }, { schedule }) => {
   if (weeks.length !== schedule.length) return [] // weeksMatchGoal reports it
@@ -499,9 +523,11 @@ const lighterWeeksAreLighter = ({ weeks, items }, { schedule }) => {
     for (const byWeek of tops.values()) {
       const entry = byWeek.get(weekIndex)
       const build = byWeek.get(before)
-      if (entry && build && entry.item.weight.unit === build.item.weight.unit && entry.item.weight.amount > build.item.weight.amount + EPSILON) {
-        errors.push(error(`${entry.path}.weight`, `${entry.exercise.name} is heavier than in week ${before + 1} ` +
-          `(${weightText(build.item.weight)}); a lighter week keeps it there or below`))
+      if (entry && build && entry.item.weight.unit === build.item.weight.unit &&
+        harderBy(entry.exercise.load, entry.item.weight.amount, build.item.weight.amount) > EPSILON) {
+        const assisted = isAssisted(entry.exercise.load)
+        errors.push(error(`${entry.path}.weight`, `${entry.exercise.name} is ${assisted ? 'harder (less counterweight)' : 'heavier'} than in week ${before + 1} ` +
+          `(${weightText(build.item.weight)}); a lighter week keeps it there or ${assisted ? 'above' : 'below'}`))
       }
     }
   })

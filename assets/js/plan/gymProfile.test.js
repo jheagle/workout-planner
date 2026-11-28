@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { canMake, isLoaded, joshuaProfile, loadFor, roundToEquipment } from './gymProfile.js'
+import { canMake, isAssisted, isLoaded, joshuaProfile, loadFor, roundToEquipment } from './gymProfile.js'
 
 const barbell = { unit: 'lbs', min: 45, step: 5 }
 const dumbbells = { unit: 'kg', min: 2.5, step: 2.5, max: 40 }
@@ -9,6 +9,14 @@ describe('isLoaded', () => {
     expect(isLoaded(barbell)).toBe(true)
     expect(isLoaded({})).toBe(false)
     expect(isLoaded(undefined)).toBe(false)
+  })
+})
+
+describe('isAssisted', () => {
+  test('only equipment marked assisted: its weight helps', () => {
+    expect(isAssisted({ unit: 'lbs', min: 10, step: 10, assisted: true })).toBe(true)
+    expect(isAssisted(barbell)).toBe(false)
+    expect(isAssisted(null)).toBe(false)
   })
 })
 

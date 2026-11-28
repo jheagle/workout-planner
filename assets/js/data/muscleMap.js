@@ -122,6 +122,9 @@ export const exerciseShares = {
   'Diamond push-ups': { [U]: 50, [M]: 70, [FD]: 50, ...pressTriceps(100) },
   'Pike Push-ups': { [U]: 40, [FD]: 100, [SD]: 40, ...pressTriceps(60) },
   'Triceps Dips': { [M]: 60, [FD]: 50, ...pressTriceps(100) },
+  // The assisted pull-up/dip machine: kneeling on a pad, so a bit less core than the free version (no core shares
+  // here anyway); otherwise the same muscles. Added 2026-11-28 (LJS-2).
+  'Assisted Dips': { [M]: 60, [FD]: 50, ...pressTriceps(100) },
   'Seated Dip': { [M]: 50, [FD]: 30, ...pressTriceps(100) },
   'Biceps Push-ups': { [U]: 40, [M]: 50, [FD]: 70, ...pressTriceps(100), [BI]: 40 },
 
@@ -145,6 +148,7 @@ export const exerciseShares = {
 
   // Back
   'Pull-ups': { [LATS]: 100, [RH]: 50, [MT]: 50, [RD]: 30, [BI]: 50, [BR]: 50, [FF]: 40 },
+  'Assisted Pull-ups': { [LATS]: 100, [RH]: 50, [MT]: 50, [RD]: 30, [BI]: 50, [BR]: 50, [FF]: 40 },
   'Chin-ups': { [LATS]: 100, [RH]: 40, [MT]: 40, [RD]: 20, [BI]: 80, [BR]: 50, [FF]: 40 },
   'Mixed grip chin/pull-up': { [LATS]: 100, [RH]: 50, [MT]: 50, [RD]: 20, [BI]: 60, [BR]: 50, [FF]: 40 },
   'Archer Pull-ups': { [LATS]: 100, [RH]: 50, [MT]: 50, [RD]: 20, [BI]: 60, [BR]: 50, [FF]: 50 },

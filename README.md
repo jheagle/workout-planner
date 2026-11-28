@@ -79,7 +79,9 @@ days and time there are to train. A plan&#39;s weights must be ones the equipmen
 lbs with 2.5 lb plates), so every weight is rounded to its equipment&#39;s steps.</p>
 <p>A loaded piece of equipment is <code>{unit, min, step, max}</code>: it makes min, min + step, min + 2 x step, ... up to max
 (no max: no limit). A barbell with a 45 lb bar and 2.5 lb plates is min 45, step 5 (one plate a side). Equipment
-with no weight of its own (a bench, a pull-up bar) is <code>{}</code>. LJS-2, 2026-11-26.</p>
+with no weight of its own (a bench, a pull-up bar) is <code>{}</code>.</p>
+<p>An assisted machine (<code>assisted: true</code>) runs backwards: its weight is a counterweight that helps, so less is harder.
+Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.</p>
 </dd>
 <dt><a href="#module_generatePlan">generatePlan</a></dt>
 <dd><p>The plan generator: the model proposes, code checks. Build the context, check the goal (an unrealistic goal never
@@ -622,6 +624,7 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~weightedSetsByMuscleAndDay()](#module_planChecks..weightedSetsByMuscleAndDay) ⇒ <code>Map.&lt;string, Map.&lt;number, number&gt;&gt;</code>
         * [~weightedSetsByGroupAndDay()](#module_planChecks..weightedSetsByGroupAndDay) ⇒ <code>Map.&lt;string, Map.&lt;number, number&gt;&gt;</code>
         * [~setsByWeek()](#module_planChecks..setsByWeek)
+        * [~harderBy()](#module_planChecks..harderBy)
         * [~topWeights()](#module_planChecks..topWeights)
         * [~buildWeekBefore()](#module_planChecks..buildWeekBefore)
         * [~weeksMatchGoal()](#module_planChecks..weeksMatchGoal)
@@ -730,10 +733,18 @@ Weighted sets per muscle group per day (a group's muscles added up: upper and lo
 All the sets planned in each week, by week index.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
+<a name="module_planChecks..harderBy"></a>
+
+### planChecks~harderBy()
+How much harder one weight is than another on this equipment: the difference in weight, turned around on an
+assisted machine (less counterweight is harder). Positive: `weight` is harder than `than`.
+
+**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..topWeights"></a>
 
 ### planChecks~topWeights()
-The heaviest entry of each loaded lift in each week: exerciseId -> weekIndex -> entry.
+The hardest entry of each loaded lift in each week (the heaviest, or on an assisted machine the least
+counterweight): exerciseId -> weekIndex -> entry.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..buildWeekBefore"></a>
@@ -857,12 +868,16 @@ Each lift's top weight rises at most its phase's jump a week (10% in a bulk, 5% 
 equipment, when that's more), starting from its last logged session. A lighter week isn't the baseline for the
 week after it: the climb carries on from the build week before. Dropping is always fine.
 
+An assisted machine climbs the other way: its counterweight drops at most one step a week (a share of a
+counterweight isn't a share of the effort), and more help is always fine.
+
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..lighterWeeksAreLighter"></a>
 
 ### planChecks~lighterWeeksAreLighter()
-A lighter week has at most 60% of the sets of the build week before it, and no lift heavier than in that week.
-The taper week has at most 70% of the sets (its weights follow the usual climb).
+A lighter week has at most 60% of the sets of the build week before it, and no lift harder than in that week (not
+heavier, or on an assisted machine not less counterweight). The taper week has at most 70% of the sets (its weights
+follow the usual climb).
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..lastWeekTestsGoal"></a>
@@ -903,13 +918,17 @@ lbs with 2.5 lb plates), so every weight is rounded to its equipment's steps.
 
 A loaded piece of equipment is `{unit, min, step, max}`: it makes min, min + step, min + 2 x step, ... up to max
 (no max: no limit). A barbell with a 45 lb bar and 2.5 lb plates is min 45, step 5 (one plate a side). Equipment
-with no weight of its own (a bench, a pull-up bar) is `{}`. LJS-2, 2026-11-26.
+with no weight of its own (a bench, a pull-up bar) is `{}`.
+
+An assisted machine (`assisted: true`) runs backwards: its weight is a counterweight that helps, so less is harder.
+Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.
 
 
 * [gymProfile](#module_gymProfile)
     * _static_
         * [.joshuaProfile](#module_gymProfile.joshuaProfile) : <code>GymProfile</code>
         * [.loadFor](#module_gymProfile.loadFor) ⇒ <code>Object</code> \| <code>null</code>
+        * [.isAssisted](#module_gymProfile.isAssisted) ⇒ <code>boolean</code>
         * [.isLoaded](#module_gymProfile.isLoaded) ⇒ <code>boolean</code>
         * [.roundToEquipment](#module_gymProfile.roundToEquipment) ⇒ <code>Object</code>
         * [.canMake](#module_gymProfile.canMake) ⇒ <code>boolean</code>
@@ -930,6 +949,8 @@ WP/equipment). The equipment ids are the ones in database/equipment.
 - Machines differ, so the ones he uses have their own entry in `machines` (by exercise id); the rest use the
   general `machine` and `cable_machine` values, which are guesses.
 - No weighted chin-ups (the cause of his brachialis injury): pull-up bar exercises take no weight in a plan.
+- Past his pull-up max, the way on is the assisted pull-up/dip machine (it took him from 3-5 pull-ups to 12):
+  counterweight in steps of 10, plus a +5.
 
 **Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
 <a name="module_gymProfile.loadFor"></a>
@@ -946,6 +967,17 @@ otherwise the first of its equipment that takes a weight. Null for a bodyweight 
 | profile | <code>GymProfile</code> |  |
 | exerciseId | <code>string</code> |  |
 | equipmentIds | <code>Array.&lt;string&gt;</code> | the equipment the exercise needs |
+
+<a name="module_gymProfile.isAssisted"></a>
+
+### gymProfile.isAssisted ⇒ <code>boolean</code>
+Whether the equipment's weight helps instead of loads (an assisted pull-up machine): less weight is harder.
+
+**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
+
+| Param | Type |
+| --- | --- |
+| equipment | <code>Equipment</code> | 
 
 <a name="module_gymProfile.isLoaded"></a>
 
@@ -996,6 +1028,7 @@ Whether the equipment can make exactly this weight, in its own unit.
 | [step] | <code>number</code> | the smallest change in weight |
 | [max] | <code>number</code> | the heaviest weight it makes (none: no limit) |
 | [addOns] | <code>Array.&lt;number&gt;</code> | small weights that go on top (a 5 lb dial); listed, not used by plans yet |
+| [assisted] | <code>boolean</code> | the weight is a counterweight that helps (an assisted pull-up machine): less is harder |
 
 <a name="module_gymProfile..Machine"></a>
 
@@ -1012,6 +1045,7 @@ Whether the equipment can make exactly this weight, in its own unit.
 | step | <code>number</code> |  |
 | [max] | <code>number</code> |  |
 | [addOns] | <code>Array.&lt;number&gt;</code> |  |
+| [assisted] | <code>boolean</code> |  |
 
 <a name="module_gymProfile..GymProfile"></a>
 
@@ -1036,6 +1070,7 @@ Whether the equipment can make exactly this weight, in its own unit.
 | equipment | <code>Object.&lt;string, Equipment&gt;</code> | by equipment id; missing means the gym doesn't have it |
 | mustInclude | <code>Array.&lt;string&gt;</code> | exercise ids |
 | avoid | <code>Array.&lt;string&gt;</code> | exercise ids |
+| [prefer] | <code>Array.&lt;string&gt;</code> | exercise ids to pick over others that work the same muscles (guidance for the model, not a check) |
 | [deloadEvery] | <code>number</code> \| <code>null</code> | a lighter week every this many weeks (default 4; 0 or null: none) |
 | [phases] | <code>Array.&lt;{phase: string, from: string, to: (string\|undefined)}&gt;</code> | 'cut', 'maintain' or 'bulk' from one date to another ('YYYY-MM-DD', both ends included); a date outside them is maintain |
 
@@ -1892,10 +1927,10 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | name | <code>string</code> |  |
 | equipment | <code>Array.&lt;string&gt;</code> | equipment ids it needs, all in the gym |
 | loadedEquipment | <code>string</code> \| <code>null</code> | the one that takes the weight, or null |
-| load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise |
+| load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder) |
 | muscles | <code>Array.&lt;{muscleId: string, groupId: string, name: string, share: number}&gt;</code> | share of the work, 0-100; groupId is the muscle's group (its parent, or itself) |
 | last | <code>Object</code> \| <code>null</code> |  |
-| estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit |
+| estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit; null on an assisted machine |
 
 <a name="PlanContext"></a>
 

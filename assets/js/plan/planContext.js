@@ -9,7 +9,7 @@
 import { convertWeight, workoutWeight } from '../data/units.js'
 import { localDate } from '../data/localDate.js'
 import { musclePriority } from '../data/musclePriority.js'
-import { loadFor } from './gymProfile.js'
+import { isAssisted, loadFor } from './gymProfile.js'
 import { buildSchedule } from './planSchedule.js'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
@@ -102,6 +102,8 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
         .filter(({ weight, reps }) => weight && reps)
         .map(({ weight, reps }) => estimateMax(convertWeight(weight.amount, weight.unit, profile.unit), reps))
       const loaded = loadFor(profile, id, equipment)
+      // A one-rep max from a counterweight means nothing: on an assisted machine more weight is easier
+      const assisted = Boolean(loaded && isAssisted(loaded.load))
       return {
         id,
         name: row.name,
@@ -117,7 +119,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
         last: last
           ? { date: last.date, sets: last.sets ?? null, reps: last.reps ?? null, weight: lastWeight }
           : null,
-        estimatedMax: maxes.length ? { amount: round1(Math.max(...maxes)), unit: profile.unit } : null
+        estimatedMax: maxes.length && !assisted ? { amount: round1(Math.max(...maxes)), unit: profile.unit } : null
       }
     })
     // Only what this gym can do: every piece of equipment the exercise needs is there, and it isn't a no-go
@@ -158,11 +160,11 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
  * @property {string[]} equipment - equipment ids it needs, all in the gym
  * @property {(string|null)} loadedEquipment - the one that takes the weight, or null
  * @property {(Equipment|null)} load - the weights it can be set to: its own machine's (gymProfile machines) or its
- * equipment's; null for a bodyweight exercise
+ * equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder)
  * @property {Array<{muscleId: string, groupId: string, name: string, share: number}>} muscles - share of the work,
  * 0-100; groupId is the muscle's group (its parent, or itself)
  * @property {({date: string, sets: (number|null), reps: (number|null), weight: ({amount: number, unit: string}|null)}|null)} last
- * @property {({amount: number, unit: string}|null)} estimatedMax - in the profile's unit
+ * @property {({amount: number, unit: string}|null)} estimatedMax - in the profile's unit; null on an assisted machine
  */
 
 /**
