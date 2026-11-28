@@ -316,6 +316,78 @@ describe('checkPlan with lighter weeks', () => {
   })
 })
 
+describe('checkPlan with an assisted machine', () => {
+  // The assisted pull-up machine: the weight is a counterweight, so less is harder. Last session: 60 lbs of help.
+  const profile = () => ({
+    ...fixtureProfile(),
+    equipment: { ...fixtureProfile().equipment, assisted_machine: { unit: 'lbs', min: 10, step: 10, assisted: true } }
+  })
+  const rows = () => {
+    const base = fixtureRows()
+    return {
+      ...base,
+      exercises: [...base.exercises, { _id: 'assisted', name: 'Assisted pull-up' }],
+      exerciseMuscle: [...base.exerciseMuscle, { exercise_id: 'assisted', muscle_id: '9', muscle_rank: 100 }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'assisted', equipment_id: 'assisted_machine' }],
+      workouts: [...base.workouts, { exercise_id: 'assisted', date: '2026-11-23', sets: 2, reps: 8, weight: '60', unit: 'lbs' }]
+    }
+  }
+  const context = (goal = fixtureGoal()) => buildPlanContext({ goal, profile: profile(), rows: rows(), today: fixtureToday() })
+  // The valid plan with the assisted pull-up added to every day, at each week's counterweight
+  const planWithAssisted = counterweights => {
+    const plan = validPlan()
+    plan.weeks.forEach((week, index) => week.days.forEach(day => day.exercises.push({
+      exerciseId: 'assisted', equipmentId: 'assisted_machine', sets: day.exercises[0].sets, reps: 8, weight: { amount: counterweights[index], unit: 'lbs' }
+    })))
+    return plan
+  }
+  const assistedErrors = errors => errors.filter(error => /Assisted pull-up/.test(error.message))
+
+  test('less help one step a week passes, and more help is always fine', () => {
+    expect(checkPlan(planWithAssisted([50, 40, 40, 30]), context())).toEqual([])
+    expect(checkPlan(planWithAssisted([70, 80, 70, 60]), context())).toEqual([])
+  })
+
+  test('the counterweight drops at most one step a week, from the last session', () => {
+    // Like the climb of a lift, judged on each week's hardest set (the first one, when they tie)
+    expect(assistedErrors(checkPlan(planWithAssisted([40, 30, 30, 20]), context()))).toEqual([{
+      path: 'weeks[0].days[0].exercises[3].weight',
+      message: 'Assisted pull-up drops from 60 to 40 lbs of counterweight after the last session; at most one step (10) less a week, so 50 lbs or more'
+    }])
+  })
+
+  test('the hardest set of a week is the one with the least help', () => {
+    const plan = planWithAssisted([50, 40, 40, 30])
+    plan.weeks[1].days[0].exercises[3].weight.amount = 30 // two steps below week 1's 50
+    expect(paths(assistedErrors(checkPlan(plan, context())))).toEqual(['weeks[1].days[0].exercises[3].weight'])
+  })
+
+  test('a lighter week keeps the help at the build week\'s or more', () => {
+    const goal = { ...fixtureGoal(), weeks: 8 }
+    const plan = {
+      summary: 'Eight weeks with a lighter week 4.',
+      weeks: [60, 50, 40, 30, 30, 20, 20, 10].map((counterweight, index) => ({
+        week: index + 1,
+        days: [{ dayOfWeek: 1, exercises: [{ exerciseId: 'assisted', equipmentId: 'assisted_machine', sets: 1, reps: 8, weight: { amount: counterweight, unit: 'lbs' } }] }]
+      }))
+    }
+    expect(assistedErrors(checkPlan(plan, context(goal)))).toEqual([{
+      path: 'weeks[3].days[0].exercises[0].weight',
+      message: 'Assisted pull-up is harder (less counterweight) than in week 3 (40 lbs); a lighter week keeps it there or above'
+    }])
+  })
+
+  test('no one-rep max from a counterweight, and no goal on an assisted machine', () => {
+    const goal = { exerciseId: 'assisted', weight: { amount: 20, unit: 'lbs' }, reps: 8, weeks: 6 }
+    const assisted = context(goal).exercises.find(exercise => exercise.id === 'assisted')
+    expect(assisted.estimatedMax).toBeNull()
+    expect(checkGoal(goal, context(goal))).toEqual([{
+      path: 'goal.exerciseId',
+      message: 'Assisted pull-up is assisted (less weight is harder); a goal is a lift that adds weight'
+    }])
+  })
+})
+
 describe('formatErrors', () => {
   test('one line each, the field first', () => {
     expect(formatErrors([{ path: 'weeks[0]', message: 'too much' }, { path: '', message: 'empty' }])).toBe('- weeks[0]: too much\n- plan: empty')

@@ -30,9 +30,11 @@ export const planInstructions = () => [
   'When profile.firstExercise is set, every session starts with it.',
   `- sets from ${LIMITS.minSets} to ${LIMITS.maxSets} (or profile.setsPerExercise.min to max, when set), reps from ${LIMITS.minReps} to ${LIMITS.maxReps}, whole numbers.`,
   '- profile.repMaxes (by exercise id) is the most reps the person can do of a bodyweight exercise. Plan no more than that in one set, and with 2+ sets ' +
-  `no more than ${percent(LIMITS.multiSetRepShare)} of it a set (rounded down).`,
+  `no more than ${percent(LIMITS.multiSetRepShare)} of it a set (rounded down). To build past it, add an assisted version of the exercise when there is one.`,
   '- An exercise with a loadedEquipment names it as equipmentId and has a weight its load can make: in load.unit, ' +
   'load.min + a whole number of load.step, never above load.max (load.addOns are not used). An exercise without one has equipmentId null and weight null.',
+  '- When load.assisted is true, the weight is a counterweight that helps: less weight is harder. It progresses down, never more than one load.step less from one week to the next; ' +
+  'more help is always fine. In a lighter week it stays at the build week\'s counterweight or more.',
   `- A session fits profile.sessionMinutes: ${LIMITS.warmUpMinutes} minutes of warm-up plus ${LIMITS.minutesPerSet} minutes per set.`,
   `- Weighted sets per muscle (sets x the muscle's share / 100) are at most ${LIMITS.maxWeeklySets} a week. ` +
   `A muscle with ${LIMITS.hardDaySets} or more weighted sets in a day is worked hard; never hard on two days in a row (Sunday to Monday counts).`,
@@ -49,7 +51,8 @@ export const planInstructions = () => [
   `  - taper: at most ${percent(LIMITS.taperSetsShare)} of the sets of the build week before it.`,
   '  - test: the goal lift for the goal\'s reps, at the goal weight (rounded to its equipment) or more.',
   '',
-  'Aim: reach the goal safely, train the way profile.style describes, and give the muscles marked needsPriority a bit more of the weekly work. Keep the plan simple ' +
+  'Aim: reach the goal safely, train the way profile.style describes, and give the muscles marked needsPriority a bit more of the weekly work. ' +
+  'Pick the exercises on profile.prefer over others that work the same muscles. Keep the plan simple ' +
   'enough to follow: the same few exercises on the same days from week to week, changing sets, reps and weights.',
   'The summary is two or three plain sentences: the approach and how the weights progress.'
 ].join('\n')

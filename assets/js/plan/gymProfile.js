@@ -5,7 +5,10 @@
  *
  * A loaded piece of equipment is `{unit, min, step, max}`: it makes min, min + step, min + 2 x step, ... up to max
  * (no max: no limit). A barbell with a 45 lb bar and 2.5 lb plates is min 45, step 5 (one plate a side). Equipment
- * with no weight of its own (a bench, a pull-up bar) is `{}`. LJS-2, 2026-11-26.
+ * with no weight of its own (a bench, a pull-up bar) is `{}`.
+ *
+ * An assisted machine (`assisted: true`) runs backwards: its weight is a counterweight that helps, so less is harder.
+ * Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.
  * @module gymProfile
  */
 
@@ -13,6 +16,9 @@ import { convertWeight } from '../data/units.js'
 
 // Joshua's exercises that the profile names (ids in database/exercises)
 const PULL_UPS = '3f5817f7-a212-4269-a5d6-9086cba77589'
+const ASSISTED_PULL_UPS = '40e3e747-e45d-496e-ac53-9e502ab54721'
+const ASSISTED_DIPS = 'cf455583-b066-4618-8666-ae162a073b7f'
+const LEG_PRESS = 'd9c14862-d76a-41a7-b25b-890d27a8c00e' // the pin-stack one
 
 /**
  * Joshua's gym and week, from his notes on 2026-11-27 (the full list, with what's still unknown, is in tm:
@@ -24,6 +30,8 @@ const PULL_UPS = '3f5817f7-a212-4269-a5d6-9086cba77589'
  * - Machines differ, so the ones he uses have their own entry in `machines` (by exercise id); the rest use the
  *   general `machine` and `cable_machine` values, which are guesses.
  * - No weighted chin-ups (the cause of his brachialis injury): pull-up bar exercises take no weight in a plan.
+ * - Past his pull-up max, the way on is the assisted pull-up/dip machine (it took him from 3-5 pull-ups to 12):
+ *   counterweight in steps of 10, plus a +5.
  * @type {GymProfile}
  */
 export const joshuaProfile = {
@@ -50,6 +58,7 @@ export const joshuaProfile = {
     machine: { unit: 'lbs', min: 10, step: 10 },
     cable_machine: { unit: 'lbs', min: 10, step: 10, max: 200 }, // some stacks step 7.5: not mapped yet
     t_bar_row: { unit: 'lbs', min: 0, step: 10 },
+    assisted_machine: { unit: 'lbs', min: 10, step: 10, addOns: [5], assisted: true }, // most counterweight not checked
     bench: {},
     decline_bench: {},
     back_extension_bench: {},
@@ -82,14 +91,22 @@ export const joshuaProfile = {
     // the exercise is linked to (logged 120, 125); its steps are a guess from those.
     '8b6ff304-7371-4d58-9835-a694dc0365f1': { equipment: 'machine', name: 'lat pulldown (fixed bar on a hinge)', unit: 'lbs', min: 10, step: 10, addOns: [5] },
     'd9c14862-d76a-41a7-b25b-890d27a8c00e': { equipment: 'machine', name: 'leg press (pin stack)', unit: 'lbs', min: 20, step: 20, addOns: [5, 10] },
-    '8556e381-4883-44c2-be3a-78c3e78e2f66': { equipment: 'machine', name: 'seated lower-back extension', unit: 'lbs', min: 10, step: 10, addOns: [5] }
+    '8556e381-4883-44c2-be3a-78c3e78e2f66': { equipment: 'machine', name: 'seated lower-back extension', unit: 'lbs', min: 10, step: 10, addOns: [5] },
+    // Added 2026-11-28. Front pulldown: this gym's plate-loaded iso-lateral one, his usual pulldown. Logged per arm:
+    // the carriage (about 10) plus the plates on one side, so 90 = 10 + 45 + 35; 5s are hard to find, so steps of 10.
+    'c308dd45-f1d9-435a-bc29-703765858e86': { equipment: 'machine', name: 'iso-lateral front pulldown (plate-loaded, per arm)', unit: 'lbs', min: 10, step: 10 }
   },
   // The most reps he can do in one set, for bodyweight exercises: pull-ups about 12 (14 once). Logs: 10 a set lately.
   repMaxes: { [PULL_UPS]: 12 },
   mustInclude: [PULL_UPS], // exercise ids every week must have
   avoid: [ // exercise ids a plan must never use
-    'f0a889fb-6ce0-4511-ae93-9836b71b204c' // Lateral Raises: the previous gym's machine; this gym has none (cable or dumbbells instead)
+    'f0a889fb-6ce0-4511-ae93-9836b71b204c', // Lateral Raises: the previous gym's machine; this gym has none (cable or dumbbells instead)
+    'b4076566-ed95-4a63-b294-826c54c69097' // MTS Front Pulldown: the previous gym's pin machine; here it's the Front pulldown
   ],
+  // Exercise ids to pick over others that work the same muscles. The pin-stack leg press is quicker than the
+  // plate-loaded one (Linear Leg Press), which takes a lot of plates to set up. Assisted pull-ups and dips are the
+  // way past his pull-up max.
+  prefer: [LEG_PRESS, ASSISTED_PULL_UPS, ASSISTED_DIPS],
   deloadEvery: 4, // a lighter week every 4th week (Joshua's history dips about every 3-4 weeks)
   // Joshua's phases from his Garmin weight (checked with him 2026-11-27): bulk Sep 2024 to Jul 2025, cut Mar to Jun
   // 2026, bulk since Aug 2026, cut Mar to Jun 2027 (his usual pattern, confirmed).
@@ -108,6 +125,7 @@ export const joshuaProfile = {
  * @property {number} [step] - the smallest change in weight
  * @property {number} [max] - the heaviest weight it makes (none: no limit)
  * @property {number[]} [addOns] - small weights that go on top (a 5 lb dial); listed, not used by plans yet
+ * @property {boolean} [assisted] - the weight is a counterweight that helps (an assisted pull-up machine): less is harder
  */
 
 /**
@@ -119,6 +137,7 @@ export const joshuaProfile = {
  * @property {number} step
  * @property {number} [max]
  * @property {number[]} [addOns]
+ * @property {boolean} [assisted]
  */
 
 /**
@@ -142,6 +161,8 @@ export const joshuaProfile = {
  * @property {Object<string, Equipment>} equipment - by equipment id; missing means the gym doesn't have it
  * @property {string[]} mustInclude - exercise ids
  * @property {string[]} avoid - exercise ids
+ * @property {string[]} [prefer] - exercise ids to pick over others that work the same muscles (guidance for the
+ * model, not a check)
  * @property {(number|null)} [deloadEvery] - a lighter week every this many weeks (default 4; 0 or null: none)
  * @property {Array<{phase: string, from: string, to: (string|undefined)}>} [phases] - 'cut', 'maintain' or 'bulk'
  * from one date to another ('YYYY-MM-DD', both ends included); a date outside them is maintain
@@ -164,6 +185,13 @@ export const loadFor = (profile, exerciseId, equipmentIds) => {
   const equipmentId = equipmentIds.find(id => isLoaded(profile.equipment[id]))
   return equipmentId ? { equipmentId, load: profile.equipment[equipmentId] } : null
 }
+
+/**
+ * Whether the equipment's weight helps instead of loads (an assisted pull-up machine): less weight is harder.
+ * @param {Equipment} equipment
+ * @returns {boolean}
+ */
+export const isAssisted = equipment => Boolean(equipment && equipment.assisted)
 
 /**
  * Whether the equipment takes a weight (a barbell, a machine) or not (a bench).
