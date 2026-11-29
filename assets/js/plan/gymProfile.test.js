@@ -80,6 +80,13 @@ describe('joshuaProfile', () => {
     })
   })
 
+  test('every exercise it names is a real exercise', () => {
+    const { repMaxes, prefer, avoid, mustInclude, firstExercise } = joshuaProfile
+    ;[...Object.keys(repMaxes), ...prefer, ...avoid, ...mustInclude, firstExercise].forEach(exerciseId => {
+      expect(existsSync(`database/exercises/${exerciseId}.json`)).toBe(true)
+    })
+  })
+
   test('training days, other training and the first exercise fit together', () => {
     const { trainingDays, otherTraining, daysPerWeek, firstExercise, mustInclude } = joshuaProfile
     expect(trainingDays).toHaveLength(daysPerWeek)

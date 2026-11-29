@@ -16,8 +16,7 @@ import { convertWeight } from '../data/units.js'
 
 // Joshua's exercises that the profile names (ids in database/exercises)
 const PULL_UPS = '3f5817f7-a212-4269-a5d6-9086cba77589'
-const ASSISTED_PULL_UPS = '40e3e747-e45d-496e-ac53-9e502ab54721'
-const ASSISTED_DIPS = 'cf455583-b066-4618-8666-ae162a073b7f'
+const TRICEPS_DIPS = 'f594d60a-e5a1-4052-ae24-ec3780a55dda' // on the dip bars
 const LEG_PRESS = 'd9c14862-d76a-41a7-b25b-890d27a8c00e' // the pin-stack one
 
 /**
@@ -58,7 +57,7 @@ export const joshuaProfile = {
     machine: { unit: 'lbs', min: 10, step: 10 },
     cable_machine: { unit: 'lbs', min: 10, step: 10, max: 200 }, // some stacks step 7.5: not mapped yet
     t_bar_row: { unit: 'lbs', min: 0, step: 10 },
-    assisted_machine: { unit: 'lbs', min: 10, step: 10, addOns: [5], assisted: true }, // most counterweight not checked
+    assisted_machine: { unit: 'lbs', min: 10, step: 10, max: 180, addOns: [5], assisted: true }, // max: about 180, not checked lately
     bench: {},
     decline_bench: {},
     back_extension_bench: {},
@@ -96,17 +95,19 @@ export const joshuaProfile = {
     // the carriage (about 10) plus the plates on one side, so 90 = 10 + 45 + 35; 5s are hard to find, so steps of 10.
     'c308dd45-f1d9-435a-bc29-703765858e86': { equipment: 'machine', name: 'iso-lateral front pulldown (plate-loaded, per arm)', unit: 'lbs', min: 10, step: 10 }
   },
-  // The most reps he can do in one set, for bodyweight exercises: pull-ups about 12 (14 once). Logs: 10 a set lately.
-  repMaxes: { [PULL_UPS]: 12 },
+  // The most reps he can do in one set, for bodyweight exercises: pull-ups about 12 (14 once; logs: 10 a set lately).
+  // Dips (2026-11-28): 15 comfortably, 22 at most; 10 with 70 lbs on a dip belt (added weight isn't modelled yet: WP-9).
+  repMaxes: { [PULL_UPS]: 12, [TRICEPS_DIPS]: 22 },
   mustInclude: [PULL_UPS], // exercise ids every week must have
   avoid: [ // exercise ids a plan must never use
     'f0a889fb-6ce0-4511-ae93-9836b71b204c', // Lateral Raises: the previous gym's machine; this gym has none (cable or dumbbells instead)
     'b4076566-ed95-4a63-b294-826c54c69097' // MTS Front Pulldown: the previous gym's pin machine; here it's the Front pulldown
   ],
   // Exercise ids to pick over others that work the same muscles. The pin-stack leg press is quicker than the
-  // plate-loaded one (Linear Leg Press), which takes a lot of plates to set up. Assisted pull-ups and dips are the
-  // way past his pull-up max.
-  prefer: [LEG_PRESS, ASSISTED_PULL_UPS, ASSISTED_DIPS],
+  // plate-loaded one (Linear Leg Press), which takes a lot of plates to set up. Not the assisted pull-ups or dips: he
+  // doesn't need help on either now (the first real run put him on assisted dips at the least help, which was really
+  // bodyweight dips). They stay available for building past a max, a cut or a bad day.
+  prefer: [LEG_PRESS],
   deloadEvery: 4, // a lighter week every 4th week (Joshua's history dips about every 3-4 weeks)
   // Joshua's phases from his Garmin weight (checked with him 2026-11-27): bulk Sep 2024 to Jul 2025, cut Mar to Jun
   // 2026, bulk since Aug 2026, cut Mar to Jun 2027 (his usual pattern, confirmed).
