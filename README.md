@@ -635,6 +635,7 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~exercisesAreKnown()](#module_planChecks..exercisesAreKnown)
         * [~setsAndRepsInRange()](#module_planChecks..setsAndRepsInRange)
         * [~repsWithinMax()](#module_planChecks..repsWithinMax)
+        * [~assistedRepsCapped()](#module_planChecks..assistedRepsCapped)
         * [~weightsFitEquipment()](#module_planChecks..weightsFitEquipment)
         * [~sessionsFitTheTime()](#module_planChecks..sessionsFitTheTime)
         * [~mustIncludesEveryWeek()](#module_planChecks..mustIncludesEveryWeek)
@@ -802,6 +803,14 @@ A bodyweight exercise with a known rep max (profile.repMaxes) is planned at what
 the max, and with 2+ sets at most 85% of it (rounded down), since every set has the same reps and the later ones
 come tired. A max of 12 pull-ups allows 1 x 12 or 2 x 10, not 2 x 12. Past it, the way on is assisted reps (a
 counterweight machine), not more reps than the person has.
+
+**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
+<a name="module_planChecks..assistedRepsCapped"></a>
+
+### planChecks~assistedRepsCapped()
+Assisted work has a rep ceiling: past it, the way on is less counterweight, not more reps. Without one a plan can
+sit at the least help and climb to 2 x 22 (the first real run did, on assisted dips), which builds endurance, not
+the strength to do the exercise without help. LJS-2, 2026-12-06.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..weightsFitEquipment"></a>

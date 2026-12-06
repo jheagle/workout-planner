@@ -29,7 +29,8 @@ export const LIMITS = {
   minDaysBetweenHardDays: 2, // no muscle hard on two days in a row
   lighterSetsShare: 0.6, // a lighter week has at most 60% of the sets of the build week before it
   taperSetsShare: 0.7, // the taper week has at most 70%
-  multiSetRepShare: 0.85 // with 2+ sets of a bodyweight exercise, each set's reps are at most 85% of the person's max
+  multiSetRepShare: 0.85, // with 2+ sets of a bodyweight exercise, each set's reps are at most 85% of the person's max
+  maxAssistedReps: 12 // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
   // How fast weights may climb depends on the phase: PHASE_PACE in planSchedule.js
 }
 
@@ -317,6 +318,17 @@ const repsWithinMax = ({ items }, { profile }) => {
 }
 
 /**
+ * Assisted work has a rep ceiling: past it, the way on is less counterweight, not more reps. Without one a plan can
+ * sit at the least help and climb to 2 x 22 (the first real run did, on assisted dips), which builds endurance, not
+ * the strength to do the exercise without help. LJS-2, 2026-12-06.
+ */
+const assistedRepsCapped = ({ items }) => known(items).flatMap(({ path, item, exercise }) => {
+  if (!isAssisted(exercise.load) || !Number.isInteger(item.reps) || item.reps <= LIMITS.maxAssistedReps) return []
+  return [error(`${path}.reps`, `${item.reps} reps of ${exercise.name} is past the ${LIMITS.maxAssistedReps}-rep ceiling for assisted work; ` +
+    'take a step of counterweight away instead of adding reps')]
+})
+
+/**
  * A loaded exercise names its equipment and has a weight that equipment can make (the error says the nearest it
  * can); a bodyweight exercise has neither.
  */
@@ -564,6 +576,7 @@ export const PLAN_RULES = [
   exercisesAreKnown,
   setsAndRepsInRange,
   repsWithinMax,
+  assistedRepsCapped,
   weightsFitEquipment,
   sessionsFitTheTime,
   mustIncludesEveryWeek,
