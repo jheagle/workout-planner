@@ -387,6 +387,19 @@ describe('checkPlan with an assisted machine', () => {
     }])
   })
 
+  test('with no last session, it starts from its starting point (bodyweight and the rep max)', () => {
+    // 2 pull-ups at 180 lbs: 8 reps need about 28 lbs of help, so 30
+    const starting = { ...profile(), repMaxes: { pullup: 2 }, assistedVersions: { assisted: 'pullup' } }
+    const fresh = { ...rows(), workouts: fixtureRows().workouts, bodyWeights: [{ date: '2026-11-01', weight: '180', unit: 'lbs' }] }
+    const freshContext = buildPlanContext({ goal: fixtureGoal(), profile: starting, rows: fresh, today: fixtureToday() })
+    expect(freshContext.exercises.find(exercise => exercise.id === 'assisted').startingPoint).toEqual({ reps: 8, weight: { amount: 30, unit: 'lbs' } })
+    expect(assistedErrors(checkPlan(planWithAssisted([20, 10, 10, 10]), freshContext))).toEqual([])
+    expect(assistedErrors(checkPlan(planWithAssisted([10, 10, 10, 10]), freshContext))).toEqual([{
+      path: 'weeks[0].days[0].exercises[3].weight',
+      message: 'Assisted pull-up drops from 30 to 10 lbs of counterweight after its starting point; at most one step (10) less a week, so 20 lbs or more'
+    }])
+  })
+
   test('no one-rep max from a counterweight, and no goal on an assisted machine', () => {
     const goal = { exerciseId: 'assisted', weight: { amount: 20, unit: 'lbs' }, reps: 8, weeks: 6 }
     const assisted = context(goal).exercises.find(exercise => exercise.id === 'assisted')
@@ -394,6 +407,50 @@ describe('checkPlan with an assisted machine', () => {
     expect(checkGoal(goal, context(goal))).toEqual([{
       path: 'goal.exerciseId',
       message: 'Assisted pull-up is assisted (less weight is harder); a goal is a lift that adds weight'
+    }])
+  })
+})
+
+describe('checkPlan with added weight (a dip belt)', () => {
+  const belt = { equipment: 'dip_belt', name: 'dip belt', unit: 'lbs', min: 5, step: 5 }
+  const profile = { ...fixtureProfile(), equipment: { ...fixtureProfile().equipment, dip_bars: {} }, addedWeight: { dips: belt } }
+  const rows = (lastWeight, bodyWeights = [{ date: '2026-11-01', weight: '180', unit: 'lbs' }]) => {
+    const base = fixtureRows()
+    return {
+      ...base,
+      exercises: [...base.exercises, { _id: 'dips', name: 'Dips' }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: 'dip_bars' }],
+      workouts: [...base.workouts, { exercise_id: 'dips', date: '2026-11-23', sets: 2, reps: 10, ...(lastWeight ? { weight: String(lastWeight), unit: 'lbs' } : {}) }],
+      bodyWeights
+    }
+  }
+  const context = (...args) => buildPlanContext({ goal: fixtureGoal(), profile, rows: rows(...args), today: fixtureToday() })
+  // The valid plan with dips on one day a week: bodyweight (null) or the belt's weight
+  const planWithDips = weights => {
+    const plan = validPlan()
+    plan.weeks.forEach((week, index) => week.days[0].exercises.push({
+      exerciseId: 'dips', equipmentId: weights[index] === null ? null : 'dip_belt', sets: 2, reps: 8, weight: weights[index] === null ? null : { amount: weights[index], unit: 'lbs' }
+    }))
+    return plan
+  }
+  const dipErrors = errors => errors.filter(error => error.path.endsWith('exercises[3].weight') || error.path.endsWith('exercises[3].equipmentId'))
+
+  test('dips go at bodyweight or with a weight the belt can make', () => {
+    expect(checkPlan(planWithDips([45, 50, 50, null]), context(45))).toEqual([])
+    expect(dipErrors(checkPlan(planWithDips([47, 50, 50, 50]), context(45)))).toEqual([{
+      path: 'weeks[0].days[0].exercises[3].weight', message: 'the dip belt can\'t make 47 lbs (lbs, from 5 in steps of 5); nearest is 45 lbs'
+    }])
+    const plan = planWithDips([45, 50, 50, 50])
+    plan.weeks[1].days[0].exercises[3].equipmentId = null
+    expect(paths(dipErrors(checkPlan(plan, context(45))))).toEqual(['weeks[1].days[0].exercises[3].equipmentId'])
+  })
+
+  test('the belt climbs by the total: bodyweight plus the belt', () => {
+    // From bodyweight only: 180 lbs may rise to 198 in a maintain week (10%), so up to 18 lbs on the belt
+    expect(dipErrors(checkPlan(planWithDips([15, 30, 30, 45]), context(null)))).toEqual([])
+    expect(dipErrors(checkPlan(planWithDips([25, 30, 30, 45]), context(null)))).toEqual([{
+      path: 'weeks[0].days[0].exercises[3].weight',
+      message: 'Dips jumps from 0 to 25 lbs after the last session (no added weight); at most 18 lbs in a maintain week'
     }])
   })
 })

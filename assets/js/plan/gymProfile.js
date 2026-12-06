@@ -18,6 +18,8 @@ import { convertWeight } from '../data/units.js'
 const PULL_UPS = '3f5817f7-a212-4269-a5d6-9086cba77589'
 const TRICEPS_DIPS = 'f594d60a-e5a1-4052-ae24-ec3780a55dda' // on the dip bars
 const LEG_PRESS = 'd9c14862-d76a-41a7-b25b-890d27a8c00e' // the pin-stack one
+const ASSISTED_PULL_UPS = '40e3e747-e45d-496e-ac53-9e502ab54721'
+const ASSISTED_DIPS = 'cf455583-b066-4618-8666-ae162a073b7f'
 
 /**
  * Joshua's gym and week, from his notes on 2026-11-27 (the full list, with what's still unknown, is in tm:
@@ -38,7 +40,9 @@ export const joshuaProfile = {
   daysPerWeek: 2,
   trainingDays: [1, 4], // Monday and Thursday: two days before each run
   sessionMinutes: 60, // 40 to 60
-  bodyweight: null, // WP-9: {amount, unit} once it's logged; room for bodyweight-relative targets later
+  // WP-9: dated entries in database/body_weights win over this; it's only the fallback when there are none
+  bodyweight: null,
+  height: { amount: 177, unit: 'cm' }, // from his Garmin profile (WP-9, 2026-12-06)
   style: 'Full body every session. Usually 2 hard sets per exercise, taken near failure (about 1 rep left); a third set ' +
     'only to find the weight on a new machine, on a strong day, or as a lighter back-off set at the end.',
   setsPerExercise: { min: 1, max: 3 },
@@ -96,8 +100,15 @@ export const joshuaProfile = {
     'c308dd45-f1d9-435a-bc29-703765858e86': { equipment: 'machine', name: 'iso-lateral front pulldown (plate-loaded, per arm)', unit: 'lbs', min: 10, step: 10 }
   },
   // The most reps he can do in one set, for bodyweight exercises: pull-ups about 12 (14 once; logs: 10 a set lately).
-  // Dips (2026-11-28): 15 comfortably, 22 at most; 10 with 70 lbs on a dip belt (added weight isn't modelled yet: WP-9).
+  // Dips (2026-11-28): 15 comfortably, 22 at most; 10 with 70 lbs on a dip belt.
   repMaxes: { [PULL_UPS]: 12, [TRICEPS_DIPS]: 22 },
+  // Weight that can go on top of a bodyweight exercise (WP-9, 2026-12-06): dips with plates on a dip belt (logged
+  // 45 and 70 lbs). Not pull-ups: no weighted chin-ups. One plate or a stack of them, so steps of 5.
+  addedWeight: {
+    [TRICEPS_DIPS]: { equipment: 'dip_belt', name: 'dip belt (plates)', unit: 'lbs', min: 5, step: 5, max: 100 }
+  },
+  // The assisted version of a bodyweight exercise, for its starting counterweight (from bodyweight and the rep max)
+  assistedVersions: { [ASSISTED_PULL_UPS]: PULL_UPS, [ASSISTED_DIPS]: TRICEPS_DIPS },
   mustInclude: [PULL_UPS], // exercise ids every week must have
   avoid: [ // exercise ids a plan must never use
     'f0a889fb-6ce0-4511-ae93-9836b71b204c', // Lateral Raises: the previous gym's machine; this gym has none (cable or dumbbells instead)
@@ -158,7 +169,11 @@ export const joshuaProfile = {
  * bodyweight exercise; plans stay within it (past it, the way on is assisted reps)
  * @property {Object<string, Machine>} [machines] - by exercise id: the weights that exercise's machine makes, when it
  * differs from its equipment's general values
- * @property {({amount: number, unit: string}|null)} bodyweight
+ * @property {Object<string, Machine>} [addedWeight] - by exercise id: weight that can be added to a bodyweight exercise
+ * (a dip belt); the exercise is done with it or without it (weight null)
+ * @property {Object<string, string>} [assistedVersions] - assisted exercise id -> the bodyweight exercise it helps with
+ * @property {({amount: number, unit: string}|null)} bodyweight - a fallback when there are no body_weights entries
+ * @property {({amount: number, unit: string}|null)} [height] - as entered ('cm' or 'in')
  * @property {Object<string, Equipment>} equipment - by equipment id; missing means the gym doesn't have it
  * @property {string[]} mustInclude - exercise ids
  * @property {string[]} avoid - exercise ids

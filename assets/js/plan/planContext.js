@@ -9,11 +9,13 @@
 import { convertWeight, workoutWeight } from '../data/units.js'
 import { localDate } from '../data/localDate.js'
 import { musclePriority } from '../data/musclePriority.js'
-import { isAssisted, loadFor } from './gymProfile.js'
+import { isAssisted, loadFor, roundToEquipment } from './gymProfile.js'
 import { buildSchedule } from './planSchedule.js'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const HISTORY_DAYS = 90 // the estimated max comes from the last 90 days of a lift
+/** The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8. */
+export const ASSISTED_START_REPS = 8
 
 /**
  * A one-rep max estimated from a set (Epley): weight x (1 + reps / 30); one rep is the weight itself.
@@ -51,13 +53,38 @@ export const readPlanRows = async query => {
  * @param {string} todayText - 'YYYY-MM-DD'
  * @returns {({amount: number, unit: string, date: (string|null)}|null)}
  */
-export const currentBodyweight = (bodyWeights, profile, todayText) => {
-  const last = (bodyWeights || [])
-    .filter(row => row.date <= todayText && Number.isFinite(Number(row.weight)))
-    .sort((first, second) => first.date.localeCompare(second.date))
-    .pop()
+export const currentBodyweight = (bodyWeights, profile, todayText) =>
+  bodyweightOn(sortBodyWeights(bodyWeights), profile, todayText)
+
+// body_weights rows with a weight, oldest first
+const sortBodyWeights = bodyWeights => (bodyWeights || [])
+  .filter(row => Number.isFinite(Number(row.weight)))
+  .sort((first, second) => first.date.localeCompare(second.date))
+
+const bodyweightOn = (sorted, profile, date) => {
+  const last = sorted.findLast(row => row.date <= date)
   if (last) return { amount: round1(convertWeight(Number(last.weight), last.unit, profile.unit)), unit: profile.unit, date: last.date }
   return profile.bodyweight ? { ...profile.bodyweight, date: null } : null
+}
+
+/**
+ * Where an assisted exercise starts: the counterweight for about ASSISTED_START_REPS hard reps, from the person's
+ * bodyweight and their rep max on the exercise it helps with. A max of R reps at bodyweight is a one-rep max of
+ * about BW x (1 + R / 30) (Epley); r reps need BW x (1 + R / 30) / (1 + r / 30), and the machine makes up the rest.
+ * Rounded to more help, never below its least. Null without a bodyweight or a rep max. WP-9, 2026-12-06.
+ * @param {{amount: number, unit: string}} bodyweight
+ * @param {number} repMax - on the unassisted exercise
+ * @param {Equipment} load - the assisted machine
+ * @returns {({reps: number, weight: {amount: number, unit: string}}|null)}
+ */
+export const assistedStart = (bodyweight, repMax, load) => {
+  if (!bodyweight || !repMax || !isAssisted(load)) return null
+  const body = convertWeight(bodyweight.amount, bodyweight.unit, load.unit)
+  const help = body - estimateMax(body, repMax) / (1 + ASSISTED_START_REPS / 30)
+  let weight = roundToEquipment({ amount: Math.max(help, load.min), unit: load.unit }, load)
+  const atMax = load.max !== undefined && weight.amount + load.step > load.max
+  if (weight.amount < help - 1e-6 && !atMax) weight = { ...weight, amount: weight.amount + load.step }
+  return { reps: ASSISTED_START_REPS, weight }
 }
 
 /**
@@ -108,6 +135,8 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
   const equipmentByExercise = groupBy(rows.exerciseEquipment, 'exercise_id')
   const workoutsByExercise = groupBy(rows.workouts.filter(workout => workout.date <= todayText), 'exercise_id')
   const avoid = new Set((profile.avoid || []).map(String))
+  const bodyWeights = sortBodyWeights(rows.bodyWeights)
+  const bodyweight = bodyweightOn(bodyWeights, profile, todayText)
 
   const exercises = rows.exercises
     .map(row => {
@@ -116,14 +145,26 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
       const workouts = (workoutsByExercise.get(id) || []).sort((first, second) => second.date.localeCompare(first.date))
       const last = workouts[0]
       const lastWeight = last ? workoutWeight(last) : null
-      const maxes = workouts
-        .filter(workout => workout.date >= historyStart)
-        .map(workout => ({ weight: workoutWeight(workout), reps: workout.reps }))
-        .filter(({ weight, reps }) => weight && reps)
-        .map(({ weight, reps }) => estimateMax(convertWeight(weight.amount, weight.unit, profile.unit), reps))
       const loaded = loadFor(profile, id, equipment)
       // A one-rep max from a counterweight means nothing: on an assisted machine more weight is easier
       const assisted = Boolean(loaded && isAssisted(loaded.load))
+      const added = !loaded && profile.addedWeight && profile.addedWeight[id]
+      const recent = workouts.filter(workout => workout.date >= historyStart && workout.reps)
+      // Pull-ups and dips lift the whole body: their max is of bodyweight plus anything added (a dip belt), so sets
+      // without it count too. Only the ones the profile names (a rep max or added weight): an ab wheel doesn't.
+      const wholeBody = !loaded && Boolean(added || (profile.repMaxes && profile.repMaxes[id]))
+      const maxes = wholeBody
+        ? recent.map(workout => {
+          const body = bodyweightOn(bodyWeights, profile, workout.date)
+          const weight = workoutWeight(workout)
+          return body && estimateMax(body.amount + (weight ? convertWeight(weight.amount, weight.unit, profile.unit) : 0), workout.reps)
+        }).filter(Boolean)
+        : recent
+          .map(workout => ({ weight: workoutWeight(workout), reps: workout.reps }))
+          .filter(({ weight }) => weight)
+          .map(({ weight, reps }) => estimateMax(convertWeight(weight.amount, weight.unit, profile.unit), reps))
+      const helps = profile.assistedVersions && profile.assistedVersions[id]
+      const repMax = helps && profile.repMaxes && profile.repMaxes[String(helps)]
       return {
         id,
         name: row.name,
@@ -139,7 +180,9 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
         last: last
           ? { date: last.date, sets: last.sets ?? null, reps: last.reps ?? null, weight: lastWeight }
           : null,
-        estimatedMax: maxes.length && !assisted ? { amount: round1(Math.max(...maxes)), unit: profile.unit } : null
+        estimatedMax: maxes.length && !assisted ? { amount: round1(Math.max(...maxes)), unit: profile.unit } : null,
+        ...(added ? { addedEquipment: added.equipment, addedLoad: (({ equipment: _, ...load }) => load)(added) } : {}),
+        ...(assisted && helps ? { startingPoint: assistedStart(bodyweight, repMax, loaded.load) } : {})
       }
     })
     // Only what this gym can do: every piece of equipment the exercise needs is there, and it isn't a no-go
@@ -147,6 +190,8 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
     .sort((first, second) => first.name.localeCompare(second.name))
 
   const goalExercise = exercises.find(exercise => exercise.id === String(goal.exerciseId)) ?? null
+  // A goal on a belt (dips + 45 lbs) is bodyweight plus the belt, like its estimated max
+  const goalBody = goalExercise && goalExercise.addedLoad && bodyweight ? bodyweight.amount : 0
 
   const linksForPriority = new Map([...linksByExercise].map(([id, links]) => [id, links.map(link => ({ _id: String(link.muscle_id), rank: link.muscle_rank }))]))
   const priority = musclePriority(
@@ -162,10 +207,10 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
       exerciseId: String(goal.exerciseId),
       name: goalExercise ? goalExercise.name : null,
       estimatedMax: goalExercise ? goalExercise.estimatedMax : null,
-      targetMax: { amount: round1(estimateMax(convertWeight(goal.weight.amount, goal.weight.unit, profile.unit), goal.reps)), unit: profile.unit }
+      targetMax: { amount: round1(estimateMax(goalBody + convertWeight(goal.weight.amount, goal.weight.unit, profile.unit), goal.reps)), unit: profile.unit }
     },
     profile,
-    bodyweight: currentBodyweight(rows.bodyWeights, profile, todayText),
+    bodyweight,
     schedule: buildSchedule({ weeks: goal.weeks, profile, today, startDate: goal.startDate }),
     exercises,
     musclePriority: priority.map(({ muscleId, name, weeklySets, daysSinceLastWorked, needsPriority }) => ({
@@ -185,7 +230,13 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
  * @property {Array<{muscleId: string, groupId: string, name: string, share: number}>} muscles - share of the work,
  * 0-100; groupId is the muscle's group (its parent, or itself)
  * @property {({date: string, sets: (number|null), reps: (number|null), weight: ({amount: number, unit: string}|null)}|null)} last
- * @property {({amount: number, unit: string}|null)} estimatedMax - in the profile's unit; null on an assisted machine
+ * @property {({amount: number, unit: string}|null)} estimatedMax - in the profile's unit; null on an assisted machine.
+ * On a bodyweight exercise in profile.repMaxes or profile.addedWeight: of bodyweight plus any added weight (null
+ * without a bodyweight)
+ * @property {string} [addedEquipment] - what takes added weight on a bodyweight exercise (dip_belt; profile.addedWeight)
+ * @property {Equipment} [addedLoad] - the weights it can add; the exercise is done with one or without (weight null)
+ * @property {({reps: number, weight: {amount: number, unit: string}}|null)} [startingPoint] - on an assisted exercise
+ * with an unassisted version (profile.assistedVersions): the counterweight for about that many hard reps
  */
 
 /**
