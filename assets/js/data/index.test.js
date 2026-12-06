@@ -14,7 +14,7 @@ afterEach(setUp.afterEach)
 describe('data', () => {
   test('describe() lists every record the real database/ defines', async () => {
     const entities = await describeEntities()
-    expect(entities).toEqual(['exercise_muscle.json', 'exercises.json', 'muscles.json', 'workouts.json', 'categories.json', 'exercise_category.json', 'equipment.json', 'exercise_equipment.json'])
+    expect(entities).toEqual(['exercise_muscle.json', 'exercises.json', 'muscles.json', 'workouts.json', 'categories.json', 'exercise_category.json', 'equipment.json', 'exercise_equipment.json', 'body_weights.json'])
   })
 
   test('query() reads workout rows', async () => {

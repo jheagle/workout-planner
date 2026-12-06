@@ -38,7 +38,26 @@ export const readPlanRows = async query => {
     query('read exercise_equipment'),
     query('read workouts')
   ])
-  return { muscles, exercises, exerciseMuscle, exerciseEquipment, workouts }
+  // body_weights comes with a migration (WP-9): a database from before it has none yet
+  const [bodyWeights] = await query('read body_weights').catch(() => [[]])
+  return { muscles, exercises, exerciseMuscle, exerciseEquipment, workouts, bodyWeights }
+}
+
+/**
+ * The person's bodyweight on a day: the last entry on or before it, in the profile's unit, with its date. Without
+ * entries, the profile's own bodyweight (no date), or null. WP-9, 2026-12-06.
+ * @param {Object[]} [bodyWeights] - body_weights rows: date, weight (as entered), unit
+ * @param {GymProfile} profile
+ * @param {string} todayText - 'YYYY-MM-DD'
+ * @returns {({amount: number, unit: string, date: (string|null)}|null)}
+ */
+export const currentBodyweight = (bodyWeights, profile, todayText) => {
+  const last = (bodyWeights || [])
+    .filter(row => row.date <= todayText && Number.isFinite(Number(row.weight)))
+    .sort((first, second) => first.date.localeCompare(second.date))
+    .pop()
+  if (last) return { amount: round1(convertWeight(Number(last.weight), last.unit, profile.unit)), unit: profile.unit, date: last.date }
+  return profile.bodyweight ? { ...profile.bodyweight, date: null } : null
 }
 
 /**
@@ -48,6 +67,7 @@ export const readPlanRows = async query => {
  * @property {Object[]} exerciseMuscle
  * @property {Object[]} exerciseEquipment
  * @property {Object[]} workouts
+ * @property {Object[]} [bodyWeights] - body_weights rows (WP-9)
  */
 
 const groupBy = (rows, field) => {
@@ -145,6 +165,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
       targetMax: { amount: round1(estimateMax(convertWeight(goal.weight.amount, goal.weight.unit, profile.unit), goal.reps)), unit: profile.unit }
     },
     profile,
+    bodyweight: currentBodyweight(rows.bodyWeights, profile, todayText),
     schedule: buildSchedule({ weeks: goal.weeks, profile, today, startDate: goal.startDate }),
     exercises,
     musclePriority: priority.map(({ muscleId, name, weeklySets, daysSinceLastWorked, needsPriority }) => ({
@@ -172,6 +193,8 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
  * @property {string} today - 'YYYY-MM-DD'
  * @property {Object} goal - the goal with its exercise's name, its estimated max now and the max the target implies
  * @property {GymProfile} profile
+ * @property {({amount: number, unit: string, date: (string|null)}|null)} bodyweight - the latest on or before today,
+ * in the profile's unit
  * @property {ScheduleWeek[]} schedule - each week's start, phase and kind (build, lighter, taper, test)
  * @property {ContextExercise[]} exercises
  * @property {Array<Object>} musclePriority

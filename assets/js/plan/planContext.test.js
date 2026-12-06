@@ -1,4 +1,4 @@
-import { buildPlanContext, estimateMax } from './planContext.js'
+import { buildPlanContext, currentBodyweight, estimateMax } from './planContext.js'
 import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
 
 const build = (overrides = {}) => buildPlanContext({
@@ -77,5 +77,30 @@ describe('buildPlanContext', () => {
     // a parent with regions is ranked by its regions
     expect(musclePriority.map(row => row.name)).not.toContain('Pectorals')
     musclePriority.forEach(row => expect(typeof row.muscleId).toBe('string'))
+  })
+})
+
+describe('currentBodyweight', () => {
+  const profile = { ...fixtureProfile(), unit: 'lbs', bodyweight: null }
+  const rows = [
+    { date: '2026-11-20', weight: '74', unit: 'kg' },
+    { date: '2026-11-23', weight: '74.3', unit: 'kg' },
+    { date: '2026-12-01', weight: '170', unit: 'lbs' }
+  ]
+
+  test('the last entry on or before the day, in the profile\'s unit, with its date', () => {
+    expect(currentBodyweight(rows, profile, '2026-11-30')).toEqual({ amount: 163.8, unit: 'lbs', date: '2026-11-23' })
+    expect(currentBodyweight(rows, profile, '2026-12-01')).toEqual({ amount: 170, unit: 'lbs', date: '2026-12-01' })
+  })
+
+  test('without entries, the profile\'s bodyweight (no date), or null', () => {
+    expect(currentBodyweight([], profile, '2026-12-01')).toBeNull()
+    expect(currentBodyweight(undefined, { ...profile, bodyweight: { amount: 165, unit: 'lbs' } }, '2026-12-01'))
+      .toEqual({ amount: 165, unit: 'lbs', date: null })
+  })
+
+  test('goes into the context', () => {
+    expect(build({ rows: { ...fixtureRows(), bodyWeights: rows }, today: new Date(2026, 10, 30) }).bodyweight)
+      .toEqual({ amount: 163.8, unit: 'lbs', date: '2026-11-23' })
   })
 })

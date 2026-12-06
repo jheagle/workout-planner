@@ -126,6 +126,12 @@ RDLs, standing presses): abs, obliques and erector spinae get about 20.</li>
 any time: on database/ by scripts/migrate.js, and on every test database (testDatabase.js), so tests always see
 the current schema even before database/ has been migrated.</p>
 </dd>
+<dt><a href="#module_garminWeights">garminWeights</a></dt>
+<dd><p>Bodyweight from a Garmin Connect export (WP-9, WP-11): the userBioMetrics file
+(DI_CONNECT/DI-Connect-Wellness/<id>_userBioMetrics.json) has every weigh-in, in grams. Only the weight and its
+day are kept; the file&#39;s other health values stay out. One entry a day (the day&#39;s last weigh-in), in kg to 0.1,
+which is how Garmin takes it. 2026-12-06.</p>
+</dd>
 </dl>
 
 ## Constants
@@ -544,6 +550,7 @@ and to the checks. LJS-2, 2026-11-26.
     * _static_
         * [.estimateMax](#module_planContext.estimateMax) ⇒ <code>number</code>
         * [.readPlanRows](#module_planContext.readPlanRows) ⇒ <code>Promise.&lt;PlanRows&gt;</code>
+        * [.currentBodyweight](#module_planContext.currentBodyweight) ⇒ <code>Object</code> \| <code>null</code>
         * [.buildPlanContext](#module_planContext.buildPlanContext) ⇒ [<code>PlanContext</code>](#PlanContext)
     * _inner_
         * [~PlanRows](#module_planContext..PlanRows) : <code>Object</code>
@@ -571,6 +578,20 @@ Every row a plan's context needs, read whole (joined in code, as reads.js does).
 | --- | --- | --- |
 | query | <code>function</code> | json-fs-query's |
 
+<a name="module_planContext.currentBodyweight"></a>
+
+### planContext.currentBodyweight ⇒ <code>Object</code> \| <code>null</code>
+The person's bodyweight on a day: the last entry on or before it, in the profile's unit, with its date. Without
+entries, the profile's own bodyweight (no date), or null. WP-9, 2026-12-06.
+
+**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| [bodyWeights] | <code>Array.&lt;Object&gt;</code> | body_weights rows: date, weight (as entered), unit |
+| profile | <code>GymProfile</code> |  |
+| todayText | <code>string</code> | 'YYYY-MM-DD' |
+
 <a name="module_planContext.buildPlanContext"></a>
 
 ### planContext.buildPlanContext ⇒ [<code>PlanContext</code>](#PlanContext)
@@ -592,13 +613,14 @@ The context for one plan.
 **Kind**: inner typedef of [<code>planContext</code>](#module_planContext)  
 **Properties**
 
-| Name | Type |
-| --- | --- |
-| muscles | <code>Array.&lt;Object&gt;</code> | 
-| exercises | <code>Array.&lt;Object&gt;</code> | 
-| exerciseMuscle | <code>Array.&lt;Object&gt;</code> | 
-| exerciseEquipment | <code>Array.&lt;Object&gt;</code> | 
-| workouts | <code>Array.&lt;Object&gt;</code> | 
+| Name | Type | Description |
+| --- | --- | --- |
+| muscles | <code>Array.&lt;Object&gt;</code> |  |
+| exercises | <code>Array.&lt;Object&gt;</code> |  |
+| exerciseMuscle | <code>Array.&lt;Object&gt;</code> |  |
+| exerciseEquipment | <code>Array.&lt;Object&gt;</code> |  |
+| workouts | <code>Array.&lt;Object&gt;</code> |  |
+| [bodyWeights] | <code>Array.&lt;Object&gt;</code> | body_weights rows (WP-9) |
 
 <a name="module_planChecks"></a>
 
@@ -1523,6 +1545,26 @@ The fields of a record.
 | query | <code>function</code> | 
 | record | <code>string</code> | 
 
+<a name="module_garminWeights"></a>
+
+## garminWeights
+Bodyweight from a Garmin Connect export (WP-9, WP-11): the userBioMetrics file
+(DI_CONNECT/DI-Connect-Wellness/<id>_userBioMetrics.json) has every weigh-in, in grams. Only the weight and its
+day are kept; the file's other health values stay out. One entry a day (the day's last weigh-in), in kg to 0.1,
+which is how Garmin takes it. 2026-12-06.
+
+<a name="module_garminWeights.readGarminWeights"></a>
+
+### garminWeights.readGarminWeights ⇒ <code>Array.&lt;{date: string, weight: string, unit: string, source: string}&gt;</code>
+The weigh-ins in a userBioMetrics export, one a day, oldest first.
+
+**Kind**: static constant of [<code>garminWeights</code>](#module_garminWeights)  
+**Returns**: <code>Array.&lt;{date: string, weight: string, unit: string, source: string}&gt;</code> - body_weights rows  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| entries | <code>Array.&lt;Object&gt;</code> | the file's JSON |
+
 <a name="logWorkout"></a>
 
 ## logWorkout
@@ -1952,6 +1994,7 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | today | <code>string</code> | 'YYYY-MM-DD' |
 | goal | <code>Object</code> | the goal with its exercise's name, its estimated max now and the max the target implies |
 | profile | <code>GymProfile</code> |  |
+| bodyweight | <code>Object</code> \| <code>null</code> | the latest on or before today, in the profile's unit |
 | schedule | <code>Array.&lt;ScheduleWeek&gt;</code> | each week's start, phase and kind (build, lighter, taper, test) |
 | exercises | [<code>Array.&lt;ContextExercise&gt;</code>](#ContextExercise) |  |
 | musclePriority | <code>Array.&lt;Object&gt;</code> |  |
