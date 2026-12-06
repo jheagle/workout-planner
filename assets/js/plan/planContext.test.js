@@ -1,4 +1,4 @@
-import { buildPlanContext, currentBodyweight, estimateMax } from './planContext.js'
+import { assistedStart, buildPlanContext, currentBodyweight, estimateMax } from './planContext.js'
 import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
 
 const build = (overrides = {}) => buildPlanContext({
@@ -102,5 +102,69 @@ describe('currentBodyweight', () => {
   test('goes into the context', () => {
     expect(build({ rows: { ...fixtureRows(), bodyWeights: rows }, today: new Date(2026, 10, 30) }).bodyweight)
       .toEqual({ amount: 163.8, unit: 'lbs', date: '2026-11-23' })
+  })
+})
+
+describe('assistedStart', () => {
+  const machine = { unit: 'lbs', min: 10, step: 10, max: 180, assisted: true }
+  const bodyweight = { amount: 180, unit: 'lbs' }
+
+  test('the counterweight for 8 hard reps, from bodyweight and the rep max, rounded to more help', () => {
+    // 5 reps at 180 is a max of 210; 8 reps need 210 / (1 + 8/30) = 165.8, so 14.2 of help, rounded up to 20
+    expect(assistedStart(bodyweight, 5, machine)).toEqual({ reps: 8, weight: { amount: 20, unit: 'lbs' } })
+  })
+
+  test('the least help when 8 reps need none, and in the machine\'s unit', () => {
+    expect(assistedStart(bodyweight, 12, machine)).toEqual({ reps: 8, weight: { amount: 10, unit: 'lbs' } })
+    // 81.6 kg, 2 reps: about 12.9 kg of help, rounded up to 15
+    expect(assistedStart(bodyweight, 2, { unit: 'kg', min: 5, step: 5, assisted: true })).toEqual({ reps: 8, weight: { amount: 15, unit: 'kg' } })
+  })
+
+  test('null without a bodyweight or a rep max', () => {
+    expect(assistedStart(null, 5, machine)).toBeNull()
+    expect(assistedStart(bodyweight, undefined, machine)).toBeNull()
+  })
+})
+
+describe('added weight (a dip belt)', () => {
+  const belt = { equipment: 'dip_belt', name: 'dip belt', unit: 'lbs', min: 5, step: 5 }
+  const profile = () => ({ ...fixtureProfile(), equipment: { ...fixtureProfile().equipment, dip_bars: {} }, addedWeight: { dips: belt } })
+  const rows = (bodyWeights = [{ date: '2026-11-01', weight: '180', unit: 'lbs' }]) => {
+    const base = fixtureRows()
+    return {
+      ...base,
+      exercises: [...base.exercises, { _id: 'dips', name: 'Dips' }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: 'dip_bars' }],
+      workouts: [...base.workouts,
+        { exercise_id: 'dips', date: '2026-11-20', sets: 2, reps: 10, weight: '45', unit: 'lbs' },
+        { exercise_id: 'dips', date: '2026-11-23', sets: 1, reps: 15 }],
+      bodyWeights
+    }
+  }
+  const dips = context => context.exercises.find(exercise => exercise.id === 'dips')
+
+  test('the exercise stays bodyweight, with the belt as its added load', () => {
+    expect(dips(build({ profile: profile(), rows: rows() }))).toMatchObject({
+      loadedEquipment: null, load: null, addedEquipment: 'dip_belt', addedLoad: { name: 'dip belt', unit: 'lbs', min: 5, step: 5 }
+    })
+  })
+
+  test('its estimated max is of bodyweight plus the belt, sets without the belt too', () => {
+    // (180 + 45) x (1 + 10/30) = 300 beats 180 x (1 + 15/30) = 270
+    expect(dips(build({ profile: profile(), rows: rows() })).estimatedMax).toEqual({ amount: 300, unit: 'lbs' })
+    expect(dips(build({ profile: profile(), rows: rows([]) })).estimatedMax).toBeNull()
+  })
+
+  test('a bodyweight exercise with a rep max counts bodyweight too; others don\'t', () => {
+    const pullup = profile => build({ profile, rows: rows() }).exercises.find(exercise => exercise.id === 'pullup')
+    // pull-ups: 3 x 8 at 180 lbs
+    expect(pullup({ ...profile(), repMaxes: { pullup: 10 } }).estimatedMax).toEqual({ amount: 228, unit: 'lbs' })
+    expect(pullup(profile()).estimatedMax).toBeNull()
+  })
+
+  test('a goal on the belt needs bodyweight plus the belt', () => {
+    const goal = { exerciseId: 'dips', weight: { amount: 50, unit: 'lbs' }, reps: 10, weeks: 6 }
+    // (180 + 50) x (1 + 10/30)
+    expect(build({ goal, profile: profile(), rows: rows() }).goal.targetMax).toEqual({ amount: 306.7, unit: 'lbs' })
   })
 })

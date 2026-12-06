@@ -548,13 +548,21 @@ and to the checks. LJS-2, 2026-11-26.
 
 * [planContext](#module_planContext)
     * _static_
+        * [.ASSISTED_START_REPS](#module_planContext.ASSISTED_START_REPS)
         * [.estimateMax](#module_planContext.estimateMax) ⇒ <code>number</code>
         * [.readPlanRows](#module_planContext.readPlanRows) ⇒ <code>Promise.&lt;PlanRows&gt;</code>
         * [.currentBodyweight](#module_planContext.currentBodyweight) ⇒ <code>Object</code> \| <code>null</code>
+        * [.assistedStart](#module_planContext.assistedStart) ⇒ <code>Object</code> \| <code>null</code>
         * [.buildPlanContext](#module_planContext.buildPlanContext) ⇒ [<code>PlanContext</code>](#PlanContext)
     * _inner_
         * [~PlanRows](#module_planContext..PlanRows) : <code>Object</code>
 
+<a name="module_planContext.ASSISTED_START_REPS"></a>
+
+### planContext.ASSISTED\_START\_REPS
+The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8.
+
+**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
 <a name="module_planContext.estimateMax"></a>
 
 ### planContext.estimateMax ⇒ <code>number</code>
@@ -591,6 +599,22 @@ entries, the profile's own bodyweight (no date), or null. WP-9, 2026-12-06.
 | [bodyWeights] | <code>Array.&lt;Object&gt;</code> | body_weights rows: date, weight (as entered), unit |
 | profile | <code>GymProfile</code> |  |
 | todayText | <code>string</code> | 'YYYY-MM-DD' |
+
+<a name="module_planContext.assistedStart"></a>
+
+### planContext.assistedStart ⇒ <code>Object</code> \| <code>null</code>
+Where an assisted exercise starts: the counterweight for about ASSISTED_START_REPS hard reps, from the person's
+bodyweight and their rep max on the exercise it helps with. A max of R reps at bodyweight is a one-rep max of
+about BW x (1 + R / 30) (Epley); r reps need BW x (1 + R / 30) / (1 + r / 30), and the machine makes up the rest.
+Rounded to more help, never below its least. Null without a bodyweight or a rep max. WP-9, 2026-12-06.
+
+**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| bodyweight | <code>Object</code> |  |
+| repMax | <code>number</code> | on the unassisted exercise |
+| load | <code>Equipment</code> | the assisted machine |
 
 <a name="module_planContext.buildPlanContext"></a>
 
@@ -839,7 +863,8 @@ the strength to do the exercise without help. LJS-2, 2026-12-06.
 
 ### planChecks~weightsFitEquipment()
 A loaded exercise names its equipment and has a weight that equipment can make (the error says the nearest it
-can); a bodyweight exercise has neither.
+can); a bodyweight exercise has neither. One that can take added weight (dips on a belt) is either: bodyweight, or
+its added equipment with a weight it can make.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..sessionsFitTheTime"></a>
@@ -900,7 +925,12 @@ equipment, when that's more), starting from its last logged session. A lighter w
 week after it: the climb carries on from the build week before. Dropping is always fine.
 
 An assisted machine climbs the other way: its counterweight drops at most one step a week (a share of a
-counterweight isn't a share of the effort), and more help is always fine.
+counterweight isn't a share of the effort), and more help is always fine. With no last session, it starts from
+its starting point (the counterweight from bodyweight and rep max).
+
+Added weight (a dip belt) climbs by the total: bodyweight plus the belt rises at most the phase's jump (or one
+step), from the last session, which counts as no added weight when it had none. Without a bodyweight, only from a
+last session with added weight, by the belt alone.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..lighterWeeksAreLighter"></a>
@@ -1097,7 +1127,10 @@ Whether the equipment can make exactly this weight, in its own unit.
 | [otherTraining] | <code>Array.&lt;{dayOfWeek: number, activity: string}&gt;</code> | other training on fixed weekdays (a 'run'); the muscles it uses aren't worked hard on that day or the day before |
 | [repMaxes] | <code>Object.&lt;string, number&gt;</code> | by exercise id: the most reps the person can do in one set of a bodyweight exercise; plans stay within it (past it, the way on is assisted reps) |
 | [machines] | <code>Object.&lt;string, Machine&gt;</code> | by exercise id: the weights that exercise's machine makes, when it differs from its equipment's general values |
-| bodyweight | <code>Object</code> \| <code>null</code> |  |
+| [addedWeight] | <code>Object.&lt;string, Machine&gt;</code> | by exercise id: weight that can be added to a bodyweight exercise (a dip belt); the exercise is done with it or without it (weight null) |
+| [assistedVersions] | <code>Object.&lt;string, string&gt;</code> | assisted exercise id -> the bodyweight exercise it helps with |
+| bodyweight | <code>Object</code> \| <code>null</code> | a fallback when there are no body_weights entries |
+| [height] | <code>Object</code> \| <code>null</code> | as entered ('cm' or 'in') |
 | equipment | <code>Object.&lt;string, Equipment&gt;</code> | by equipment id; missing means the gym doesn't have it |
 | mustInclude | <code>Array.&lt;string&gt;</code> | exercise ids |
 | avoid | <code>Array.&lt;string&gt;</code> | exercise ids |
@@ -1981,7 +2014,10 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder) |
 | muscles | <code>Array.&lt;{muscleId: string, groupId: string, name: string, share: number}&gt;</code> | share of the work, 0-100; groupId is the muscle's group (its parent, or itself) |
 | last | <code>Object</code> \| <code>null</code> |  |
-| estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit; null on an assisted machine |
+| estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit; null on an assisted machine. On a bodyweight exercise in profile.repMaxes or profile.addedWeight: of bodyweight plus any added weight (null without a bodyweight) |
+| [addedEquipment] | <code>string</code> | what takes added weight on a bodyweight exercise (dip_belt; profile.addedWeight) |
+| [addedLoad] | <code>Equipment</code> | the weights it can add; the exercise is done with one or without (weight null) |
+| [startingPoint] | <code>Object</code> \| <code>null</code> | on an assisted exercise with an unassisted version (profile.assistedVersions): the counterweight for about that many hard reps |
 
 <a name="PlanContext"></a>
 

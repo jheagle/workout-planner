@@ -148,6 +148,9 @@ const layOut = (plan, context) => {
   return { weeks, days, items }
 }
 
+// The weights an exercise's entries are in: its load, or the weight added to a bodyweight exercise (a dip belt)
+const weightLoad = exercise => exercise.load || exercise.addedLoad || null
+
 // Most rules only look at exercises the context knows; an unknown one is reported once, by exercisesAreKnown
 const known = items => items.filter(({ exercise }) => exercise)
 
@@ -224,11 +227,11 @@ const harderBy = (equipment, weight, than) => isAssisted(equipment) ? than - wei
  */
 const topWeights = items => {
   const tops = new Map()
-  known(items).filter(({ item, exercise }) => exercise.loadedEquipment && item.weight).forEach(entry => {
+  known(items).filter(({ item, exercise }) => weightLoad(exercise) && item.weight).forEach(entry => {
     if (!tops.has(entry.exercise.id)) tops.set(entry.exercise.id, new Map())
     const byWeek = tops.get(entry.exercise.id)
     const top = byWeek.get(entry.weekIndex)
-    if (!top || harderBy(entry.exercise.load, entry.item.weight.amount, top.item.weight.amount) > 0) byWeek.set(entry.weekIndex, entry)
+    if (!top || harderBy(weightLoad(entry.exercise), entry.item.weight.amount, top.item.weight.amount) > 0) byWeek.set(entry.weekIndex, entry)
   })
   return tops
 }
@@ -330,17 +333,19 @@ const assistedRepsCapped = ({ items }) => known(items).flatMap(({ path, item, ex
 
 /**
  * A loaded exercise names its equipment and has a weight that equipment can make (the error says the nearest it
- * can); a bodyweight exercise has neither.
+ * can); a bodyweight exercise has neither. One that can take added weight (dips on a belt) is either: bodyweight, or
+ * its added equipment with a weight it can make.
  */
 const weightsFitEquipment = ({ items }) => known(items).flatMap(({ path, item, exercise }) => {
-  const equipmentId = exercise.loadedEquipment
+  const added = exercise.addedEquipment && (item.weight || item.equipmentId)
+  const equipmentId = exercise.loadedEquipment || (added ? exercise.addedEquipment : null)
   if (!equipmentId) {
     return [
       item.equipmentId === null ? null : error(`${path}.equipmentId`, `${exercise.name} has no loaded equipment; use null`),
       item.weight === null ? null : error(`${path}.weight`, `${exercise.name} takes no weight; use null`)
     ].filter(Boolean)
   }
-  const equipment = exercise.load
+  const equipment = weightLoad(exercise)
   const label = equipment.name || equipmentId
   const errors = []
   if (item.equipmentId !== equipmentId) errors.push(error(`${path}.equipmentId`, `should be ${equipmentId}`))
@@ -477,15 +482,28 @@ const otherTrainingRested = ({ weeks, items }, context) => {
  * week after it: the climb carries on from the build week before. Dropping is always fine.
  *
  * An assisted machine climbs the other way: its counterweight drops at most one step a week (a share of a
- * counterweight isn't a share of the effort), and more help is always fine.
+ * counterweight isn't a share of the effort), and more help is always fine. With no last session, it starts from
+ * its starting point (the counterweight from bodyweight and rep max).
+ *
+ * Added weight (a dip belt) climbs by the total: bodyweight plus the belt rises at most the phase's jump (or one
+ * step), from the last session, which counts as no added weight when it had none. Without a bodyweight, only from a
+ * last session with added weight, by the belt alone.
  */
-const weightsRiseGradually = ({ items }, { schedule }) => {
+const weightsRiseGradually = ({ items }, { schedule, bodyweight }) => {
   const errors = []
   for (const byWeek of topWeights(items).values()) {
     const { exercise } = byWeek.values().next().value
-    const equipment = exercise.load
+    const equipment = weightLoad(exercise)
     const last = exercise.last && exercise.last.weight
+    const added = !exercise.load
+    // Bodyweight under the belt, in the belt's unit; 0 leaves the belt to climb on its own
+    const body = added && bodyweight ? convertWeight(bodyweight.amount, bodyweight.unit, equipment.unit) : 0
     let previous = last ? { amount: convertWeight(last.amount, last.unit, equipment.unit), label: 'the last session' } : null
+    if (!previous && added && exercise.last && body) previous = { amount: 0, label: 'the last session (no added weight)' }
+    if (!previous && exercise.startingPoint) {
+      const start = exercise.startingPoint.weight
+      previous = { amount: convertWeight(start.amount, start.unit, equipment.unit), label: 'its starting point' }
+    }
     ;[...byWeek.keys()].sort((first, second) => first - second).forEach(weekIndex => {
       const { path, item } = byWeek.get(weekIndex)
       if (item.weight.unit !== equipment.unit) return // weightsFitEquipment reports it
@@ -500,7 +518,7 @@ const weightsRiseGradually = ({ items }, { schedule }) => {
         if (!week || week.kind !== 'lighter') previous = { amount: item.weight.amount, label: `week ${weekIndex + 1}` }
         return
       }
-      const allowed = previous && Math.max(previous.amount * (1 + maxJump), previous.amount + equipment.step)
+      const allowed = previous && Math.max((body + previous.amount) * (1 + maxJump) - body, previous.amount + equipment.step)
       if (previous && item.weight.amount > allowed + EPSILON) {
         errors.push(error(`${path}.weight`, `${exercise.name} jumps from ${formatAmount(previous.amount)} to ${weightText(item.weight)} ` +
           `after ${previous.label}; at most ${formatAmount(allowed)} ${equipment.unit}${week ? ` in a ${week.phase} week` : ''}`))
@@ -536,8 +554,8 @@ const lighterWeeksAreLighter = ({ weeks, items }, { schedule }) => {
       const entry = byWeek.get(weekIndex)
       const build = byWeek.get(before)
       if (entry && build && entry.item.weight.unit === build.item.weight.unit &&
-        harderBy(entry.exercise.load, entry.item.weight.amount, build.item.weight.amount) > EPSILON) {
-        const assisted = isAssisted(entry.exercise.load)
+        harderBy(weightLoad(entry.exercise), entry.item.weight.amount, build.item.weight.amount) > EPSILON) {
+        const assisted = isAssisted(weightLoad(entry.exercise))
         errors.push(error(`${entry.path}.weight`, `${entry.exercise.name} is ${assisted ? 'harder (less counterweight)' : 'heavier'} than in week ${before + 1} ` +
           `(${weightText(build.item.weight)}); a lighter week keeps it there or ${assisted ? 'above' : 'below'}`))
       }
@@ -552,7 +570,8 @@ const lastWeekTestsGoal = ({ weeks, items }, { goal, exercises }) => {
   // A plan of the wrong length is already an error, and an unplannable goal is checkGoal's
   if (weeks.length !== goal.weeks || !exercise) return []
   const lastWeek = weeks.length - 1
-  const target = exercise.load ? roundToEquipment(goal.weight, exercise.load) : null
+  const load = weightLoad(exercise)
+  const target = load ? roundToEquipment(goal.weight, load) : null
   const heavyEnough = weight => !target || (weight && weight.unit === target.unit && weight.amount >= target.amount - EPSILON)
   const tested = known(items).some(({ weekIndex, item, exercise: planned }) =>
     weekIndex === lastWeek && planned.id === exercise.id && item.reps >= goal.reps && heavyEnough(item.weight))
