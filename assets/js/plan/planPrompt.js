@@ -20,8 +20,8 @@ const percent = share => `${Math.round(share * 1000) / 10}%`
 export const planInstructions = () => [
   'You write strength training plans for one person, toward one goal: a lift, for a number of reps, by the end of a number of weeks.',
   'The context (JSON) has everything you need: the goal, the gym (equipment, days a week, session length), the schedule of weeks, ' +
-  'the exercises this gym allows (with the muscles each works, its share of the work, the last session and an estimated one-rep max) ' +
-  'and the muscles that need more work now (needsPriority). Use only what is in it.',
+  'the exercises this gym allows (with the muscles each works, its share of the work, the last session and an estimated one-rep max), ' +
+  'the muscles that need more work now (needsPriority) and the person\'s bodyweight (null when unknown). Use only what is in it.',
   '',
   'Rules (code checks every one; a plan that breaks any is sent back):',
   '- One entry in weeks per week of the goal, numbered from 1. At most profile.daysPerWeek training days a week, each on its own dayOfWeek (1 Monday to 7 Sunday); ' +

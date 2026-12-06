@@ -24,7 +24,7 @@ describe('migrate', () => {
       (exercise_id = '4', sets = 3, reps = 12, order = 4, date = '2026-11-01')`)
 
     const ran = await migrate(query, quote)
-    expect(ran.map(each => each.name)).toEqual(['2026-11-26 weight and unit'])
+    expect(ran.map(each => each.name)).toEqual(['2026-11-26 weight and unit', '2026-12-06 body weights'])
     expect(ran[0].result).toEqual({ converted: 4, unread: ["bar + 2 25's"] })
 
     const [rows] = await query('read workouts sort order')
@@ -37,6 +37,19 @@ describe('migrate', () => {
     ])
     const [{ definition }] = await query('describe workouts')
     expect(definition.map(field => field.name)).not.toContain('weight_effort')
+
+    expect(await migrate(query, quote)).toEqual([])
+  })
+
+  test('adds body_weights (WP-9): dated entries stored as entered', async () => {
+    await query('create workouts (_id string auto, exercise_id string, weight string optional, unit string optional, ' +
+      'seconds int optional, reps int optional, sets int optional, note string optional, order int, date string, primary key (_id))')
+
+    expect((await migrate(query, quote)).map(each => each.name)).toEqual(['2026-12-06 body weights'])
+    await query("insert body_weights values (date = '2026-11-23', weight = '74.3', unit = 'kg', source = 'garmin')")
+    const [rows] = await query('read body_weights')
+    expect(rows.map(({ date, weight, unit, source }) => ({ date, weight, unit, source })))
+      .toEqual([{ date: '2026-11-23', weight: '74.3', unit: 'kg', source: 'garmin' }])
 
     expect(await migrate(query, quote)).toEqual([])
   })

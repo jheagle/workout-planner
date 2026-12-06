@@ -53,6 +53,16 @@ export const migrations = [
       await query('alter workouts drop weight_effort')
       return { converted, unread }
     }
+  },
+  {
+    // WP-9: bodyweight as dated entries, stored as entered (kg or lbs), from the scale or an import (source)
+    name: '2026-12-06 body weights',
+    applied: async query => (await query('show records'))[0].includes('body_weights'),
+    up: async query => {
+      await query('create if not exists body_weights (_id string auto, date string, weight string, unit string, ' +
+        'source string optional, primary key (_id))')
+      return { created: 'body_weights' }
+    }
   }
 ]
 
