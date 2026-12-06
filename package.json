@@ -36,14 +36,6 @@
     "url": "https://github.com/jheagle/workout-planner/issues"
   },
   "homepage": "https://github.com/jheagle/workout-planner#readme",
-  "peerDependencies": {
-    "gulp-imagemin": ">=9.0.0"
-  },
-  "peerDependenciesMeta": {
-    "gulp-imagemin": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@babel/core": "^8.1.0",
     "@babel/plugin-proposal-throw-expressions": "^8.0.1",
@@ -51,10 +43,10 @@
     "@babel/preset-env": "^8.0.7",
     "clean-jsdoc-theme": "^5.2.1",
     "gulp": "^5.0.1",
-    "gulp-imagemin": "github:jheagle/gulp-imagemin#common-js-compatibility",
-    "js-build-tools": "^9.1.0",
+    "js-build-tools": "^10.0.0",
     "jsdoc": "^4.0.5",
     "release-it": "^21.1.1",
+    "sharp": "^0.35.6",
     "test-filesystem": "^2.0.0"
   },
   "dependencies": {
@@ -71,9 +63,6 @@
     ]
   },
   "allowScripts": {
-    "gifsicle@5.3.0": true,
-    "mozjpeg@8.0.0": true,
-    "optipng-bin@7.0.1": true,
     "@parcel/watcher": false,
     "core-js": false,
     "core-js-pure": false,
