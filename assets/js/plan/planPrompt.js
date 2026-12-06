@@ -34,7 +34,8 @@ export const planInstructions = () => [
   '- An exercise with a loadedEquipment names it as equipmentId and has a weight its load can make: in load.unit, ' +
   'load.min + a whole number of load.step, never above load.max (load.addOns are not used). An exercise without one has equipmentId null and weight null.',
   '- When load.assisted is true, the weight is a counterweight that helps: less weight is harder. It progresses down, never more than one load.step less from one week to the next; ' +
-  'more help is always fine. In a lighter week it stays at the build week\'s counterweight or more.',
+  'more help is always fine. In a lighter week it stays at the build week\'s counterweight or more. ' +
+  `At most ${LIMITS.maxAssistedReps} reps a set: past that, take a step of counterweight away instead of adding reps.`,
   `- A session fits profile.sessionMinutes: ${LIMITS.warmUpMinutes} minutes of warm-up plus ${LIMITS.minutesPerSet} minutes per set.`,
   `- Weighted sets per muscle (sets x the muscle's share / 100) are at most ${LIMITS.maxWeeklySets} a week. ` +
   `A muscle with ${LIMITS.hardDaySets} or more weighted sets in a day is worked hard; never hard on two days in a row (Sunday to Monday counts).`,

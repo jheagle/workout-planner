@@ -377,6 +377,16 @@ describe('checkPlan with an assisted machine', () => {
     }])
   })
 
+  test('assisted work stops at the rep ceiling: past it, less help instead of more reps', () => {
+    const plan = planWithAssisted([50, 40, 40, 30])
+    plan.weeks[2].days[0].exercises[3].reps = 12 // at the ceiling: fine
+    plan.weeks[3].days[0].exercises[3].reps = 13
+    expect(assistedErrors(checkPlan(plan, context()))).toEqual([{
+      path: 'weeks[3].days[0].exercises[3].reps',
+      message: '13 reps of Assisted pull-up is past the 12-rep ceiling for assisted work; take a step of counterweight away instead of adding reps'
+    }])
+  })
+
   test('no one-rep max from a counterweight, and no goal on an assisted machine', () => {
     const goal = { exerciseId: 'assisted', weight: { amount: 20, unit: 'lbs' }, reps: 8, weeks: 6 }
     const assisted = context(goal).exercises.find(exercise => exercise.id === 'assisted')
