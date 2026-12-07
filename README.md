@@ -478,7 +478,8 @@ exactly as they came (the fix round sends them back unchanged), the token usage 
 * [planModel](#module_planModel)
     * _static_
         * [.PlanModelError](#module_planModel.PlanModelError)
-            * [new exports.PlanModelError(reason, message)](#new_module_planModel.PlanModelError_new)
+            * [new exports.PlanModelError(reason, message, [reply])](#new_module_planModel.PlanModelError_new)
+        * [.PLANNER](#module_planModel.PLANNER)
         * [.claudePlanModel](#module_planModel.claudePlanModel) ⇒ <code>Object</code>
         * [.batchPlanModel](#module_planModel.batchPlanModel) ⇒ <code>Object</code>
         * [.fakePlanModel](#module_planModel.fakePlanModel) ⇒ <code>Object</code>
@@ -494,13 +495,24 @@ Why a model gave no plan: it declined, ran out of room, or the request failed.
 **Kind**: static class of [<code>planModel</code>](#module_planModel)  
 <a name="new_module_planModel.PlanModelError_new"></a>
 
-#### new exports.PlanModelError(reason, message)
+#### new exports.PlanModelError(reason, message, [reply])
 
 | Param | Type | Description |
 | --- | --- | --- |
 | reason | <code>string</code> | 'refusal', 'max_tokens' or 'request' |
 | message | <code>string</code> |  |
+| [reply] | <code>Object</code> | when the model did answer (a decline, a reply cut off): what it cost |
+| [reply.usage] | <code>Object</code> | the API's token usage |
+| [reply.model] | <code>string</code> | the model that answered |
 
+<a name="module_planModel.PLANNER"></a>
+
+### planModel.PLANNER
+The models a plan is asked of, from the LJS-2 evals (2026-12-07): Haiku first (about $0.02 a plan, passes most on
+the first round), Opus at medium effort when Haiku gives no passing plan (it sometimes thinks past the token
+limit). Comparisons and costs on LJS-2.
+
+**Kind**: static constant of [<code>planModel</code>](#module_planModel)  
 <a name="module_planModel.claudePlanModel"></a>
 
 ### planModel.claudePlanModel ⇒ <code>Object</code>
@@ -607,7 +619,7 @@ each case is a real model call (about $1 and a few minutes at high effort).
         * [.formatGrades](#module_planEvals.formatGrades) ⇒ <code>string</code>
     * _inner_
         * [~localDate(date)](#module_planEvals..localDate) ⇒ <code>string</code>
-        * [~timed(model)](#module_planEvals..timed) ⇒ <code>Object</code>
+        * [~timed(model, [seconds])](#module_planEvals..timed) ⇒ <code>Object</code>
         * [~grade(record, [rulesFor])](#module_planEvals..grade) ⇒ <code>EvalGrade</code>
         * [~EvalCase](#module_planEvals..EvalCase) : <code>Object</code>
         * [~EvalRecord](#module_planEvals..EvalRecord) : <code>Object</code>
@@ -672,6 +684,7 @@ Runs one case through the real generator.
 | options.rows | <code>PlanRows</code> |  |
 | options.profile | <code>GymProfile</code> |  |
 | options.model | <code>Object</code> |  |
+| [options.fallback] | <code>Object</code> | asked when the model gives no passing plan |
 | [options.effort] | <code>string</code> | recorded with the run, for comparing runs |
 | [options.today] | <code>Date</code> |  |
 
@@ -740,14 +753,15 @@ A local date as 'YYYY-MM-DD'.
 
 <a name="module_planEvals..timed"></a>
 
-### planEvals~timed(model) ⇒ <code>Object</code>
+### planEvals~timed(model, [seconds]) ⇒ <code>Object</code>
 Wraps a plan model to time each call.
 
 **Kind**: inner method of [<code>planEvals</code>](#module_planEvals)  
 
-| Param | Type |
-| --- | --- |
-| model | <code>Object</code> | 
+| Param | Type | Description |
+| --- | --- | --- |
+| model | <code>Object</code> |  |
+| [seconds] | <code>Array.&lt;number&gt;</code> | where the times go: one list for the model and its fallback, in call order |
 
 <a name="module_planEvals..grade"></a>
 
@@ -794,8 +808,10 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 | [batch] | <code>boolean</code> | asked through the Message Batches API (half price) |
 | status | <code>string</code> | generatePlan's status |
 | [reason] | <code>string</code> |  |
+| [fallback] | <code>string</code> | the fallback model, when there was one |
+| [fellBack] | <code>Object</code> | the first model's outcome, when the fallback was asked |
 | errors | <code>Array.&lt;PlanError&gt;</code> | what generatePlan said was left |
-| rounds | <code>Array.&lt;{plan: (Plan\|null), errors: Array.&lt;PlanError&gt;, usage: Object, model: string, seconds: number}&gt;</code> |  |
+| rounds | <code>Array.&lt;Object&gt;</code> | generatePlan's rounds (PlanRound), each with its seconds |
 | seconds | <code>number</code> |  |
 
 <a name="module_planEvals..EvalGrade"></a>
@@ -809,6 +825,7 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 | case | <code>string</code> |  |
 | expect | <code>string</code> |  |
 | status | <code>string</code> |  |
+| fellBack | <code>boolean</code> | the fallback model was asked |
 | pass | <code>boolean</code> | the status is the one the case expects |
 | firstRound | <code>boolean</code> \| <code>null</code> | the first plan passed every check (null with no model call) |
 | rounds | <code>number</code> | model calls made |
@@ -1462,12 +1479,16 @@ LJS-2, 2026-11-27.
     * _static_
         * [.generatePlan](#module_generatePlan.generatePlan) ⇒ <code>Promise.&lt;PlanResult&gt;</code>
     * _inner_
+        * [~attempt()](#module_generatePlan..attempt) ⇒ <code>Promise.&lt;{status: string, reason: (string\|undefined), plan: (Plan\|null), errors: Array.&lt;PlanError&gt;}&gt;</code>
+        * [~PlanRound](#module_generatePlan..PlanRound) : <code>Object</code>
         * [~PlanResult](#module_generatePlan..PlanResult) : <code>Object</code>
 
 <a name="module_generatePlan.generatePlan"></a>
 
 ### generatePlan.generatePlan ⇒ <code>Promise.&lt;PlanResult&gt;</code>
-A plan for one goal.
+A plan for one goal. With a fallback model, a first model that gives no passing plan (it runs out of room,
+declines, or still breaks rules after the fix round) hands the goal to the fallback, which starts fresh: a cheap
+model first, a stronger one only when needed.
 
 **Kind**: static constant of [<code>generatePlan</code>](#module_generatePlan)  
 
@@ -1478,8 +1499,30 @@ A plan for one goal.
 | options.profile | <code>GymProfile</code> |  |
 | options.rows | <code>PlanRows</code> |  |
 | options.model | <code>Object</code> | see planModel.js |
+| [options.fallback] | <code>Object</code> | asked when the model gives no passing plan |
 | [options.today] | <code>Date</code> |  |
-| [options.fixRounds] | <code>number</code> | how many times errors go back to the model (default 1) |
+| [options.fixRounds] | <code>number</code> | how many times errors go back to a model (default 1) |
+
+<a name="module_generatePlan..attempt"></a>
+
+### generatePlan~attempt() ⇒ <code>Promise.&lt;{status: string, reason: (string\|undefined), plan: (Plan\|null), errors: Array.&lt;PlanError&gt;}&gt;</code>
+One model's try: the first request and up to `fixRounds` fix rounds. Every call goes into `rounds`.
+
+**Kind**: inner method of [<code>generatePlan</code>](#module_generatePlan)  
+<a name="module_generatePlan..PlanRound"></a>
+
+### generatePlan~PlanRound : <code>Object</code>
+**Kind**: inner typedef of [<code>generatePlan</code>](#module_generatePlan)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| plan | [<code>Plan</code>](#Plan) \| <code>null</code> | null when the reply wasn't JSON, or when the call failed |
+| errors | <code>Array.&lt;PlanError&gt;</code> |  |
+| usage | <code>Object</code> \| <code>null</code> | the tokens it cost (a reply cut off at the limit still costs them) |
+| model | <code>string</code> |  |
+| [failed] | <code>string</code> | the call gave no plan: 'refusal', 'max_tokens' or 'request' |
+| [fallback] | <code>boolean</code> | asked of the fallback model |
 
 <a name="module_generatePlan..PlanResult"></a>
 
@@ -1492,9 +1535,10 @@ A plan for one goal.
 | status | <code>string</code> | 'ok' (the plan passes every check), 'failed' (still errors after the fix rounds), 'goal-rejected' (the goal can't be planned; no model call) or 'model-error' (the model gave no plan: it declined, ran out of room, or the request failed; the rounds before it are kept) |
 | plan | [<code>Plan</code>](#Plan) \| <code>null</code> | the last plan the model gave |
 | errors | <code>Array.&lt;PlanError&gt;</code> | what's still wrong (none when ok) |
-| rounds | <code>Array.&lt;{plan: (Plan\|null), errors: Array.&lt;PlanError&gt;, usage: Object, model: string}&gt;</code> |  |
+| rounds | <code>Array.&lt;PlanRound&gt;</code> | every call, failed ones included, the fallback's after the first model's |
 | context | [<code>PlanContext</code>](#PlanContext) |  |
 | [reason] | <code>string</code> | with 'model-error': 'refusal', 'max_tokens' or 'request' |
+| [fellBack] | <code>Object</code> | the first model's outcome, when the fallback model was asked |
 
 <a name="module_units"></a>
 

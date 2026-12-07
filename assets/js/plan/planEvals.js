@@ -68,8 +68,10 @@ export const EVAL_CASES = [
  * @property {boolean} [batch] - asked through the Message Batches API (half price)
  * @property {string} status - generatePlan's status
  * @property {string} [reason]
+ * @property {string} [fallback] - the fallback model, when there was one
+ * @property {{status: string, reason: (string|undefined)}} [fellBack] - the first model's outcome, when the fallback was asked
  * @property {PlanError[]} errors - what generatePlan said was left
- * @property {Array<{plan: (Plan|null), errors: PlanError[], usage: Object, model: string, seconds: number}>} rounds
+ * @property {Array<Object>} rounds - generatePlan's rounds (PlanRound), each with its seconds
  * @property {number} seconds
  */
 
@@ -128,23 +130,21 @@ export const previewCase = (evalCase, { rows, profile, today = new Date() }) => 
 /**
  * Wraps a plan model to time each call.
  * @param {{name: string, propose: Function}} model
+ * @param {number[]} [seconds] - where the times go: one list for the model and its fallback, in call order
  * @returns {{name: string, propose: Function, seconds: number[]}}
  */
-const timed = model => {
-  const seconds = []
-  return {
-    name: model.name,
-    seconds,
-    propose: async request => {
-      const started = Date.now()
-      try {
-        return await model.propose(request)
-      } finally {
-        seconds.push(Math.round((Date.now() - started) / 100) / 10)
-      }
+const timed = (model, seconds = []) => ({
+  name: model.name,
+  seconds,
+  propose: async request => {
+    const started = Date.now()
+    try {
+      return await model.propose(request)
+    } finally {
+      seconds.push(Math.round((Date.now() - started) / 100) / 10)
     }
   }
-}
+})
 
 /**
  * Runs one case through the real generator.
@@ -153,15 +153,16 @@ const timed = model => {
  * @param {PlanRows} options.rows
  * @param {GymProfile} options.profile
  * @param {{name: string, propose: Function}} options.model
+ * @param {{name: string, propose: Function}} [options.fallback] - asked when the model gives no passing plan
  * @param {string} [options.effort] - recorded with the run, for comparing runs
  * @param {Date} [options.today]
  * @returns {Promise<EvalRecord>}
  */
-export const runEvalCase = async (evalCase, { rows, profile, model, effort = null, today = new Date() }) => {
+export const runEvalCase = async (evalCase, { rows, profile, model, fallback = null, effort = null, today = new Date() }) => {
   const goal = goalFor(evalCase, rows, profile)
   const clock = timed(model)
   const started = Date.now()
-  const result = await generatePlan({ goal, profile, rows, model: clock, today })
+  const result = await generatePlan({ goal, profile, rows, model: clock, fallback: fallback && timed(fallback, clock.seconds), today })
   return {
     case: evalCase.id,
     expect: evalCase.expect,
@@ -172,6 +173,8 @@ export const runEvalCase = async (evalCase, { rows, profile, model, effort = nul
     batch: Boolean(model.batch),
     status: result.status,
     ...(result.reason ? { reason: result.reason } : {}),
+    ...(fallback ? { fallback: fallback.name } : {}),
+    ...(result.fellBack ? { fellBack: result.fellBack } : {}),
     errors: result.errors,
     rounds: result.rounds.map((round, index) => ({ ...round, seconds: clock.seconds[index] ?? null })),
     seconds: Math.round((Date.now() - started) / 100) / 10
@@ -200,6 +203,7 @@ export const usageCost = (usage = {}, model, batch = false) => {
  * @property {string} case
  * @property {string} expect
  * @property {string} status
+ * @property {boolean} fellBack - the fallback model was asked
  * @property {boolean} pass - the status is the one the case expects
  * @property {(boolean|null)} firstRound - the first plan passed every check (null with no model call)
  * @property {number} rounds - model calls made
@@ -235,6 +239,7 @@ const grade = (record, rulesFor) => {
     case: record.case,
     expect: record.expect,
     status: record.status,
+    fellBack: Boolean(record.fellBack),
     pass: record.status === record.expect,
     firstRound: record.rounds.length ? Object.values(rulesFor(record.rounds[0])).every(errors => !errors.length) : null,
     rounds: record.rounds.length,
@@ -259,10 +264,14 @@ const grade = (record, rulesFor) => {
 export const gradeRecord = (record, { rows, profile }) => {
   const [year, month, day] = record.today.split('-').map(Number)
   const context = buildPlanContext({ goal: record.goal, profile, rows, today: new Date(year, month - 1, day) })
-  const byRule = round => round.plan ? checkPlanByRule(round.plan, context) : { replyIsJson: [{ path: '', message: 'the reply was not a JSON plan' }] }
+  const byRule = round => {
+    // A failed call counts under its reason (max_tokens, refusal, request)
+    if (round.failed) return { [round.failed]: round.errors }
+    return round.plan ? checkPlanByRule(round.plan, context) : { replyIsJson: [{ path: '', message: 'the reply was not a JSON plan' }] }
+  }
   const graded = grade(record, byRule)
   const last = record.rounds[record.rounds.length - 1]
-  if (last && ['ok', 'failed'].includes(record.status)) {
+  if (last && !last.failed && ['ok', 'failed'].includes(record.status)) {
     graded.status = Object.values(byRule(last)).every(errors => !errors.length) ? 'ok' : 'failed'
     graded.pass = graded.status === record.expect
   }
@@ -272,7 +281,7 @@ export const gradeRecord = (record, { rows, profile }) => {
 /**
  * The totals over a run's grades.
  * @param {EvalGrade[]} grades
- * @returns {{cases: number, passed: number, modelCases: number, firstRound: number, cost: (number|null), seconds: number, rules: Array<Array<(string|number)>>}} - rules: [rule, errors] pairs, most first
+ * @returns {{cases: number, passed: number, modelCases: number, firstRound: number, fellBack: number, cost: (number|null), seconds: number, rules: Array<Array<(string|number)>>}} - rules: [rule, errors] pairs, most first
  */
 export const summarize = grades => {
   const rules = {}
@@ -284,6 +293,7 @@ export const summarize = grades => {
     passed: grades.filter(graded => graded.pass).length,
     modelCases: modelCases.length,
     firstRound: modelCases.filter(graded => graded.firstRound).length,
+    fellBack: grades.filter(graded => graded.fellBack).length,
     cost: cost === null ? null : Math.round(cost * 100) / 100,
     seconds: Math.round(grades.reduce((total, graded) => total + graded.seconds, 0)),
     rules: Object.entries(rules).sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
@@ -301,7 +311,7 @@ export const formatGrades = grades => {
   grades.forEach(graded => rows.push([
     graded.case,
     graded.expect,
-    graded.status,
+    graded.fellBack ? `${graded.status} (fallback)` : graded.status,
     graded.pass ? 'yes' : 'NO',
     graded.firstRound === null ? '-' : graded.firstRound ? 'yes' : 'no',
     String(graded.rounds),
@@ -318,6 +328,7 @@ export const formatGrades = grades => {
     ...table,
     '',
     `Passed ${total.passed} of ${total.cases}; first-round passes ${total.firstRound} of ${total.modelCases} model cases; ` +
+      (total.fellBack ? `fell back ${total.fellBack}; ` : '') +
       `cost ${money(total.cost)}; ${Math.round(total.seconds / 6) / 10} minutes`,
     `Rules broken: ${total.rules.map(([rule, count]) => `${rule} ${count}`).join(', ') || 'none'}`
   ].join('\n')

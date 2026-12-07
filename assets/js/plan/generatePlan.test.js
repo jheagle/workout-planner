@@ -65,14 +65,15 @@ describe('generatePlan', () => {
     expect(model.requests).toHaveLength(1)
   })
 
-  test('a model error in the fix round keeps the first round', async () => {
+  test('a model error in the fix round keeps the first round, and is a round of its own', async () => {
     const model = fakePlanModel([brokenPlan()])
     const result = await run(model)
     expect(result.status).toBe('model-error')
     expect(result.reason).toBe('request')
     expect(result.errors).toEqual([{ path: '', message: 'no more fake replies' }])
-    expect(result.rounds).toHaveLength(1)
+    expect(result.rounds).toHaveLength(2)
     expect(result.rounds[0].errors).toHaveLength(1)
+    expect(result.rounds[1]).toEqual({ plan: null, errors: result.errors, usage: null, model: 'fake', failed: 'request' })
     expect(result.plan).toEqual(brokenPlan())
   })
 
@@ -80,8 +81,49 @@ describe('generatePlan', () => {
     const declined = new PlanModelError('refusal', 'the model declined')
     const model = { name: 'declines', propose: async () => { throw declined } }
     const result = await run(model)
-    expect(result).toMatchObject({ status: 'model-error', reason: 'refusal', plan: null, rounds: [] })
+    expect(result).toMatchObject({ status: 'model-error', reason: 'refusal', plan: null, rounds: [{ plan: null, failed: 'refusal', model: 'declines' }] })
     expect(result.errors[0].message).toBe('the model declined')
+  })
+
+  test('a reply cut off at the limit keeps what it cost', async () => {
+    const usage = { input_tokens: 10, output_tokens: 64000 }
+    const model = { name: 'small', propose: async () => { throw new PlanModelError('max_tokens', 'too long', { usage, model: 'small-1' }) } }
+    const result = await run(model)
+    expect(result.rounds).toEqual([{ plan: null, errors: result.errors, usage, model: 'small-1', failed: 'max_tokens' }])
+  })
+
+  describe('with a fallback model', () => {
+    const cutOff = () => ({ name: 'small', propose: async () => { throw new PlanModelError('max_tokens', 'too long') } })
+
+    test('not asked when the first model\'s plan passes', async () => {
+      const fallback = fakePlanModel([validPlan()])
+      const result = await run(fakePlanModel([validPlan()]), { fallback })
+      expect(result.status).toBe('ok')
+      expect(fallback.requests).toHaveLength(0)
+      expect(result.fellBack).toBeUndefined()
+    })
+
+    test('asked fresh when the first model runs out of room; every round is kept, the fallback\'s marked', async () => {
+      const fallback = fakePlanModel([validPlan()])
+      const result = await run(cutOff(), { fallback })
+      expect(result).toMatchObject({ status: 'ok', plan: validPlan(), errors: [], fellBack: { status: 'model-error', reason: 'max_tokens' } })
+      expect(result.reason).toBeUndefined()
+      expect(result.rounds.map(round => [round.model, round.failed, round.fallback])).toEqual([['small', 'max_tokens', undefined], ['fake', undefined, true]])
+      // A fresh start: the instructions and the context, not the first model's replies
+      expect(fallback.requests[0].messages).toHaveLength(1)
+    })
+
+    test('asked when the first model still breaks rules after the fix round', async () => {
+      const fallback = fakePlanModel([validPlan()])
+      const result = await run(fakePlanModel([brokenPlan(), brokenPlan()]), { fallback })
+      expect(result).toMatchObject({ status: 'ok', fellBack: { status: 'failed' } })
+      expect(result.rounds).toHaveLength(3)
+    })
+
+    test('when the fallback fails too, its outcome is the result', async () => {
+      const result = await run(cutOff(), { fallback: fakePlanModel([brokenPlan(), brokenPlan()]) })
+      expect(result).toMatchObject({ status: 'failed', plan: brokenPlan(), fellBack: { status: 'model-error', reason: 'max_tokens' } })
+    })
   })
 
   test('an unrealistic goal never reaches the model', async () => {

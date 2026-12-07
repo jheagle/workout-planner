@@ -9,17 +9,19 @@
  * outside the project so it can't be committed; a key already in the environment wins.
  *
  *   node scripts/generate-plan.js --exercise "Barbell bench press" --weight 225 --unit lbs --reps 1 --weeks 12
- *     [--start 2026-12-07] [--effort high] [--model claude-opus-5-5] [--out plan.json] [--database database/]
+ *     [--start 2026-12-07] [--model claude-haiku-5-5] [--effort high] [--fallback claude-opus-5-5]
+ *     [--fallback-effort medium] [--no-fallback] [--out plan.json] [--database database/]
  *
  * --exercise takes an exercise's name (any case) or its id. --start picks the week the plan starts (its Monday);
- * without it, the Monday after today.
+ * without it, the Monday after today. The models default to PLANNER and PLANNER_FALLBACK (planModel.js): the
+ * fallback is asked only when the first model gives no passing plan; --no-fallback turns it off.
  */
 import { writeFile } from 'node:fs/promises'
 import { configure, query } from 'json-fs-query'
 import { readPlanRows } from '../assets/js/plan/planContext.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
 import { generatePlan } from '../assets/js/plan/generatePlan.js'
-import { claudePlanModel } from '../assets/js/plan/planModel.js'
+import { claudePlanModel, PLANNER, PLANNER_FALLBACK } from '../assets/js/plan/planModel.js'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -77,8 +79,11 @@ const main = async () => {
     startDate: option('start')
   }
   const progress = progressLine()
-  const model = claudePlanModel({ model: option('model', 'claude-opus-5-5'), effort: option('effort', 'high'), onProgress: progress.onProgress })
-  const result = await generatePlan({ goal, profile: joshuaProfile, rows, model })
+  const model = claudePlanModel({ model: option('model', PLANNER.model), effort: option('effort', PLANNER.effort), onProgress: progress.onProgress })
+  const fallback = args.includes('--no-fallback')
+    ? null
+    : claudePlanModel({ model: option('fallback', PLANNER_FALLBACK.model), effort: option('fallback-effort', PLANNER_FALLBACK.effort), onProgress: progress.onProgress })
+  const result = await generatePlan({ goal, profile: joshuaProfile, rows, model, fallback })
   progress.done()
 
   console.log(`Goal: ${exercise.name}, ${goal.reps} x ${goal.weight.amount} ${goal.weight.unit} in ${goal.weeks} weeks`)
@@ -87,9 +92,10 @@ const main = async () => {
     const usage = round.usage || {}
     const tokens = name => (usage[name] || 0).toLocaleString()
     // Input is three parts: uncached, written to the cache (first round) and read from it (the fix round)
-    console.log(`Round ${index + 1} (${round.model}): ${round.errors.length} errors; tokens in ${tokens('input_tokens')} ` +
+    console.log(`Round ${index + 1} (${round.model}${round.fallback ? ', fallback' : ''}): ${round.failed ? `no plan (${round.failed})` : `${round.errors.length} errors`}; tokens in ${tokens('input_tokens')} ` +
       `+ cache write ${tokens('cache_creation_input_tokens')} + cache read ${tokens('cache_read_input_tokens')}, out ${tokens('output_tokens')}`)
   })
+  if (result.fellBack) console.log(`${model.name} gave no passing plan (${result.fellBack.reason || result.fellBack.status}); asked ${fallback.name}`)
   console.log(`Status: ${result.status}${result.reason ? ` (${result.reason})` : ''}`)
   result.errors.forEach(({ path, message }) => console.log(`  - ${path || 'plan'}: ${message}`))
   if (result.status !== 'ok') process.exitCode = 1
