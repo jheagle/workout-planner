@@ -9,7 +9,10 @@
  *   npm run evals -- --exercises               exercises with an estimated max, to pick new cases from
  *   npm run evals -- --regrade .evals/<run>/   grade a saved run again against the current rules, no model call
  *   npm run evals -- [--case id,id] [--effort high] [--model claude-opus-5-5] [--batch] [--out .evals/<run>/]
+ *     [--fallback claude-opus-5-5 [--fallback-effort medium]]
  *
+ * --fallback asks a second model when the first gives no passing plan, as npm run plan does (no fallback by default,
+ * so a run measures one model). *
  * --batch sends each round through the Message Batches API: half the price, and the cases run side by side (each
  * waits on its own batch), but a batch can take from minutes to hours and has no refusal fallback.
  *
@@ -81,14 +84,17 @@ const run = async rows => {
   const effort = option('effort', 'high')
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
   const batch = flag('batch')
-  const directory = option('out', join('.evals', `${stamp}-${modelName}-${effort}${batch ? '-batch' : ''}`))
+  const directory = option('out', join('.evals', `${stamp}-${modelName}-${effort}${option('fallback') ? `-then-${option('fallback')}` : ''}${batch ? '-batch' : ''}`))
   await mkdir(directory, { recursive: true })
-  const model = batch ? batchPlanModel({ model: modelName, effort }) : claudePlanModel({ model: modelName, effort })
+  const makeModel = (name, level) => batch ? batchPlanModel({ model: name, effort: level }) : claudePlanModel({ model: name, effort: level })
+  const model = makeModel(modelName, effort)
+  const fallback = option('fallback') ? makeModel(option('fallback'), option('fallback-effort', 'medium')) : null
   const runOne = async evalCase => {
     console.log(`${evalCase.id}: running...`)
-    const record = await runEvalCase(evalCase, { rows, profile, model, effort })
+    const record = await runEvalCase(evalCase, { rows, profile, model, fallback, effort })
     await writeFile(join(directory, `${evalCase.id}.json`), `${JSON.stringify(record, null, 2)}\n`)
-    console.log(`${evalCase.id}: ${record.status}${record.reason ? ` (${record.reason})` : ''}, ${record.rounds.length} round(s), ${record.seconds}s`)
+    console.log(`${evalCase.id}: ${record.status}${record.reason ? ` (${record.reason})` : ''}${record.fellBack ? ', after the fallback' : ''}, ` +
+      `${record.rounds.length} round(s), ${record.seconds}s`)
     return gradeRecord(record, { rows, profile })
   }
   // Batches wait on the API, so the cases go side by side; streamed calls go one at a time

@@ -1,7 +1,7 @@
 import { EVAL_CASES, formatGrades, goalFor, gradeRecord, previewCase, runEvalCase, summarize, usageCost } from './planEvals.js'
 import { checkPlan, checkPlanByRule, PLAN_RULES } from './planChecks.js'
 import { buildPlanContext } from './planContext.js'
-import { fakePlanModel } from './planModel.js'
+import { fakePlanModel, PlanModelError } from './planModel.js'
 import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } from './planFixture.js'
 
 // The fixture's goal as an eval case: 175 x 5 on the bench in 4 weeks
@@ -109,6 +109,25 @@ describe('runEvalCase and gradeRecord', () => {
   })
 })
 
+describe('a run with a fallback model', () => {
+  const cutOff = usage => ({
+    name: 'claude-haiku-5-5',
+    propose: async () => { throw new PlanModelError('max_tokens', 'too long', { usage, model: 'claude-haiku-5-5' }) }
+  })
+
+  test('the first model\'s cut-off reply is counted and priced, and the case shows the fallback', async () => {
+    const usage = { input_tokens: 0, cache_creation_input_tokens: 40000, output_tokens: 64000 }
+    const record = await runEvalCase(benchCase(), { ...options(cutOff(usage)), fallback: pricedModel([validPlan()], usage) })
+    expect(record).toMatchObject({ status: 'ok', model: 'claude-haiku-5-5', fallback: 'claude-opus-5-5', fellBack: { status: 'model-error', reason: 'max_tokens' } })
+    expect(record.rounds.map(round => typeof round.seconds)).toEqual(['number', 'number'])
+    const graded = gradeRecord(record, options())
+    expect(graded).toMatchObject({ status: 'ok', fellBack: true, pass: true, firstRound: false, rounds: 2, rules: { max_tokens: 1 } })
+    // Haiku: 40,000 x $0.125 + 64,000 x $0.50 = $0.037; Opus: 40,000 x $5 + 64,000 x $20 = $1.48
+    expect(graded.cost).toBeCloseTo(1.517, 3)
+    expect(formatGrades([graded])).toMatch(/ok \(fallback\)[\s\S]*fell back 1;/)
+  })
+})
+
 describe('usageCost', () => {
   test('prices each kind of token, and knows no price for an unknown model', () => {
     expect(usageCost({ input_tokens: 1e6, output_tokens: 1e6, cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6 }, 'claude-opus-5-5')).toBeCloseTo(29.2)
@@ -130,7 +149,7 @@ describe('summarize and formatGrades', () => {
 
   test('totals: passes, first-round passes among cases that reached the model, cost, rules by count', () => {
     expect(summarize(grades)).toEqual({
-      cases: 3, passed: 2, modelCases: 2, firstRound: 1, cost: 2.5, seconds: 600, rules: [['weightsRiseGradually', 2], ['repsWithinMax', 1]]
+      cases: 3, passed: 2, modelCases: 2, firstRound: 1, fellBack: 0, cost: 2.5, seconds: 600, rules: [['weightsRiseGradually', 2], ['repsWithinMax', 1]]
     })
   })
 

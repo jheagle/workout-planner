@@ -9,17 +9,30 @@
  */
 
 /**
+ * The models a plan is asked of, from the LJS-2 evals (2026-12-07): Haiku first (about $0.02 a plan, passes most on
+ * the first round), Opus at medium effort when Haiku gives no passing plan (it sometimes thinks past the token
+ * limit). Comparisons and costs on LJS-2.
+ */
+export const PLANNER = { model: 'claude-haiku-5-5', effort: 'high' }
+export const PLANNER_FALLBACK = { model: 'claude-opus-5-5', effort: 'medium' }
+
+/**
  * Why a model gave no plan: it declined, ran out of room, or the request failed.
  */
 export class PlanModelError extends Error {
   /**
    * @param {string} reason - 'refusal', 'max_tokens' or 'request'
    * @param {string} message
+   * @param {Object} [reply] - when the model did answer (a decline, a reply cut off): what it cost
+   * @param {Object} [reply.usage] - the API's token usage
+   * @param {string} [reply.model] - the model that answered
    */
-  constructor (reason, message) {
+  constructor (reason, message, { usage = null, model = null } = {}) {
     super(message)
     this.name = 'PlanModelError'
     this.reason = reason
+    this.usage = usage
+    this.model = model
   }
 }
 
@@ -91,12 +104,13 @@ export const claudePlanModel = ({ client, model = 'claude-opus-5-5', effort = 'h
  * @returns {{plan: (Object|null), content: Array<Object>, usage: Object, model: string}}
  */
 const readReply = (message, maxTokens) => {
+  const spent = { usage: message.usage, model: message.model }
   if (message.stop_reason === 'refusal') {
     const details = message.stop_details || {}
-    throw new PlanModelError('refusal', `the model declined${details.explanation ? `: ${details.explanation}` : ''}`)
+    throw new PlanModelError('refusal', `the model declined${details.explanation ? `: ${details.explanation}` : ''}`, spent)
   }
   if (message.stop_reason === 'max_tokens') {
-    throw new PlanModelError('max_tokens', `the plan didn't fit in ${maxTokens} tokens`)
+    throw new PlanModelError('max_tokens', `the plan didn't fit in ${maxTokens} tokens`, spent)
   }
   const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('')
   return { plan: parsePlan(text), content: message.content, usage: message.usage, model: message.model }

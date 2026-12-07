@@ -68,6 +68,8 @@ describe('claudePlanModel', () => {
     await expect(declined.propose(request)).rejects.toMatchObject({ name: 'PlanModelError', reason: 'refusal', message: 'the model declined: no' })
     const cut = claudePlanModel({ client: fakeClient(reply({ stop_reason: 'max_tokens' })), maxTokens: 10 })
     await expect(cut.propose(request)).rejects.toBeInstanceOf(PlanModelError)
+    // What the cut-off reply cost comes with the error
+    await expect(cut.propose(request)).rejects.toMatchObject({ reason: 'max_tokens', usage: { input_tokens: 100, output_tokens: 50 }, model: 'claude-opus-5-5' })
   })
 
   test('a reply that isn\'t JSON gives a null plan', async () => {
