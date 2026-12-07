@@ -614,9 +614,18 @@ export const PLAN_RULES = [
  * @param {PlanContext} context
  * @returns {PlanError[]}
  */
-export const checkPlan = (plan, context) => {
+export const checkPlan = (plan, context) => Object.values(checkPlanByRule(plan, context)).flat()
+
+/**
+ * Every problem with a plan, by the rule that found it (every rule is listed, with no errors when it passes): the
+ * evals count which rules a model breaks most.
+ * @param {Plan} plan
+ * @param {PlanContext} context
+ * @returns {Object<string, PlanError[]>}
+ */
+export const checkPlanByRule = (plan, context) => {
   const layout = layOut(plan, context)
-  return PLAN_RULES.flatMap(rule => rule(layout, context))
+  return Object.fromEntries(PLAN_RULES.map(rule => [rule.name, rule(layout, context)]))
 }
 
 /**
