@@ -52,6 +52,8 @@ export const planInstructions = () => [
   'Dropping is always fine.',
   '- Follow schedule[].kind for each week:',
   '  - build: normal training; the weights climb.',
+  `- The goal lift (goal.exerciseId) keeps climbing: its top weight stays the same for at most ${LIMITS.maxBuildWeeksAtTop} build weeks in a row. ` +
+  'When it is on more than one day of a build week, the days differ in weight, sets or reps (e.g. a heavier day and a lighter or higher-rep day).',
   `  - lighter: at most ${percent(LIMITS.lighterSetsShare)} of the sets of the build week before it, and no lift heavier than in that week. ` +
   'The week after it carries on from that build week.',
   `  - taper: at most ${percent(LIMITS.taperSetsShare)} of the sets of the build week before it.`,
