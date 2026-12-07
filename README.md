@@ -480,9 +480,11 @@ exactly as they came (the fix round sends them back unchanged), the token usage 
         * [.PlanModelError](#module_planModel.PlanModelError)
             * [new exports.PlanModelError(reason, message)](#new_module_planModel.PlanModelError_new)
         * [.claudePlanModel](#module_planModel.claudePlanModel) ⇒ <code>Object</code>
+        * [.batchPlanModel](#module_planModel.batchPlanModel) ⇒ <code>Object</code>
         * [.fakePlanModel](#module_planModel.fakePlanModel) ⇒ <code>Object</code>
     * _inner_
         * [~parsePlan(text)](#module_planModel..parsePlan) ⇒ <code>Object</code> \| <code>null</code>
+        * [~readReply(message, maxTokens)](#module_planModel..readReply) ⇒ <code>Object</code>
 
 <a name="module_planModel.PlanModelError"></a>
 
@@ -517,6 +519,27 @@ Needs credentials in the environment (ANTHROPIC_API_KEY); the SDK is loaded only
 | [options.maxTokens] | <code>number</code> |  |
 | [options.onProgress] | <code>function</code> | called as the reply comes in, with `{phase, characters}`: phase 'sent' (the request is out), 'thinking' or 'writing'; characters is how much of the plan has been written so far. A plan takes minutes, so this is how a caller shows it is still working. |
 
+<a name="module_planModel.batchPlanModel"></a>
+
+### planModel.batchPlanModel ⇒ <code>Object</code>
+Claude through the Message Batches API: the same request at half the price, answered within minutes to hours
+instead of as it's written. For the evals and other runs nobody waits on (a calibration plan overnight, WP-20).
+Each `propose` sends a batch of one and polls until it ends, so several plans can run side by side. A batch can't
+use the refusal fallback, so a mistaken decline fails the round ('refusal') instead of being retried.
+
+**Kind**: static constant of [<code>planModel</code>](#module_planModel)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| [options] | <code>Object</code> |  |
+| [options.client] | <code>Object</code> | an Anthropic client; injectable for tests |
+| [options.model] | <code>string</code> |  |
+| [options.effort] | <code>string</code> |  |
+| [options.maxTokens] | <code>number</code> |  |
+| [options.pollSeconds] | <code>number</code> | how long to wait between checks on the batch |
+| [options.onProgress] | <code>function</code> | called with `{phase, characters}` like claudePlanModel's: 'sent' once the batch is in, 'waiting' after each check that finds it still running |
+| [options.wait] | <code>function</code> | waits the given milliseconds; injectable for tests |
+
 <a name="module_planModel.fakePlanModel"></a>
 
 ### planModel.fakePlanModel ⇒ <code>Object</code>
@@ -539,6 +562,18 @@ The plan from a reply's text, or null when it isn't JSON.
 | Param | Type |
 | --- | --- |
 | text | <code>string</code> | 
+
+<a name="module_planModel..readReply"></a>
+
+### planModel~readReply(message, maxTokens) ⇒ <code>Object</code>
+A finished reply as `propose` resolves it, or the PlanModelError for a decline or a reply cut off at the limit.
+
+**Kind**: inner method of [<code>planModel</code>](#module_planModel)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| message | <code>Object</code> | the API's message |
+| maxTokens | <code>number</code> |  |
 
 <a name="module_planFixture"></a>
 
@@ -651,6 +686,7 @@ What one model reply cost in dollars, or null for a model with no price here.
 | --- | --- | --- |
 | usage | <code>Object</code> | the API's usage: input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens |
 | model | <code>string</code> |  |
+| [batch] | <code>boolean</code> | through the Message Batches API: every token at half price |
 
 <a name="module_planEvals.gradeRecord"></a>
 
@@ -755,6 +791,7 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 | today | <code>string</code> | 'YYYY-MM-DD', the day it ran (re-grading builds the context as of then) |
 | model | <code>string</code> | the model asked |
 | effort | <code>string</code> \| <code>null</code> |  |
+| [batch] | <code>boolean</code> | asked through the Message Batches API (half price) |
 | status | <code>string</code> | generatePlan's status |
 | [reason] | <code>string</code> |  |
 | errors | <code>Array.&lt;PlanError&gt;</code> | what generatePlan said was left |

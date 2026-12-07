@@ -1,4 +1,4 @@
-import { claudePlanModel, PlanModelError } from './planModel.js'
+import { batchPlanModel, claudePlanModel, PlanModelError } from './planModel.js'
 
 // A stand-in for the Anthropic client: records the request, replies with the given message, and plays its content
 // blocks to the stream's listeners first (a block start, then its text in two halves), like a real stream
@@ -87,5 +87,68 @@ describe('claudePlanModel', () => {
       { phase: 'writing', characters: Math.ceil(text.length / 2) },
       { phase: 'writing', characters: text.length }
     ])
+  })
+})
+
+// A stand-in for the batches API: the batch runs for `polls` checks, then ends with the given result
+const fakeBatchClient = (result, polls = 2) => {
+  const calls = { create: [], retrieve: 0 }
+  return {
+    calls,
+    messages: {
+      batches: {
+        create: async params => { calls.create.push(params); return { id: 'b1', processing_status: 'in_progress' } },
+        retrieve: async id => { calls.retrieve++; return { id, processing_status: calls.retrieve >= polls ? 'ended' : 'in_progress' } },
+        results: async () => (async function * () { yield { custom_id: 'plan', result } })()
+      }
+    }
+  }
+}
+const noWait = async () => {}
+
+describe('batchPlanModel', () => {
+  test('sends one request with the schema and effort, no stream and no fallback, and waits for it to end', async () => {
+    const client = fakeBatchClient({ type: 'succeeded', message: reply() })
+    const heard = []
+    const model = batchPlanModel({ client, wait: noWait, onProgress: progress => heard.push(progress.phase) })
+    expect(model.batch).toBe(true)
+    const result = await model.propose(request)
+    expect(client.calls.create[0]).toEqual({
+      requests: [{
+        custom_id: 'plan',
+        params: {
+          model: 'claude-opus-5-5',
+          max_tokens: 64000,
+          output_config: { effort: 'high', format: { type: 'json_schema', schema: { type: 'object' } } },
+          system: 'rules',
+          messages: request.messages
+        }
+      }]
+    })
+    expect(client.calls.retrieve).toBe(2)
+    expect(heard).toEqual(['sent', 'waiting', 'waiting'])
+    expect(result.plan).toEqual({ summary: 's', weeks: [] })
+    expect(result.content).toEqual(reply().content)
+  })
+
+  test('a decline in the batch is a refusal, like a streamed one', async () => {
+    const client = fakeBatchClient({ type: 'succeeded', message: reply({ stop_reason: 'refusal', stop_details: { explanation: 'no' } }) })
+    await expect(batchPlanModel({ client, wait: noWait }).propose(request)).rejects.toMatchObject({ reason: 'refusal' })
+  })
+
+  test('an errored or expired request is a request error that says why', async () => {
+    const errored = fakeBatchClient({ type: 'errored', error: { error: { type: 'invalid_request_error', message: 'bad schema' } } })
+    await expect(batchPlanModel({ client: errored, wait: noWait }).propose(request))
+      .rejects.toMatchObject({ reason: 'request', message: 'the batch request errored: bad schema' })
+    const expired = fakeBatchClient({ type: 'expired' })
+    await expect(batchPlanModel({ client: expired, wait: noWait }).propose(request))
+      .rejects.toMatchObject({ reason: 'request', message: 'the batch request expired' })
+  })
+
+  test('a failed call to the API is a request error', async () => {
+    const client = fakeBatchClient({ type: 'succeeded', message: reply() })
+    client.messages.batches.create = async () => { throw new Error('overloaded') }
+    await expect(batchPlanModel({ client, wait: noWait }).propose(request))
+      .rejects.toMatchObject({ reason: 'request', message: 'the batch request failed: overloaded' })
   })
 })

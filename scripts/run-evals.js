@@ -8,7 +8,10 @@
  *   npm run evals -- --dry-run                 the cases' goals against today's numbers, no model call
  *   npm run evals -- --exercises               exercises with an estimated max, to pick new cases from
  *   npm run evals -- --regrade .evals/<run>/   grade a saved run again against the current rules, no model call
- *   npm run evals -- [--case id,id] [--effort high] [--model claude-opus-5-5] [--out .evals/<run>/]
+ *   npm run evals -- [--case id,id] [--effort high] [--model claude-opus-5-5] [--batch] [--out .evals/<run>/]
+ *
+ * --batch sends each round through the Message Batches API: half the price, and the cases run side by side (each
+ * waits on its own batch), but a batch can take from minutes to hours and has no refusal fallback.
  *
  * Runs are saved in .evals/ (git-ignored: they hold Joshua's real plans): one JSON file per case, written as each
  * finishes, and grades.txt. The key is read like npm run plan's: ~/.config/anthropic/env, or the environment.
@@ -18,7 +21,7 @@ import { join } from 'node:path'
 import { configure, query } from 'json-fs-query'
 import { readPlanRows, buildPlanContext } from '../assets/js/plan/planContext.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
-import { claudePlanModel } from '../assets/js/plan/planModel.js'
+import { batchPlanModel, claudePlanModel } from '../assets/js/plan/planModel.js'
 import { EVAL_CASES, formatGrades, gradeRecord, previewCase, runEvalCase } from '../assets/js/plan/planEvals.js'
 
 const args = process.argv.slice(2)
@@ -68,7 +71,7 @@ const regrade = async (rows, directory) => {
   const files = (await readdir(directory)).filter(file => file.endsWith('.json')).sort()
   if (!files.length) throw new Error(`No saved cases in ${directory}`)
   const records = await Promise.all(files.map(async file => JSON.parse(await readFile(join(directory, file), 'utf8'))))
-  console.log(`Re-graded against the current rules (run of ${records[0].today}, ${records[0].model}, effort ${records[0].effort ?? '?'}):\n`)
+  console.log(`Re-graded against the current rules (run of ${records[0].today}, ${records[0].model}, effort ${records[0].effort ?? '?'}${records[0].batch ? ', batch' : ''}):\n`)
   console.log(formatGrades(records.map(record => gradeRecord(record, { rows, profile }))))
 }
 
@@ -77,18 +80,21 @@ const run = async rows => {
   const modelName = option('model', 'claude-opus-5-5')
   const effort = option('effort', 'high')
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
-  const directory = option('out', join('.evals', `${stamp}-${modelName}-${effort}`))
+  const batch = flag('batch')
+  const directory = option('out', join('.evals', `${stamp}-${modelName}-${effort}${batch ? '-batch' : ''}`))
   await mkdir(directory, { recursive: true })
-  const model = claudePlanModel({ model: modelName, effort })
-  const grades = []
-  for (const evalCase of cases) {
+  const model = batch ? batchPlanModel({ model: modelName, effort }) : claudePlanModel({ model: modelName, effort })
+  const runOne = async evalCase => {
     console.log(`${evalCase.id}: running...`)
     const record = await runEvalCase(evalCase, { rows, profile, model, effort })
     await writeFile(join(directory, `${evalCase.id}.json`), `${JSON.stringify(record, null, 2)}\n`)
-    const graded = gradeRecord(record, { rows, profile })
-    grades.push(graded)
     console.log(`${evalCase.id}: ${record.status}${record.reason ? ` (${record.reason})` : ''}, ${record.rounds.length} round(s), ${record.seconds}s`)
+    return gradeRecord(record, { rows, profile })
   }
+  // Batches wait on the API, so the cases go side by side; streamed calls go one at a time
+  const grades = []
+  if (batch) grades.push(...await Promise.all(cases.map(runOne)))
+  else for (const evalCase of cases) grades.push(await runOne(evalCase))
   const text = formatGrades(grades)
   await writeFile(join(directory, 'grades.txt'), `${text}\n`)
   console.log(`\n${text}\n\nSaved in ${directory}`)

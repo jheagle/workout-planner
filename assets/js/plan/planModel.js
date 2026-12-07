@@ -79,16 +79,89 @@ export const claudePlanModel = ({ client, model = 'claude-opus-5-5', effort = 'h
         characters += delta.length
         onProgress({ phase: 'writing', characters })
       })
-      const message = await stream.finalMessage()
-      if (message.stop_reason === 'refusal') {
-        const details = message.stop_details || {}
-        throw new PlanModelError('refusal', `the model declined${details.explanation ? `: ${details.explanation}` : ''}`)
+      return readReply(await stream.finalMessage(), maxTokens)
+    }
+  }
+}
+
+/**
+ * A finished reply as `propose` resolves it, or the PlanModelError for a decline or a reply cut off at the limit.
+ * @param {Object} message - the API's message
+ * @param {number} maxTokens
+ * @returns {{plan: (Object|null), content: Array<Object>, usage: Object, model: string}}
+ */
+const readReply = (message, maxTokens) => {
+  if (message.stop_reason === 'refusal') {
+    const details = message.stop_details || {}
+    throw new PlanModelError('refusal', `the model declined${details.explanation ? `: ${details.explanation}` : ''}`)
+  }
+  if (message.stop_reason === 'max_tokens') {
+    throw new PlanModelError('max_tokens', `the plan didn't fit in ${maxTokens} tokens`)
+  }
+  const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('')
+  return { plan: parsePlan(text), content: message.content, usage: message.usage, model: message.model }
+}
+
+/**
+ * Claude through the Message Batches API: the same request at half the price, answered within minutes to hours
+ * instead of as it's written. For the evals and other runs nobody waits on (a calibration plan overnight, WP-20).
+ * Each `propose` sends a batch of one and polls until it ends, so several plans can run side by side. A batch can't
+ * use the refusal fallback, so a mistaken decline fails the round ('refusal') instead of being retried.
+ * @param {Object} [options]
+ * @param {Object} [options.client] - an Anthropic client; injectable for tests
+ * @param {string} [options.model]
+ * @param {string} [options.effort]
+ * @param {number} [options.maxTokens]
+ * @param {number} [options.pollSeconds] - how long to wait between checks on the batch
+ * @param {Function} [options.onProgress] - called with `{phase, characters}` like claudePlanModel's: 'sent' once
+ * the batch is in, 'waiting' after each check that finds it still running
+ * @param {Function} [options.wait] - waits the given milliseconds; injectable for tests
+ * @returns {{name: string, batch: boolean, propose: Function}}
+ */
+export const batchPlanModel = ({
+  client,
+  model = 'claude-opus-5-5',
+  effort = 'high',
+  maxTokens = 64000,
+  pollSeconds = 30,
+  onProgress = () => {},
+  wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
+} = {}) => {
+  let anthropic = client
+  return {
+    name: model,
+    batch: true,
+    propose: async ({ system, messages, schema }) => {
+      if (!anthropic) {
+        const { default: Anthropic } = await import('@anthropic-ai/sdk')
+        anthropic = new Anthropic()
       }
-      if (message.stop_reason === 'max_tokens') {
-        throw new PlanModelError('max_tokens', `the plan didn't fit in ${maxTokens} tokens`)
+      let batch
+      try {
+        batch = await anthropic.messages.batches.create({
+          requests: [{
+            custom_id: 'plan',
+            params: { model, max_tokens: maxTokens, output_config: { effort, format: { type: 'json_schema', schema } }, system, messages }
+          }]
+        })
+        onProgress({ phase: 'sent', characters: 0 })
+        while (batch.processing_status !== 'ended') {
+          await wait(pollSeconds * 1000)
+          batch = await anthropic.messages.batches.retrieve(batch.id)
+          onProgress({ phase: 'waiting', characters: 0 })
+        }
+      } catch (error) {
+        throw new PlanModelError('request', `the batch request failed: ${error.message}`)
       }
-      const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('')
-      return { plan: parsePlan(text), content: message.content, usage: message.usage, model: message.model }
+      for await (const entry of await anthropic.messages.batches.results(batch.id)) {
+        if (entry.custom_id !== 'plan') continue
+        if (entry.result.type === 'succeeded') return readReply(entry.result.message, maxTokens)
+        const detail = entry.result.type === 'errored' && entry.result.error && entry.result.error.error
+          ? `: ${entry.result.error.error.message}`
+          : ''
+        throw new PlanModelError('request', `the batch request ${entry.result.type}${detail}`)
+      }
+      throw new PlanModelError('request', `batch ${batch.id} ended with no result`)
     }
   }
 }
