@@ -314,6 +314,31 @@ describe('checkPlan with lighter weeks', () => {
     const plan = longPlanWith(plan => plan.weeks[3].days.forEach(day => { day.exercises[0].weight.amount = 135 }))
     expect(checkPlan(plan, context())).toEqual([])
   })
+
+  test('the goal lift stays at one top weight for at most 2 build weeks in a row; a lighter week breaks the run', () => {
+    // 170 in weeks 1 to 3; weeks 5 and 6 at 175 are only two
+    const plan = longPlanWith(plan => plan.weeks[0].days.forEach(day => { day.exercises[0].weight.amount = 170 }))
+    expect(checkPlan(plan, context())).toEqual([{
+      path: 'weeks[2].days[0].exercises[0].weight',
+      message: '170 lbs is the top weight of the goal lift for 3 build weeks in a row (weeks 1, 2, 3); at most 2, so spread the climb over the weeks'
+    }])
+  })
+})
+
+describe('checkPlan on the goal lift\'s days', () => {
+  test('days that are copies of each other in a build week are an error; the taper and test weeks may repeat', () => {
+    // Wednesday back to 5 reps: the same 3x5 as Monday and Friday in the build weeks 1 and 2
+    const plan = planWith(plan => plan.weeks.forEach(week => { week.days[1].exercises[0].reps = 5 }))
+    expect(checkPlan(plan, contextFor())).toEqual([
+      { path: 'weeks[0]', message: 'the goal lift is the same on every day of week 1 (3x5@165lbs); make the days differ, e.g. one heavier and one lighter or with more reps' },
+      { path: 'weeks[1]', message: 'the goal lift is the same on every day of week 2 (3x5@170lbs); make the days differ, e.g. one heavier and one lighter or with more reps' }
+    ])
+  })
+
+  test('one day that differs is enough', () => {
+    const plan = planWith(plan => plan.weeks.forEach(week => { week.days[1].exercises[0].reps = 5; week.days[2].exercises[0].sets = 2 }))
+    expect(checkPlan(plan, contextFor()).filter(error => /same on every day/.test(error.message))).toEqual([])
+  })
 })
 
 describe('checkPlan with an assisted machine', () => {

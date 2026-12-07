@@ -976,6 +976,8 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~weightsRiseGradually()](#module_planChecks..weightsRiseGradually)
         * [~lighterWeeksAreLighter()](#module_planChecks..lighterWeeksAreLighter)
         * [~lastWeekTestsGoal()](#module_planChecks..lastWeekTestsGoal)
+        * [~goalLiftKeepsClimbing()](#module_planChecks..goalLiftKeepsClimbing)
+        * [~goalLiftDaysDiffer()](#module_planChecks..goalLiftDaysDiffer)
         * [~PlanError](#module_planChecks..PlanError) : <code>Object</code>
         * [~PlanLayout](#module_planChecks..PlanLayout) : <code>Object</code>
 
@@ -1240,6 +1242,20 @@ follow the usual climb).
 
 ### planChecks~lastWeekTestsGoal()
 The last week tests the goal: its lift for the goal's reps, at the goal's weight (rounded to the equipment) or more.
+
+**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
+<a name="module_planChecks..goalLiftKeepsClimbing"></a>
+
+### planChecks~goalLiftKeepsClimbing()
+The goal lift keeps climbing: its top weight stays the same for at most 2 build weeks in a row (lighter and taper
+weeks break the run). Catches plans that reach the goal weight early and then sit there.
+
+**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
+<a name="module_planChecks..goalLiftDaysDiffer"></a>
+
+### planChecks~goalLiftDaysDiffer()
+When the goal lift is on more than one day of a build week, the days aren't copies: they differ in weight, sets or
+reps (a heavier day and a lighter or higher-rep day).
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..PlanError"></a>

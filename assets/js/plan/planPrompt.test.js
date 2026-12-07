@@ -12,6 +12,8 @@ describe('planInstructions', () => {
     expect(text).toContain('load.min + a whole number of load.step')
     expect(text).toContain('run: groups 3, 7, 8, 12')
     expect(text).toContain('profile.firstExercise')
+    expect(text).toContain(`for at most ${LIMITS.maxBuildWeeksAtTop} build weeks in a row`)
+    expect(text).toContain('the days differ in weight, sets or reps')
   })
 })
 

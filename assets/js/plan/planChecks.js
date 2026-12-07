@@ -30,7 +30,8 @@ export const LIMITS = {
   lighterSetsShare: 0.6, // a lighter week has at most 60% of the sets of the build week before it
   taperSetsShare: 0.7, // the taper week has at most 70%
   multiSetRepShare: 0.85, // with 2+ sets of a bodyweight exercise, each set's reps are at most 85% of the person's max
-  maxAssistedReps: 12 // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
+  maxAssistedReps: 12, // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
+  maxBuildWeeksAtTop: 2 // build weeks in a row the goal lift may stay at the same top weight
   // How fast weights may climb depends on the phase: PHASE_PACE in planSchedule.js
 }
 
@@ -581,6 +582,57 @@ const lastWeekTestsGoal = ({ weeks, items }, { goal, exercises }) => {
 }
 
 /**
+ * The goal lift keeps climbing: its top weight stays the same for at most 2 build weeks in a row (lighter and taper
+ * weeks break the run). Catches plans that reach the goal weight early and then sit there.
+ */
+const goalLiftKeepsClimbing = ({ weeks, items }, { goal, schedule }) => {
+  if (weeks.length !== schedule.length) return [] // weeksMatchGoal reports it
+  const byWeek = topWeights(items).get(goal.exerciseId)
+  if (!byWeek) return []
+  const errors = []
+  let run = []
+  const close = () => {
+    if (run.length > LIMITS.maxBuildWeeksAtTop) {
+      const { path, item } = byWeek.get(run[run.length - 1])
+      errors.push(error(`${path}.weight`, `${item.weight ? weightText(item.weight) : 'the same weight'} is the top weight of the goal lift for ` +
+        `${run.length} build weeks in a row (weeks ${run.map(index => index + 1).join(', ')}); at most ${LIMITS.maxBuildWeeksAtTop}, so spread the climb over the weeks`))
+    }
+    run = []
+  }
+  schedule.forEach(({ kind }, weekIndex) => {
+    const entry = byWeek.get(weekIndex)
+    if (kind !== 'build' || !entry) return close()
+    const last = run.length && byWeek.get(run[run.length - 1]).item.weight
+    if (run.length && !(last.unit === entry.item.weight.unit && Math.abs(last.amount - entry.item.weight.amount) < EPSILON)) close()
+    run.push(weekIndex)
+  })
+  close()
+  return errors
+}
+
+/**
+ * When the goal lift is on more than one day of a build week, the days aren't copies: they differ in weight, sets or
+ * reps (a heavier day and a lighter or higher-rep day).
+ */
+const goalLiftDaysDiffer = ({ weeks, items }, { goal, schedule }) => {
+  if (weeks.length !== schedule.length) return []
+  const errors = []
+  schedule.forEach(({ kind }, weekIndex) => {
+    if (kind !== 'build') return
+    const byDay = new Map()
+    known(items).filter(entry => entry.weekIndex === weekIndex && entry.exercise.id === goal.exerciseId).forEach(({ dayNumber, item }) => {
+      const text = `${item.sets}x${item.reps}@${item.weight ? `${item.weight.amount}${item.weight.unit}` : '-'}`
+      byDay.set(dayNumber, [...(byDay.get(dayNumber) || []), text].sort().join(' '))
+    })
+    if (byDay.size > 1 && new Set(byDay.values()).size === 1) {
+      errors.push(error(`weeks[${weekIndex}]`, `the goal lift is the same on every day of week ${weekIndex + 1} (${[...byDay.values()][0]}); ` +
+        'make the days differ, e.g. one heavier and one lighter or with more reps'))
+    }
+  })
+  return errors
+}
+
+/**
  * Every rule a plan must pass, in the order their errors are listed: the plan's shape, then each exercise, then
  * each session and week, then progress over the weeks.
  */
@@ -605,6 +657,8 @@ export const PLAN_RULES = [
   otherTrainingRested,
   weightsRiseGradually,
   lighterWeeksAreLighter,
+  goalLiftKeepsClimbing,
+  goalLiftDaysDiffer,
   lastWeekTestsGoal
 ]
 
