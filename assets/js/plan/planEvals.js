@@ -65,6 +65,7 @@ export const EVAL_CASES = [
  * @property {string} today - 'YYYY-MM-DD', the day it ran (re-grading builds the context as of then)
  * @property {string} model - the model asked
  * @property {(string|null)} effort
+ * @property {boolean} [batch] - asked through the Message Batches API (half price)
  * @property {string} status - generatePlan's status
  * @property {string} [reason]
  * @property {PlanError[]} errors - what generatePlan said was left
@@ -168,6 +169,7 @@ export const runEvalCase = async (evalCase, { rows, profile, model, effort = nul
     today: localDate(today),
     model: model.name,
     effort,
+    batch: Boolean(model.batch),
     status: result.status,
     ...(result.reason ? { reason: result.reason } : {}),
     errors: result.errors,
@@ -180,16 +182,17 @@ export const runEvalCase = async (evalCase, { rows, profile, model, effort = nul
  * What one model reply cost in dollars, or null for a model with no price here.
  * @param {Object} usage - the API's usage: input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens
  * @param {string} model
+ * @param {boolean} [batch] - through the Message Batches API: every token at half price
  * @returns {(number|null)}
  */
-export const usageCost = (usage = {}, model) => {
+export const usageCost = (usage = {}, model, batch = false) => {
   const price = PRICES[model]
   if (!price) return null
   const tokens = name => usage[name] || 0
   return (tokens('input_tokens') * price.input +
     tokens('output_tokens') * price.output +
     tokens('cache_creation_input_tokens') * price.cacheWrite +
-    tokens('cache_read_input_tokens') * price.cacheRead) / 1e6
+    tokens('cache_read_input_tokens') * price.cacheRead) / 1e6 * (batch ? 0.5 : 1)
 }
 
 /**
@@ -225,7 +228,7 @@ const grade = (record, rulesFor) => {
     const usage = round.usage || {}
     tokensIn += (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0)
     tokensOut += usage.output_tokens || 0
-    const roundCost = usageCost(usage, round.model)
+    const roundCost = usageCost(usage, round.model, Boolean(record.batch))
     cost = cost === null || roundCost === null ? null : cost + roundCost
   })
   return {

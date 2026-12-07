@@ -92,6 +92,15 @@ describe('runEvalCase and gradeRecord', () => {
     expect(graded.cost).toBeCloseTo(1.6008, 4)
   })
 
+  test('a run through batches is recorded as one and priced at half', async () => {
+    const usage = { input_tokens: 100, cache_creation_input_tokens: 40000, cache_read_input_tokens: 0, output_tokens: 30000 }
+    const model = pricedModel([validPlan()], usage)
+    model.batch = true
+    const record = await runEvalCase(benchCase(), options(model))
+    expect(record.batch).toBe(true)
+    expect(gradeRecord(record, options()).cost).toBeCloseTo(0.4002, 4)
+  })
+
   test('re-grading a saved run uses the rules as they are now, not what the run said', async () => {
     const record = await runEvalCase(benchCase(), options(fakePlanModel([validPlan()])))
     // As if the plan had been saved before a rule that it breaks: put the broken plan in the saved round
@@ -105,6 +114,10 @@ describe('usageCost', () => {
     expect(usageCost({ input_tokens: 1e6, output_tokens: 1e6, cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6 }, 'claude-opus-5-5')).toBeCloseTo(29.2)
     expect(usageCost({ output_tokens: 1e6 }, 'claude-sonnet-5-5')).toBe(10)
     expect(usageCost({ output_tokens: 1 }, 'fake')).toBeNull()
+  })
+
+  test('a batch costs half', () => {
+    expect(usageCost({ output_tokens: 1e6 }, 'claude-opus-5-5', true)).toBe(10)
   })
 })
 
