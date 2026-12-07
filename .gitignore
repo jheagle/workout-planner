@@ -16,3 +16,6 @@ node_modules/
 
 # Real plans from npm run plan (Joshua's own data; eval cases stay local)
 plan.json
+
+# Eval runs from npm run evals (real plans: Joshua's own data, kept local like plan.json)
+/.evals/

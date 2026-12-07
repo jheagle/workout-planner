@@ -59,6 +59,15 @@ exactly as they came (the fix round sends them back unchanged), the token usage 
 <dd><p>A small gym and history for the plan tests (and later the evals&#39; mocks): rows as the database holds them, a goal,
 and a plan that passes every check, to break one rule at a time.</p>
 </dd>
+<dt><a href="#module_planEvals">planEvals</a></dt>
+<dd><p>The eval set for the plan generator: a few goals, run through the real generator, graded by the same checks the
+generator uses. One run answers: how often does a plan pass, on the first round or after the fix round, which
+rules break most, and what it costs in tokens, dollars and minutes. Runs are saved, so a later change to the
+rules can re-grade old plans without paying for new ones, and two models or effort levels can be compared on the
+same cases. LJS-2, 2026-12-06.</p>
+<p>In CI the evals run on fake models (planEvals.test.js); real runs are on demand with <code>npm run evals</code>, because
+each case is a real model call (about $1 and a few minutes at high effort).</p>
+</dd>
 <dt><a href="#module_planContext">planContext</a></dt>
 <dd><p>What a plan is built from, gathered by code (never by the model): the exercises this gym&#39;s equipment allows, each
 with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
@@ -537,6 +546,241 @@ The plan from a reply's text, or null when it isn't JSON.
 A small gym and history for the plan tests (and later the evals' mocks): rows as the database holds them, a goal,
 and a plan that passes every check, to break one rule at a time.
 
+<a name="module_planEvals"></a>
+
+## planEvals
+The eval set for the plan generator: a few goals, run through the real generator, graded by the same checks the
+generator uses. One run answers: how often does a plan pass, on the first round or after the fix round, which
+rules break most, and what it costs in tokens, dollars and minutes. Runs are saved, so a later change to the
+rules can re-grade old plans without paying for new ones, and two models or effort levels can be compared on the
+same cases. LJS-2, 2026-12-06.
+
+In CI the evals run on fake models (planEvals.test.js); real runs are on demand with `npm run evals`, because
+each case is a real model call (about $1 and a few minutes at high effort).
+
+
+* [planEvals](#module_planEvals)
+    * _static_
+        * [.PRICES](#module_planEvals.PRICES)
+        * [.EVAL_CASES](#module_planEvals.EVAL_CASES) : <code>Array.&lt;EvalCase&gt;</code>
+        * [.goalFor](#module_planEvals.goalFor) ⇒ [<code>Goal</code>](#Goal)
+        * [.previewCase](#module_planEvals.previewCase) ⇒ <code>Object</code>
+        * [.runEvalCase](#module_planEvals.runEvalCase) ⇒ <code>Promise.&lt;EvalRecord&gt;</code>
+        * [.usageCost](#module_planEvals.usageCost) ⇒ <code>number</code> \| <code>null</code>
+        * [.gradeRecord](#module_planEvals.gradeRecord) ⇒ <code>EvalGrade</code>
+        * [.summarize](#module_planEvals.summarize) ⇒ <code>Object</code>
+        * [.formatGrades](#module_planEvals.formatGrades) ⇒ <code>string</code>
+    * _inner_
+        * [~localDate(date)](#module_planEvals..localDate) ⇒ <code>string</code>
+        * [~timed(model)](#module_planEvals..timed) ⇒ <code>Object</code>
+        * [~grade(record, [rulesFor])](#module_planEvals..grade) ⇒ <code>EvalGrade</code>
+        * [~EvalCase](#module_planEvals..EvalCase) : <code>Object</code>
+        * [~EvalRecord](#module_planEvals..EvalRecord) : <code>Object</code>
+        * [~EvalGrade](#module_planEvals..EvalGrade) : <code>Object</code>
+
+<a name="module_planEvals.PRICES"></a>
+
+### planEvals.PRICES
+Dollars per million tokens, by model: input, output, cache writes (5-minute cache, 1.25x input) and cache reads.
+From Anthropic's price list, 2026-12. Opus 4.8 is here because the refusal fallback can answer with it.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+<a name="module_planEvals.EVAL_CASES"></a>
+
+### planEvals.EVAL\_CASES : <code>Array.&lt;EvalCase&gt;</code>
+The cases. Each names its exercise (the database's name) and what the generator should do with it: 'ok' (a plan
+that passes every check) or 'goal-rejected' (an unrealistic goal, refused before any model call, so it costs
+nothing). Goals are Joshua's lifts, from his history as of 2026-12-06; a case whose goal no longer fits his
+numbers shows up in `npm run evals -- --dry-run`.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+<a name="module_planEvals.goalFor"></a>
+
+### planEvals.goalFor ⇒ [<code>Goal</code>](#Goal)
+The goal a case asks for, with its exercise found by name or id.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| evalCase | <code>EvalCase</code> | 
+| rows | <code>PlanRows</code> | 
+| profile | <code>GymProfile</code> | 
+
+<a name="module_planEvals.previewCase"></a>
+
+### planEvals.previewCase ⇒ <code>Object</code>
+What a case's goal looks like before any model call (free): the estimated max now, the max the goal needs, the
+most the weeks can reach, and the goal check's errors. For `--dry-run`, to see that the cases still fit.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| evalCase | <code>EvalCase</code> | 
+| options | <code>Object</code> | 
+| options.rows | <code>PlanRows</code> | 
+| options.profile | <code>GymProfile</code> | 
+| [options.today] | <code>Date</code> | 
+
+<a name="module_planEvals.runEvalCase"></a>
+
+### planEvals.runEvalCase ⇒ <code>Promise.&lt;EvalRecord&gt;</code>
+Runs one case through the real generator.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| evalCase | <code>EvalCase</code> |  |
+| options | <code>Object</code> |  |
+| options.rows | <code>PlanRows</code> |  |
+| options.profile | <code>GymProfile</code> |  |
+| options.model | <code>Object</code> |  |
+| [options.effort] | <code>string</code> | recorded with the run, for comparing runs |
+| [options.today] | <code>Date</code> |  |
+
+<a name="module_planEvals.usageCost"></a>
+
+### planEvals.usageCost ⇒ <code>number</code> \| <code>null</code>
+What one model reply cost in dollars, or null for a model with no price here.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| usage | <code>Object</code> | the API's usage: input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens |
+| model | <code>string</code> |  |
+
+<a name="module_planEvals.gradeRecord"></a>
+
+### planEvals.gradeRecord ⇒ <code>EvalGrade</code>
+Grades a run against the rules as they are now: each round's plan is checked again (no model call). Right after a
+run this matches what the generator saw; after a rule changes, it shows how the old plans fare under the new rule.
+The status is re-judged too: 'ok' when the last plan now passes, 'failed' when it doesn't.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| record | <code>EvalRecord</code> | 
+| options | <code>Object</code> | 
+| options.rows | <code>PlanRows</code> | 
+| options.profile | <code>GymProfile</code> | 
+
+<a name="module_planEvals.summarize"></a>
+
+### planEvals.summarize ⇒ <code>Object</code>
+The totals over a run's grades.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+**Returns**: <code>Object</code> - - rules: [rule, errors] pairs, most first  
+
+| Param | Type |
+| --- | --- |
+| grades | <code>Array.&lt;EvalGrade&gt;</code> | 
+
+<a name="module_planEvals.formatGrades"></a>
+
+### planEvals.formatGrades ⇒ <code>string</code>
+The grades as a table, then the totals: what `npm run evals` prints and saves.
+
+**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| grades | <code>Array.&lt;EvalGrade&gt;</code> | 
+
+<a name="module_planEvals..localDate"></a>
+
+### planEvals~localDate(date) ⇒ <code>string</code>
+A local date as 'YYYY-MM-DD'.
+
+**Kind**: inner method of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| date | <code>Date</code> | 
+
+<a name="module_planEvals..timed"></a>
+
+### planEvals~timed(model) ⇒ <code>Object</code>
+Wraps a plan model to time each call.
+
+**Kind**: inner method of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type |
+| --- | --- |
+| model | <code>Object</code> | 
+
+<a name="module_planEvals..grade"></a>
+
+### planEvals~grade(record, [rulesFor]) ⇒ <code>EvalGrade</code>
+Grades a run: the rounds' errors are counted by the rule that found them.
+
+**Kind**: inner method of [<code>planEvals</code>](#module_planEvals)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| record | <code>EvalRecord</code> |  |
+| [rulesFor] | <code>function</code> | a round's errors by rule; by default re-checks the round's plan, given a context |
+
+<a name="module_planEvals..EvalCase"></a>
+
+### planEvals~EvalCase : <code>Object</code>
+**Kind**: inner typedef of [<code>planEvals</code>](#module_planEvals)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| id | <code>string</code> | short and unique; it names the saved file |
+| exercise | <code>string</code> | the exercise's name (any case) or id |
+| weight | <code>number</code> | in the profile's unit unless `unit` says otherwise |
+| [unit] | <code>string</code> |  |
+| reps | <code>number</code> |  |
+| weeks | <code>number</code> |  |
+| expect | <code>string</code> | 'ok' or 'goal-rejected' |
+
+<a name="module_planEvals..EvalRecord"></a>
+
+### planEvals~EvalRecord : <code>Object</code>
+**Kind**: inner typedef of [<code>planEvals</code>](#module_planEvals)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| case | <code>string</code> | the case's id |
+| expect | <code>string</code> |  |
+| goal | [<code>Goal</code>](#Goal) |  |
+| today | <code>string</code> | 'YYYY-MM-DD', the day it ran (re-grading builds the context as of then) |
+| model | <code>string</code> | the model asked |
+| effort | <code>string</code> \| <code>null</code> |  |
+| status | <code>string</code> | generatePlan's status |
+| [reason] | <code>string</code> |  |
+| errors | <code>Array.&lt;PlanError&gt;</code> | what generatePlan said was left |
+| rounds | <code>Array.&lt;{plan: (Plan\|null), errors: Array.&lt;PlanError&gt;, usage: Object, model: string, seconds: number}&gt;</code> |  |
+| seconds | <code>number</code> |  |
+
+<a name="module_planEvals..EvalGrade"></a>
+
+### planEvals~EvalGrade : <code>Object</code>
+**Kind**: inner typedef of [<code>planEvals</code>](#module_planEvals)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| case | <code>string</code> |  |
+| expect | <code>string</code> |  |
+| status | <code>string</code> |  |
+| pass | <code>boolean</code> | the status is the one the case expects |
+| firstRound | <code>boolean</code> \| <code>null</code> | the first plan passed every check (null with no model call) |
+| rounds | <code>number</code> | model calls made |
+| rules | <code>Object.&lt;string, number&gt;</code> | errors per rule over every round (only the rules that broke) |
+| tokensIn | <code>number</code> | all input: uncached, cache writes and cache reads |
+| tokensOut | <code>number</code> | thinking and the plan |
+| cost | <code>number</code> \| <code>null</code> | dollars; null when a model has no price here |
+| seconds | <code>number</code> |  |
+
 <a name="module_planContext"></a>
 
 ## planContext
@@ -664,6 +908,7 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [.checkGoal](#module_planChecks.checkGoal) ⇒ <code>Array.&lt;PlanError&gt;</code>
         * [.PLAN_RULES](#module_planChecks.PLAN_RULES)
         * [.checkPlan](#module_planChecks.checkPlan) ⇒ <code>Array.&lt;PlanError&gt;</code>
+        * [.checkPlanByRule](#module_planChecks.checkPlanByRule) ⇒ <code>Object.&lt;string, Array.&lt;PlanError&gt;&gt;</code>
         * [.formatErrors](#module_planChecks.formatErrors) ⇒ <code>string</code>
     * _inner_
         * [~layOut(plan, context)](#module_planChecks..layOut) ⇒ <code>PlanLayout</code>
@@ -728,6 +973,19 @@ each session and week, then progress over the weeks.
 
 ### planChecks.checkPlan ⇒ <code>Array.&lt;PlanError&gt;</code>
 Every problem with a plan, or none.
+
+**Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
+
+| Param | Type |
+| --- | --- |
+| plan | [<code>Plan</code>](#Plan) | 
+| context | [<code>PlanContext</code>](#PlanContext) | 
+
+<a name="module_planChecks.checkPlanByRule"></a>
+
+### planChecks.checkPlanByRule ⇒ <code>Object.&lt;string, Array.&lt;PlanError&gt;&gt;</code>
+Every problem with a plan, by the rule that found it (every rule is listed, with no errors when it passes): the
+evals count which rules a model breaks most.
 
 **Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
 
