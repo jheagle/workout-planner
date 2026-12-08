@@ -134,5 +134,13 @@
   {
     "name": "EZ-Bar Overhead Press",
     "description": "Standing overhead press with an EZ bar."
+  },
+  {
+    "name": "Dead hang",
+    "description": "Hanging from a bar for time: both arms, or one arm (often swapping arms). Grip, shoulders and decompression."
+  },
+  {
+    "name": "Bodyweight Squats",
+    "description": "Air squats at home, sometimes with the 20 lb weighted vest, for high reps to fatigue."
   }
 ]

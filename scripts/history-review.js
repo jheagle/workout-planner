@@ -130,7 +130,9 @@ const main = async () => {
     for (const [line, fix] of Object.entries(fixes[session.activityId] || {}).map(([line, fix]) => [Number(line), fix])) {
       session.flagged = session.flagged.filter(each => each.line !== line)
       session.lines = session.lines.filter(each => each.line !== line)
-      if (fix.groups.length) session.lines.push({ line, name: fix.name, groups: fix.groups, source: 'joshua', ...match(fix.name) })
+      for (const each of [fix].flat().filter(entry => entry.groups.length)) {
+        session.lines.push({ line, name: each.name, groups: each.groups, source: 'joshua', ...match(each.name) })
+      }
     }
     session.lines.sort((first, second) => first.line - second.line)
   }
