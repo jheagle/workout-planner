@@ -326,6 +326,28 @@ describe('checkPlan with lighter weeks', () => {
 })
 
 describe('checkPlan on the goal lift\'s days', () => {
+  test('the goal lift comes first in its session; nothing before it', () => {
+    // Squat before bench on Monday of week 1
+    const plan = planWith(plan => { plan.weeks[0].days[0].exercises.reverse() })
+    expect(checkPlan(plan, contextFor()).filter(error => /comes first/.test(error.message))).toEqual([
+      { path: 'weeks[0].days[0].exercises[2]', message: 'Barbell bench press (the goal lift) comes first in its session; nothing before it tires the same muscles' }
+    ])
+  })
+
+  test('the profile\'s first exercise is a warm-up: it may come before the goal lift, nothing else may', () => {
+    const profile = { ...fixtureProfile(), firstExercise: 'pullup' }
+    const pullUpsFirst = planWith(plan => plan.weeks.forEach(week => week.days.forEach(day => day.exercises.unshift(day.exercises.pop()))))
+    expect(checkPlan(pullUpsFirst, contextFor({ profile }))).toEqual([])
+    // Pull-ups, squat, then bench: the squat is the problem
+    const squatBetween = planWith(plan => plan.weeks.forEach(week => week.days.forEach(day => {
+      const [bench, squat, pullup] = day.exercises
+      day.exercises = [pullup, squat, bench]
+    })))
+    const errors = checkPlan(squatBetween, contextFor({ profile })).filter(error => /comes first/.test(error.message))
+    expect(errors).toHaveLength(12)
+    expect(errors[0].message).toBe('Barbell bench press (the goal lift) comes first in its session, after Pull-up only; nothing before it tires the same muscles')
+  })
+
   test('days that are copies of each other in a build week are an error; the taper and test weeks may repeat', () => {
     // Wednesday back to 5 reps: the same 3x5 as Monday and Friday in the build weeks 1 and 2
     const plan = planWith(plan => plan.weeks.forEach(week => { week.days[1].exercises[0].reps = 5 }))

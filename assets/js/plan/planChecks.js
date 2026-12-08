@@ -427,6 +427,26 @@ const sessionsStartRight = ({ days }, { profile, exercises }) => {
 }
 
 /**
+ * On a day with the goal lift, it comes first: only the profile's first exercise (a warm-up, like Joshua's pull-ups)
+ * may come before it. Nothing tires its muscles before the lift the plan is building (no pre-fatigue).
+ */
+const goalLiftFirst = ({ days }, { goal, profile, exercises }) => {
+  const goalId = String(goal.exerciseId)
+  const warmUp = profile.firstExercise ? String(profile.firstExercise) : null
+  const goalExercise = exercises.find(row => row.id === goalId)
+  const name = goalExercise ? goalExercise.name : goalId
+  return days.flatMap(({ path, day }) => {
+    const ids = (Array.isArray(day.exercises) ? day.exercises : []).map(item => String(item.exerciseId))
+    const at = ids.indexOf(goalId)
+    if (at <= 0) return []
+    const before = ids.slice(0, at)
+    if (before.every(id => id === warmUp)) return []
+    return [error(`${path}.exercises[${at}]`, `${name} (the goal lift) comes first in its session` +
+      `${warmUp ? `, after ${(exercises.find(row => row.id === warmUp) || { name: warmUp }).name} only` : ''}; nothing before it tires the same muscles`)]
+  })
+}
+
+/**
  * When the profile asks for it, every muscle group the gym's exercises work gets at least one weighted set on that
  * many days of each week (the test week is left out: it's for the test).
  */
@@ -644,6 +664,7 @@ export const PLAN_RULES = [
   daysAreTrainingDays,
   daysHaveExercises,
   sessionsStartRight,
+  goalLiftFirst,
   exercisesAreKnown,
   setsAndRepsInRange,
   repsWithinMax,

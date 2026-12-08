@@ -111,7 +111,12 @@ const main = async () => {
   const rows = await readPlanRows(query)
   if (flag('dry-run')) return dryRun(rows)
   if (flag('exercises')) return listExercises(rows)
-  if (option('regrade')) return regrade(rows, option('regrade'))
+  if (flag('regrade')) {
+    const directory = option('regrade')
+    // --regrade with no folder used to fall through to a real (paid) run: refuse instead
+    if (!directory || directory.startsWith('--')) throw new Error('--regrade needs the saved run\'s folder: npm run evals -- --regrade .evals/<run>/')
+    return regrade(rows, directory)
+  }
   return run(rows)
 }
 

@@ -27,7 +27,8 @@ export const planInstructions = () => [
   '- One entry in weeks per week of the goal, numbered from 1. At most profile.daysPerWeek training days a week, each on its own dayOfWeek (1 Monday to 7 Sunday); ' +
   'when profile.trainingDays is set, only on those days.',
   '- exerciseId is an id from context.exercises. Never an exercise on profile.avoid; every exercise on profile.mustInclude in every week. ' +
-  'When profile.firstExercise is set, every session starts with it.',
+  'When profile.firstExercise is set, every session starts with it (a warm-up). On a day with the goal lift, the goal lift comes next ' +
+  '(or first, with no firstExercise): nothing before it.',
   `- sets from ${LIMITS.minSets} to ${LIMITS.maxSets} (or profile.setsPerExercise.min to max, when set), reps from ${LIMITS.minReps} to ${LIMITS.maxReps}, whole numbers.`,
   '- profile.repMaxes (by exercise id) is the most reps the person can do of a bodyweight exercise. Plan no more than that in one set, and with 2+ sets ' +
   `no more than ${percent(LIMITS.multiSetRepShare)} of it a set (rounded down). To build past it, add an assisted version of the exercise when there is one.`,
