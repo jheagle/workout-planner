@@ -2101,6 +2101,8 @@ Rules:
     * _static_
         * [.muscles](#module_muscleMap.muscles) : <code>Array.&lt;{\_id: string, name: string, alias: string, parent\_id: (string\|undefined)}&gt;</code>
         * [.exerciseShares](#module_muscleMap.exerciseShares) : <code>Object.&lt;string, Object.&lt;string, number&gt;&gt;</code>
+        * [.equipment](#module_muscleMap.equipment)
+        * [.exerciseEquipment](#module_muscleMap.exerciseEquipment)
         * [.exerciseDescriptions](#module_muscleMap.exerciseDescriptions)
         * [.applyMuscleMap](#module_muscleMap.applyMuscleMap) ⇒ <code>Promise.&lt;{musclesAdded: Array.&lt;string&gt;, musclesUpdated: Array.&lt;string&gt;, exercisesLinked: number, links: number, unmapped: Array.&lt;string&gt;, missing: Array.&lt;string&gt;}&gt;</code>
     * _inner_
@@ -2119,6 +2121,19 @@ name it in `parent_id`.
 
 ### muscleMap.exerciseShares : <code>Object.&lt;string, Object.&lt;string, number&gt;&gt;</code>
 Each exercise's muscles, by exercise name (matched without case or spacing) to muscle or region id and share.
+
+**Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
+<a name="module_muscleMap.equipment"></a>
+
+### muscleMap.equipment
+Equipment added with WP-30 (the history used gear the sheet never did).
+
+**Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
+<a name="module_muscleMap.exerciseEquipment"></a>
+
+### muscleMap.exerciseEquipment
+The equipment each exercise needs, for exercises mapped after the sheet import (which set the rest). Only adds
+links: an exercise's existing equipment stays. Bodyweight exercises need none.
 
 **Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
 <a name="module_muscleMap.exerciseDescriptions"></a>

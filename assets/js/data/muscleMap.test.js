@@ -3,7 +3,7 @@
  */
 import { setUp } from 'test-filesystem'
 import { query, quote } from './index.js'
-import { applyMuscleMap, exerciseShares, muscles } from './muscleMap.js'
+import { applyMuscleMap, equipment, exerciseEquipment, exerciseShares, muscles } from './muscleMap.js'
 import { createTestDatabase } from './testDatabase.js'
 
 const databasePath = 'muscle-map-test-database/'
@@ -30,6 +30,15 @@ describe('the muscle map data', () => {
     })
     expect(Object.values(shares)).toContain(100)
   })
+
+  test('every exercise with equipment has shares, and names equipment that exists or is added', () => {
+    const known = new Set(['barbell', 'bench', 'dumbbells', 'machine', 'cable_machine', 'suspension_trainer_trx', 'smith_machine',
+      'dip_bars', 'pull_up_bar', 'ez_bar', 'decline_bench', ...equipment.map(item => item._id)])
+    Object.entries(exerciseEquipment).forEach(([name, needed]) => {
+      expect(exerciseShares[name]).toBeDefined()
+      needed.forEach(id => expect(known.has(id)).toBe(true))
+    })
+  })
 })
 
 describe('applyMuscleMap', () => {
@@ -51,7 +60,17 @@ describe('applyMuscleMap', () => {
     const [[upperChest]] = await query("read muscles where _id = 'chest_upper'")
     expect(upperChest.parent_id).toBe('11')
 
+    expect(report.equipmentAdded).toEqual(equipment.map(item => item.name))
+    await query("insert exercises values name = 'Box Jumps', description = ''")
+    const withBox = await applyMuscleMap(query, quote)
+    expect(withBox.equipmentAdded).toEqual([])
+    expect(withBox.equipmentLinks).toBe(1)
+    const [[box]] = await query("read exercises where name = 'Box Jumps'")
+    const [boxGear] = await query(`read exercise_equipment where exercise_id = ${quote(String(box._id))}`)
+    expect(boxGear.map(link => link.equipment_id)).toEqual(['plyo_box'])
+
     const again = await applyMuscleMap(query, quote)
+    expect(again.equipmentLinks).toBe(0)
     expect(again.musclesAdded).toEqual([])
     expect(again.musclesUpdated).toEqual([])
     const [linksAgain] = await query(`read exercise_muscle where exercise_id = ${quote(String(deadlift._id))}`)
