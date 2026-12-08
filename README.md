@@ -151,6 +151,12 @@ RDLs, standing presses): abs, obliques and erector spinae get about 20.</li>
 any time: on database/ by scripts/migrate.js, and on every test database (testDatabase.js), so tests always see
 the current schema even before database/ has been migrated.</p>
 </dd>
+<dt><a href="#module_instagramCaptions">instagramCaptions</a></dt>
+<dd><p>Workouts typed into Instagram captions (WP-11), as rows the history review reads like Strava&#39;s. Captions come
+from an Instagram data download (posts.json&#39;s &quot;Caption&quot; labels, plus reels), gathered into
+[{date, timestamp, text}]. A trip post written later starts with the day it is about (&quot;March 12&quot;): that day is
+the workout&#39;s. Only captions that type out weights or sets are kept, and runs, weigh-ins and meals are left out.</p>
+</dd>
 <dt><a href="#module_historyImport">historyImport</a></dt>
 <dd><p>Importing past workouts from a reviewed file (scripts/history-review.js, WP-11): one workouts row per set group,
 marked with its source. Exercises the review matched to a new name are created first (name and description only:
@@ -2195,6 +2201,45 @@ The fields of a record.
 | --- | --- |
 | query | <code>function</code> | 
 | record | <code>string</code> | 
+
+<a name="module_instagramCaptions"></a>
+
+## instagramCaptions
+Workouts typed into Instagram captions (WP-11), as rows the history review reads like Strava's. Captions come
+from an Instagram data download (posts.json's "Caption" labels, plus reels), gathered into
+[{date, timestamp, text}]. A trip post written later starts with the day it is about ("March 12"): that day is
+the workout's. Only captions that type out weights or sets are kept, and runs, weigh-ins and meals are left out.
+
+
+* [instagramCaptions](#module_instagramCaptions)
+    * [.captionDay](#module_instagramCaptions.captionDay) ⇒ <code>string</code>
+    * [.captionRows](#module_instagramCaptions.captionRows) ⇒ <code>Array.&lt;Object&gt;</code>
+
+<a name="module_instagramCaptions.captionDay"></a>
+
+### instagramCaptions.captionDay ⇒ <code>string</code>
+The day a caption is about: a first line like "March 12" names it (in the year it was posted, or the year
+before when that month is later than the post); one about yesterday or last night means the day before;
+otherwise the day it was posted.
+
+**Kind**: static constant of [<code>instagramCaptions</code>](#module_instagramCaptions)  
+**Returns**: <code>string</code> - 'YYYY-MM-DD'  
+
+| Param | Type |
+| --- | --- |
+| caption | <code>Object</code> | 
+
+<a name="module_instagramCaptions.captionRows"></a>
+
+### instagramCaptions.captionRows ⇒ <code>Array.&lt;Object&gt;</code>
+Captions as activity rows in the shape history-review reads from Strava's CSV.
+
+**Kind**: static constant of [<code>instagramCaptions</code>](#module_instagramCaptions)  
+**Returns**: <code>Array.&lt;Object&gt;</code> - {'Activity Type', 'Activity ID', 'Activity Name', 'Activity Description', date}  
+
+| Param | Type |
+| --- | --- |
+| captions | <code>Array.&lt;{date: string, timestamp: number, text: string}&gt;</code> | 
 
 <a name="module_historyImport"></a>
 
