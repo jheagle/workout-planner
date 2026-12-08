@@ -2379,7 +2379,7 @@ Garmin summaries as review sessions, in history-review's shape.
 | options.before | <code>string</code> | only days before this |
 | options.skipDates | <code>Set.&lt;string&gt;</code> | days that already have workouts (or another source) |
 | options.names | <code>Object.&lt;string, string&gt;</code> | Garmin name -> exercise name, or 'skip' |
-| [options.fixes] | <code>Object.&lt;string, Object.&lt;string, number&gt;&gt;</code> | date -> Garmin name -> weight factor |
+| [options.fixes] | <code>Object.&lt;string, Object.&lt;string, (number\|Object)&gt;&gt;</code> | date -> Garmin name -> a weight factor, or   {factor, exercise, note} when that day's exercise was another one |
 | options.match | <code>function</code> | exercise name -> {exerciseId, exercise, isNew} |
 
 <a name="module_csv"></a>

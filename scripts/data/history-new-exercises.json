@@ -144,11 +144,11 @@
     "description": "Air squats at home, sometimes with the 20 lb weighted vest, for high reps to fatigue."
   },
   {
-    "name": "Barbell Shoulder Press",
-    "description": "Standing or seated overhead press with a barbell."
-  },
-  {
     "name": "Decline Dumbbell Bench Press",
     "description": "Dumbbell press on a decline bench."
+  },
+  {
+    "name": "Dumbbell Squat",
+    "description": "Squat holding a dumbbell in each hand; the weight is one dumbbell's."
   }
 ]

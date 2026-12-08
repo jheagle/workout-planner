@@ -59,7 +59,8 @@ export const garminGroups = (exercise, factor = 1) => {
  * @param {string} options.before - only days before this
  * @param {Set<string>} options.skipDates - days that already have workouts (or another source)
  * @param {Object<string, string>} options.names - Garmin name -> exercise name, or 'skip'
- * @param {Object<string, Object<string, number>>} [options.fixes] - date -> Garmin name -> weight factor
+ * @param {Object<string, Object<string, (number|Object)>>} [options.fixes] - date -> Garmin name -> a weight factor, or
+ *   {factor, exercise, note} when that day's exercise was another one
  * @param {function(string): Object} options.match - exercise name -> {exerciseId, exercise, isNew}
  * @returns {{sessions: Array<Object>, unmapped: string[]}}
  */
@@ -77,10 +78,12 @@ export const garminSessions = (activities, { day, before, skipDates, names, fixe
       flagged: [],
       lines: activity.summarizedExerciseSets.flatMap((exercise, line) => {
         const name = garminName(exercise)
-        const mapped = names[name]
+        const fix = typeof fixes[date]?.[name] === 'number' ? { factor: fixes[date][name] } : fixes[date]?.[name] || {}
+        const mapped = fix.exercise || names[name]
         if (!mapped) unmapped.add(name)
         if (!mapped || mapped === 'skip') return []
-        return [{ line, name, groups: garminGroups(exercise, fixes[date]?.[name] ?? 1), source: 'garmin', ...match(mapped) }]
+        const groups = garminGroups(exercise, fix.factor ?? 1).map(group => fix.note ? { ...group, note: `${fix.note}; ${group.note}` } : group)
+        return [{ line, name, groups, source: 'garmin', ...match(mapped) }]
       })
     }))
     .filter(session => session.lines.length)

@@ -41,4 +41,19 @@ describe('garminSessions', () => {
       .toEqual([['2024-09-19', 'garmin-1', [['pull_up', 'Pull-ups', 3]]]])
     expect(unmapped).toEqual(['curl'])
   })
+
+  test('a day\'s fix can name another exercise and add a note', () => {
+    const activities = [{ activityId: 1, activityType: 'strength_training', name: 'Strength', startTimeGmt: 1, summarizedExerciseSets: [{ category: 'SQUAT', sets: 1, reps: 12, volume: 12 * 60 * 453.59237 * 2.2046 }] }]
+    const { sessions } = garminSessions(activities, {
+      day: () => '2024-09-09',
+      before: '2025-07-07',
+      skipDates: new Set(),
+      names: { squat: 'Barbell Squat' },
+      fixes: { '2024-09-09': { squat: { factor: 0.4536, exercise: 'Dumbbell Squat', note: '60 lb dumbbell in each hand' } } },
+      match: name => ({ exercise: name })
+    })
+    expect(sessions[0].lines[0].exercise).toBe('Dumbbell Squat')
+    expect(sessions[0].lines[0].groups[0]).toMatchObject({ reps: 12, weight: 60, unit: 'lbs' })
+    expect(sessions[0].lines[0].groups[0].note).toMatch(/^60 lb dumbbell in each hand; from Garmin totals/)
+  })
 })

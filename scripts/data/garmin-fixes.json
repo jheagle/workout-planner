@@ -1,9 +1,24 @@
 {
-  "about": "Weights Joshua typed in lbs into Garmin's kg field (WP-11, 2026-12-08): date -> Garmin name -> factor on the weight.",
+  "about": "Per-day fixes (WP-11, 2026-12-08, from Joshua): date -> Garmin name -> a factor on the weight (lbs typed into the kg field), or {factor, exercise, note} when that day's exercise was a different one.",
   "fixes": {
-    "2024-09-09": { "bench_press": 0.4536, "curl": 0.4536, "dumbbell_flye": 0.4536 },
-    "2024-09-14": { "lat_pulldown": 0.4536 },
-    "2024-10-08": { "triceps_extension": 0.4536 },
-    "2024-11-11": { "bench_press": 0.4536 }
+    "2024-09-09": {
+      "bench_press": 0.4536,
+      "curl": 0.4536,
+      "dumbbell_flye": 0.4536,
+      "squat": {
+        "factor": 0.4536,
+        "exercise": "Dumbbell Squat",
+        "note": "60 lb dumbbell in each hand"
+      }
+    },
+    "2024-09-14": {
+      "lat_pulldown": 0.4536
+    },
+    "2024-10-08": {
+      "triceps_extension": 0.4536
+    },
+    "2024-11-11": {
+      "bench_press": 0.4536
+    }
   }
 }
