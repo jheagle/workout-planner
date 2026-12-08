@@ -2027,7 +2027,7 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.wireLogWorkoutFormEvents = exports.readFormValues = exports.logWorkoutForm = void 0;
-      var _localDate = require_localDate();
+      var _localDate2 = require_localDate();
       var _units2 = require_units();
       var {
         div,
@@ -2059,7 +2059,7 @@ var workoutPlanner = (() => {
         const noteInput = input("text", "", null, [], void 0, {
           placeholder: "Notes (optional)"
         });
-        const dateInput = input("date", "", (0, _localDate.localDate)());
+        const dateInput = input("date", "", (0, _localDate2.localDate)());
         const submitButton = button("Log this workout");
         const updateButton = button("Update last entry");
         return {
@@ -2156,6 +2156,134 @@ var workoutPlanner = (() => {
     }
   });
 
+  // js-build-tools-cjs:dist/plan/planSchedule.js
+  var require_planSchedule = __commonJS({
+    "js-build-tools-cjs:dist/plan/planSchedule.js"(exports) {
+      "use strict";
+      init_process();
+      Object.defineProperty(exports, "__esModule", {
+        value: true
+      });
+      exports.reachableMax = exports.planStart = exports.phaseOn = exports.parseDate = exports.buildSchedule = exports.PHASE_PACE = exports.PHASES = exports.DEFAULT_DELOAD_EVERY = void 0;
+      var _localDate2 = require_localDate();
+      var PHASE_PACE = exports.PHASE_PACE = {
+        bulk: {
+          gainPerWeek: 0.025,
+          maxJump: 0.1
+        },
+        maintain: {
+          gainPerWeek: 0.02,
+          maxJump: 0.1
+        },
+        cut: {
+          gainPerWeek: 5e-3,
+          maxJump: 0.05
+        }
+      };
+      var PHASES = exports.PHASES = Object.keys(PHASE_PACE);
+      var DEFAULT_DELOAD_EVERY = exports.DEFAULT_DELOAD_EVERY = 4;
+      var MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1e3;
+      var parseDate = (text2) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text2));
+        if (!match) return null;
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        return (0, _localDate2.localDate)(date) === text2 ? date : null;
+      };
+      exports.parseDate = parseDate;
+      var planStart = (today, startDate) => {
+        const chosen = startDate ? parseDate(startDate) : null;
+        const start = chosen || new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const daysToMonday = chosen ? (8 - start.getDay()) % 7 : (8 - start.getDay()) % 7 || 7;
+        start.setDate(start.getDate() + daysToMonday);
+        return start;
+      };
+      exports.planStart = planStart;
+      var phaseOn = (phases, date) => {
+        const found = (phases || []).find(({
+          from,
+          to
+        }) => from <= date && (!to || date <= to));
+        return found && PHASE_PACE[found.phase] ? found.phase : "maintain";
+      };
+      exports.phaseOn = phaseOn;
+      var isLighter = (week, weeks, deloadEvery) => Number.isInteger(deloadEvery) && deloadEvery >= 2 && week % deloadEvery === 0 && week <= weeks - 3;
+      var buildSchedule = ({
+        weeks,
+        profile,
+        today,
+        startDate
+      }) => {
+        const count = Number.isInteger(weeks) && weeks > 0 ? weeks : 0;
+        const deloadEvery = profile.deloadEvery === void 0 ? DEFAULT_DELOAD_EVERY : profile.deloadEvery;
+        const start = planStart(today, startDate);
+        return Array.from({
+          length: count
+        }, (_, index) => {
+          const week = index + 1;
+          const monday = (0, _localDate2.localDate)(new Date(start.getTime() + index * 7 * MILLISECONDS_PER_DAY + MILLISECONDS_PER_DAY / 2));
+          let kind = "build";
+          if (week === count) kind = "test";
+          else if (week === count - 1) kind = "taper";
+          else if (isLighter(week, count, deloadEvery)) kind = "lighter";
+          return {
+            week,
+            startDate: monday,
+            phase: phaseOn(profile.phases, monday),
+            kind
+          };
+        });
+      };
+      exports.buildSchedule = buildSchedule;
+      var reachableMax = (estimatedMax, schedule) => estimatedMax * (1 + schedule.reduce((total, {
+        phase
+      }) => total + PHASE_PACE[phase].gainPerWeek, 0));
+      exports.reachableMax = reachableMax;
+    }
+  });
+
+  // js-build-tools-cjs:dist/components/templates/plannedDays.js
+  var require_plannedDays = __commonJS({
+    "js-build-tools-cjs:dist/components/templates/plannedDays.js"(exports) {
+      "use strict";
+      init_process();
+      Object.defineProperty(exports, "__esModule", {
+        value: true
+      });
+      exports.plannedDays = exports.formatPlannedExercise = exports.formatPlannedDay = void 0;
+      var _units2 = require_units();
+      var _planSchedule = require_planSchedule();
+      var {
+        element,
+        heading: heading2,
+        listItem,
+        paragraph,
+        text: text2,
+        unorderedList
+      } = treeloomComponents;
+      var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      var formatPlannedDay = ({
+        date,
+        week,
+        kind
+      }) => {
+        const parsed = (0, _planSchedule.parseDate)(date);
+        const weekday = parsed ? `${WEEKDAYS[parsed.getDay()]} ` : "";
+        return `${weekday}${date}, week ${week} (${kind})`;
+      };
+      exports.formatPlannedDay = formatPlannedDay;
+      var formatPlannedExercise = (exercise, preferredUnit2 = "kg") => {
+        const shown = (0, _units2.showWeight)((0, _units2.workoutWeight)(exercise), preferredUnit2);
+        const load = shown ? ` at ${shown.entered ? `${shown.text} (${shown.entered})` : shown.text}` : "";
+        return `${exercise.name}: ${exercise.sets}x${exercise.reps}${load}`;
+      };
+      exports.formatPlannedExercise = formatPlannedExercise;
+      var plannedDays = (days = [], preferredUnit2 = "kg") => element("section", [heading2(2, [text2("Next planned workouts")]), ...days.length ? days.map((day) => element("article", [heading2(3, [text2(formatPlannedDay(day))]), unorderedList(day.exercises.map((exercise) => listItem([text2(formatPlannedExercise(exercise, preferredUnit2))])))])) : [paragraph("No saved plan yet. Make one with npm run plan -- --save.")]], "planned-days", {
+        "aria-label": "Next planned workouts"
+      });
+      exports.plannedDays = plannedDays;
+    }
+  });
+
   // js-build-tools-cjs:dist/data/musclePriority.js
   var require_musclePriority = __commonJS({
     "js-build-tools-cjs:dist/data/musclePriority.js"(exports) {
@@ -2165,7 +2293,7 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.musclePriority = void 0;
-      var _localDate = require_localDate();
+      var _localDate2 = require_localDate();
       var MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1e3;
       var RECOVERY_DAYS = 3;
       var WEEKLY_SET_TARGET = 10;
@@ -2187,7 +2315,7 @@ var workoutPlanner = (() => {
             setsByDay: /* @__PURE__ */ new Map()
           };
         });
-        const todayNumber = dayNumber((0, _localDate.localDate)(today));
+        const todayNumber = dayNumber((0, _localDate2.localDate)(today));
         const weekAgo = todayNumber - 7;
         workoutsWithMuscles.forEach((workout) => {
           const workoutDate = dayNumber(workout.date);
@@ -2279,11 +2407,32 @@ var workoutPlanner = (() => {
           const [rows] = await query(queryString);
           return rows[0] ?? null;
         };
+        const getPlannedDays = async (from, days = 2) => {
+          const [plans] = await query("read plans where status = 'active'");
+          if (!plans.length) return [];
+          const [[workouts], [exercises]] = await Promise.all([query(`read planned_workouts where plan_id = ${quoteId(plans[0]._id)}`), query("read exercises")]);
+          const names = new Map(exercises.map((exercise) => [String(exercise._id), exercise.name]));
+          const byDate = /* @__PURE__ */ new Map();
+          workouts.filter((workout) => workout.date >= from).sort((first, second) => first.date.localeCompare(second.date) || first.order - second.order).forEach((workout) => {
+            if (!byDate.has(workout.date)) byDate.set(workout.date, {
+              date: workout.date,
+              week: workout.week,
+              kind: workout.kind,
+              exercises: []
+            });
+            byDate.get(workout.date).exercises.push({
+              ...workout,
+              name: names.get(String(workout.exercise_id)) || "Unknown exercise"
+            });
+          });
+          return [...byDate.values()].slice(0, days);
+        };
         return {
           quoteId,
           getMusclePriority,
           getExercisesForMuscle,
-          getLastSession
+          getLastSession,
+          getPlannedDays
         };
       };
       exports.createReads = createReads;
@@ -2298,7 +2447,7 @@ var workoutPlanner = (() => {
       Object.defineProperty(exports, "__esModule", {
         value: true
       });
-      exports.getMusclePriority = exports.getLastSession = exports.getExercisesForMuscle = void 0;
+      exports.getPlannedDays = exports.getMusclePriority = exports.getLastSession = exports.getExercisesForMuscle = void 0;
       var _reads = require_reads();
       jsonFsQuery.configure({
         databasePath: "database/",
@@ -2309,8 +2458,10 @@ var workoutPlanner = (() => {
       var {
         getMusclePriority,
         getExercisesForMuscle,
-        getLastSession
+        getLastSession,
+        getPlannedDays
       } = (0, _reads.createReads)(jsonFsQuery);
+      exports.getPlannedDays = getPlannedDays;
       exports.getLastSession = getLastSession;
       exports.getExercisesForMuscle = getExercisesForMuscle;
       exports.getMusclePriority = getMusclePriority;
@@ -2326,7 +2477,9 @@ var workoutPlanner = (() => {
   var _lastSessionDisplay = require_lastSessionDisplay();
   var _logWorkoutForm = require_logWorkoutForm();
   var _addExerciseForm = require_addExerciseForm();
+  var _plannedDays = require_plannedDays();
   var _browserReads = require_browserReads();
+  var _localDate = require_localDate();
   var _units = require_units();
   window.treeloom = treeloom;
   var {
@@ -2345,6 +2498,8 @@ var workoutPlanner = (() => {
   var lastSessionId = null;
   var lastSession = null;
   var unitPicker;
+  var plannedSection;
+  var planned = [];
   var UNIT_KEY = "workoutPlanner.unit";
   var readPreferredUnit = () => {
     try {
@@ -2381,6 +2536,14 @@ var workoutPlanner = (() => {
     lastSessionItem.children = [text((0, _lastSessionDisplay.formatLastSession)(lastSession, preferredUnit))];
     treeloom.updateChildNodes(lastSessionItem);
   };
+  var showPlannedDays = () => {
+    plannedSection.children = (0, _plannedDays.plannedDays)(planned, preferredUnit).children;
+    treeloom.updateChildNodes(plannedSection);
+  };
+  var loadPlannedDays = () => (0, _browserReads.getPlannedDays)((0, _localDate.localDate)()).then((days) => {
+    planned = days;
+    showPlannedDays();
+  }).catch((error) => console.error("Could not read the saved plan from database/", error));
   var onExerciseChange = (exerciseId) => {
     if (!exerciseId) {
       updateLastSession(null);
@@ -2505,13 +2668,14 @@ var workoutPlanner = (() => {
     const priorityTable = (0, _musclePriorityList.musclePriorityList)(priorityRows);
     picker = (0, _exercisePicker.exercisePicker)(priorityRows);
     lastSessionItem = (0, _lastSessionDisplay.lastSessionDisplay)(null, preferredUnit);
+    plannedSection = (0, _plannedDays.plannedDays)([], preferredUnit);
     logForm = (0, _logWorkoutForm.logWorkoutForm)();
     addForm = (0, _addExerciseForm.addExerciseForm)(priorityRows);
     const documentItem = treeloom.documentItem;
     treeloom.updateDomItems(documentItem);
     documentItem.head.children.push(priorityTable.style);
     documentItem.body.children.unshift(mainHeader);
-    const mainContent = main([priorityTable.table, picker.container, lastSessionItem, logForm.container, addForm.container]);
+    const mainContent = main([plannedSection, priorityTable.table, picker.container, lastSessionItem, logForm.container, addForm.container]);
     documentItem.body.children.push(mainContent);
     treeloom.updateChildNodes(documentItem.head);
     treeloom.updateElements(priorityTable.style);
@@ -2526,10 +2690,12 @@ var workoutPlanner = (() => {
     treeloom.fullAddEventListener("change", () => {
       savePreferredUnit(unitPicker.element.value);
       showLastSession();
+      showPlannedDays();
     }, "onUnitChange", null, null, unitPicker);
     if (priorityRows.length) {
       onMuscleChange(String(priorityRows[0].muscleId));
     }
+    loadPlannedDays();
   };
   (0, _browserReads.getMusclePriority)().then(renderPage).catch((error) => {
     console.error("Could not read the muscle priority from database/", error);

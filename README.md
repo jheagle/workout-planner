@@ -18,6 +18,11 @@ equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the
 ## Modules
 
 <dl>
+<dt><a href="#module_savePlan">savePlan</a></dt>
+<dd><p>Saving an accepted plan: the plan&#39;s weeks become dated rows in planned_workouts, one per exercise, under one row in
+plans. Only a plan that passed every check is saved (generatePlan&#39;s status &#39;ok&#39;); a newer plan replaces the active
+one, so the page always shows a single plan.</p>
+</dd>
 <dt><a href="#module_planSchema">planSchema</a></dt>
 <dd><p>The shape of a plan: what the model must return (as a JSON schema, for structured outputs) and what the checks
 read. The schema holds only the shape (types, required fields, no extra fields); ranges and rules (sets, reps,
@@ -194,6 +199,16 @@ west of UTC (21:30 in Toronto is 01:30 UTC).</p>
 <dt><a href="#workout">workout</a> ⇒ <code>DomItem</code></dt>
 <dd><p>Generates a table for a workout plan.</p>
 </dd>
+<dt><a href="#formatPlannedDay">formatPlannedDay</a> ⇒ <code>string</code></dt>
+<dd><p>A planned day&#39;s heading: &quot;Monday 2026-12-14, week 2 (lighter)&quot;.</p>
+</dd>
+<dt><a href="#formatPlannedExercise">formatPlannedExercise</a> ⇒ <code>string</code></dt>
+<dd><p>One planned exercise in a line, its weight in the viewer&#39;s unit and, when the equipment&#39;s unit differs, as planned
+in brackets: &quot;Bench Press: 3x5 at 65.8 kg (145 lbs)&quot;. With no weight: &quot;Pull-ups: 2x8&quot;.</p>
+</dd>
+<dt><a href="#plannedDays">plannedDays</a> ⇒ <code>DomItem</code></dt>
+<dd><p>The next planned days of the saved plan, each a heading and its exercises in order.</p>
+</dd>
 <dt><a href="#musclePriorityList">musclePriorityList</a> ⇒ <code>Object.&lt;DomItem&gt;</code></dt>
 <dd><p>Generates a table ranking muscles by how much they need attention right now.</p>
 </dd>
@@ -271,6 +286,62 @@ is already more than a day before the local &quot;now&quot; (21:30 in Toronto co
 <dt><a href="#PlanContext">PlanContext</a> : <code>Object</code></dt>
 <dd></dd>
 </dl>
+
+<a name="module_savePlan"></a>
+
+## savePlan
+Saving an accepted plan: the plan's weeks become dated rows in planned_workouts, one per exercise, under one row in
+plans. Only a plan that passed every check is saved (generatePlan's status 'ok'); a newer plan replaces the active
+one, so the page always shows a single plan.
+
+
+* [savePlan](#module_savePlan)
+    * [.dayDate](#module_savePlan.dayDate) ⇒ <code>string</code>
+    * [.planRows](#module_savePlan.planRows) ⇒ <code>Object</code>
+    * [.savePlan](#module_savePlan.savePlan) ⇒ <code>Promise.&lt;{plan: Object, workouts: number, replaced: number}&gt;</code>
+
+<a name="module_savePlan.dayDate"></a>
+
+### savePlan.dayDate ⇒ <code>string</code>
+The date of a plan day: its week's Monday plus the day of the week (1 is Monday).
+
+**Kind**: static constant of [<code>savePlan</code>](#module_savePlan)  
+**Returns**: <code>string</code> - 'YYYY-MM-DD'  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| monday | <code>string</code> | 'YYYY-MM-DD' |
+| dayOfWeek | <code>number</code> | 1 to 7 |
+
+<a name="module_savePlan.planRows"></a>
+
+### savePlan.planRows ⇒ <code>Object</code>
+The rows a plan saves as, without touching the database.
+
+**Kind**: static constant of [<code>savePlan</code>](#module_savePlan)  
+**Returns**: <code>Object</code> - the plans row, and planned_workouts rows without plan_id  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| options | <code>Object</code> |  |
+| options.plan | <code>Object</code> | a plan that passed the checks (planSchema.js) |
+| options.schedule | <code>Array.&lt;{week: number, startDate: string, kind: string}&gt;</code> | the plan context's schedule |
+| options.goal | <code>Object</code> |  |
+| [options.model] | <code>string</code> | which model wrote it |
+| [options.created] | <code>string</code> | 'YYYY-MM-DD', today by default |
+
+<a name="module_savePlan.savePlan"></a>
+
+### savePlan.savePlan ⇒ <code>Promise.&lt;{plan: Object, workouts: number, replaced: number}&gt;</code>
+Save a plan: the active plan (if any) becomes 'replaced', then the new plan and its workouts are written.
+
+**Kind**: static constant of [<code>savePlan</code>](#module_savePlan)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> | json-fs-query's query, configured for the database |
+| quote | <code>function</code> | json-fs-query's quote |
+| options | <code>Object</code> | as planRows |
 
 <a name="module_planSchema"></a>
 
@@ -2060,6 +2131,7 @@ origin over fetch()). Reads need no server; only writes do.
     * [~getMusclePriority(today)](#createReads..getMusclePriority)
     * [~getExercisesForMuscle(muscleId)](#createReads..getExercisesForMuscle)
     * [~getLastSession(exerciseId)](#createReads..getLastSession)
+    * [~getPlannedDays(from, [days])](#createReads..getPlannedDays) ⇒ <code>Promise.&lt;Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;&gt;</code>
 
 <a name="createReads..quoteId"></a>
 
@@ -2106,6 +2178,19 @@ The most recently logged workout for a given exercise, or null if it's never bee
 | --- |
 | exerciseId | 
 
+<a name="createReads..getPlannedDays"></a>
+
+### createReads~getPlannedDays(from, [days]) ⇒ <code>Promise.&lt;Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;&gt;</code>
+The next days of the active plan, from a date on: each day's planned exercises in order, with their names.
+Empty when there is no saved plan.
+
+**Kind**: inner method of [<code>createReads</code>](#createReads)  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| from | <code>string</code> |  | 'YYYY-MM-DD', usually today |
+| [days] | <code>number</code> | <code>2</code> | how many planned days to return |
+
 <a name="musclePriority"></a>
 
 ## musclePriority
@@ -2150,6 +2235,42 @@ west of UTC (21:30 in Toronto is 01:30 UTC).
 Generates a table for a workout plan.
 
 **Kind**: global constant  
+<a name="formatPlannedDay"></a>
+
+## formatPlannedDay ⇒ <code>string</code>
+A planned day's heading: "Monday 2026-12-14, week 2 (lighter)".
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| day | <code>Object</code> | 
+
+<a name="formatPlannedExercise"></a>
+
+## formatPlannedExercise ⇒ <code>string</code>
+One planned exercise in a line, its weight in the viewer's unit and, when the equipment's unit differs, as planned
+in brackets: "Bench Press: 3x5 at 65.8 kg (145 lbs)". With no weight: "Pull-ups: 2x8".
+
+**Kind**: global constant  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| exercise | <code>Object</code> |  | a planned_workouts row with its exercise's name |
+| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
+
+<a name="plannedDays"></a>
+
+## plannedDays ⇒ <code>DomItem</code>
+The next planned days of the saved plan, each a heading and its exercises in order.
+
+**Kind**: global constant  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| days | <code>Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;</code> |  | getPlannedDays()'s shape |
+| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
+
 <a name="musclePriorityList"></a>
 
 ## musclePriorityList ⇒ <code>Object.&lt;DomItem&gt;</code>

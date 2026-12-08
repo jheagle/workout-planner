@@ -2,10 +2,10 @@ import { query, quote } from './index.js'
 import { createReads } from './reads.js'
 import { localDate } from './localDate.js'
 
-const { quoteId, getMusclePriority, getExercisesForMuscle, getLastSession } = createReads({ query, quote })
+const { quoteId, getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays } = createReads({ query, quote })
 
 // The reads are shared with the page, which runs them in the browser on json-fs-query's browser build (see reads.js)
-export { getMusclePriority, getExercisesForMuscle, getLastSession }
+export { getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays }
 
 /**
  * A weight as query assignments: the amount as decimal text (json-fs-query has no decimal type) and its unit. An
