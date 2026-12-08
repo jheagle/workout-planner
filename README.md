@@ -169,6 +169,13 @@ day and can be run again.</p>
 day are kept; the file&#39;s other health values stay out. One entry a day (the day&#39;s last weigh-in), in kg to 0.1,
 which is how Garmin takes it. 2026-12-06.</p>
 </dd>
+<dt><a href="#module_garminSummaries">garminSummaries</a></dt>
+<dd><p>Strength sessions from a Garmin Connect export&#39;s summaries (WP-11), for days with no typed log anywhere else.
+Each summary exercise has only totals: sets, reps, and volume (grams lifted). So a session becomes set groups
+with the reps split the way Joshua trained then (&quot;Body by Mark&quot;: 12 first, falling toward 6-8, even numbers) and
+the average weight per rep on every set. Garmin&#39;s names are its own guesses: an explicit map turns them into
+exercises, and fixes per day correct weights typed in the wrong unit.</p>
+</dd>
 <dt><a href="#module_csv">csv</a></dt>
 <dd><p>A small CSV reader for exports (Strava&#39;s activities.csv): quoted fields may hold commas, quotes (&quot;&quot;) and newlines.</p>
 </dd>
@@ -2303,6 +2310,77 @@ The weigh-ins in a userBioMetrics export, one a day, oldest first.
 | Param | Type | Description |
 | --- | --- | --- |
 | entries | <code>Array.&lt;Object&gt;</code> | the file's JSON |
+
+<a name="module_garminSummaries"></a>
+
+## garminSummaries
+Strength sessions from a Garmin Connect export's summaries (WP-11), for days with no typed log anywhere else.
+Each summary exercise has only totals: sets, reps, and volume (grams lifted). So a session becomes set groups
+with the reps split the way Joshua trained then ("Body by Mark": 12 first, falling toward 6-8, even numbers) and
+the average weight per rep on every set. Garmin's names are its own guesses: an explicit map turns them into
+exercises, and fixes per day correct weights typed in the wrong unit.
+
+
+* [garminSummaries](#module_garminSummaries)
+    * [.splitReps](#module_garminSummaries.splitReps) ⇒ <code>Array.&lt;number&gt;</code>
+    * [.garminName](#module_garminSummaries.garminName) ⇒ <code>string</code>
+    * [.garminGroups](#module_garminSummaries.garminGroups) ⇒ <code>Array.&lt;Object&gt;</code>
+    * [.garminSessions](#module_garminSummaries.garminSessions) ⇒ <code>Object</code>
+
+<a name="module_garminSummaries.splitReps"></a>
+
+### garminSummaries.splitReps ⇒ <code>Array.&lt;number&gt;</code>
+A rep total split over sets: as even as it divides, the larger sets first, odd pairs moved to even numbers
+(11, 11, 10 -> 12, 10, 10).
+
+**Kind**: static constant of [<code>garminSummaries</code>](#module_garminSummaries)  
+
+| Param | Type |
+| --- | --- |
+| reps | <code>number</code> | 
+| sets | <code>number</code> | 
+
+<a name="module_garminSummaries.garminName"></a>
+
+### garminSummaries.garminName ⇒ <code>string</code>
+Garmin's name for a summary exercise: its sub-category when it has one.
+
+**Kind**: static constant of [<code>garminSummaries</code>](#module_garminSummaries)  
+**Returns**: <code>string</code> - lower case, like 'incline_smith_machine_bench_press'  
+
+| Param | Type |
+| --- | --- |
+| exercise | <code>Object</code> | 
+
+<a name="module_garminSummaries.garminGroups"></a>
+
+### garminSummaries.garminGroups ⇒ <code>Array.&lt;Object&gt;</code>
+One summary exercise as review set groups: one group a set, with the average weight in lbs (rounded to 0.5).
+
+**Kind**: static constant of [<code>garminSummaries</code>](#module_garminSummaries)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| exercise | <code>Object</code> | {sets, reps, volume} |
+| [factor] | <code>number</code> | 1, or 1 / 2.2046 when lbs were typed as kg |
+
+<a name="module_garminSummaries.garminSessions"></a>
+
+### garminSummaries.garminSessions ⇒ <code>Object</code>
+Garmin summaries as review sessions, in history-review's shape.
+
+**Kind**: static constant of [<code>garminSummaries</code>](#module_garminSummaries)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| activities | <code>Array.&lt;Object&gt;</code> | summarizedActivitiesExport entries |
+| options | <code>Object</code> |  |
+| options.day | <code>function</code> | startTimeGmt -> local 'YYYY-MM-DD' |
+| options.before | <code>string</code> | only days before this |
+| options.skipDates | <code>Set.&lt;string&gt;</code> | days that already have workouts (or another source) |
+| options.names | <code>Object.&lt;string, string&gt;</code> | Garmin name -> exercise name, or 'skip' |
+| [options.fixes] | <code>Object.&lt;string, Object.&lt;string, (number\|Object)&gt;&gt;</code> | date -> Garmin name -> a weight factor, or   {factor, exercise, note} when that day's exercise was another one |
+| options.match | <code>function</code> | exercise name -> {exerciseId, exercise, isNew} |
 
 <a name="module_csv"></a>
 
