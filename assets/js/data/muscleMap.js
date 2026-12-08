@@ -240,7 +240,109 @@ export const exerciseShares = {
   "Captain's Chair L sit": { [ABS]: 70, [HF]: 100 },
   'L-Sit Flutter Kicks': { [ABS]: 80, [HF]: 100 },
   'Hanging Knee cross': { [ABS]: 50, [OBL]: 100, [HF]: 70, [FF]: 40 },
-  'Hanging core twist': { [ABS]: 50, [OBL]: 100, [HF]: 50, [FF]: 40 }
+  'Hanging core twist': { [ABS]: 50, [OBL]: 100, [HF]: 50, [FF]: 40 },
+
+  // From the history import (WP-11), mapped in WP-30 (draft 2026-12-08) from Joshua's notes on each one
+  // Chest
+  'Smith Bench Press': { [U]: 70, [M]: 100, [FD]: 50, ...pressTriceps(50) },
+  'Decline Dumbbell Bench Press': { [U]: 40, [M]: 100, [FD]: 30, ...pressTriceps(40) },
+  'Cable Incline Press': { [U]: 100, [M]: 60, [FD]: 70, ...pressTriceps(40) },
+  'Cable Fly': { [U]: 60, [M]: 100, [FD]: 30 },
+  // Rings: the same muscles as the fixed version plus the stability work (rotator cuff; core on dips)
+  'Ring Pec Fly': { [U]: 60, [M]: 100, [FD]: 50, [RC]: 40 },
+  'Push-ups': { [U]: 70, [M]: 100, [FD]: 50, ...pressTriceps(50) },
+  'Ring Push-ups': { [U]: 70, [M]: 100, [FD]: 60, ...pressTriceps(50), [RC]: 40 },
+  // Dips: chest dips lean forward (more chest stretch), ring dips add a lot of stability, L-sit dips more core and triceps
+  'Chest Dips': { [U]: 30, [M]: 100, [FD]: 60, ...pressTriceps(70) },
+  'Ring Dips': { [U]: 30, [M]: 100, [FD]: 70, ...pressTriceps(80), [RC]: 50, [ABS]: 20 },
+  'L-Sit Dips': { [M]: 50, [FD]: 50, ...pressTriceps(100), [ABS]: 50, [HF]: 70 },
+  // Shoulders (seated unless standing is in the name: no core share)
+  'Dumbbell Shoulder Press': { [FD]: 100, [SD]: 60, ...pressTriceps(60), [UT]: 30, [RC]: 30 },
+  'Cable Shoulder Press': { [FD]: 100, [SD]: 60, ...pressTriceps(60), [UT]: 30 },
+  // Standing: the core share, like a standing overhead press
+  'EZ-Bar Overhead Press': { [FD]: 100, [SD]: 60, ...pressTriceps(60), [UT]: 40, ...CORE },
+  'EZ-Bar Front Raise': { [FD]: 100, [SD]: 30, [U]: 30 },
+  'TRX Shoulder Fly': { [RD]: 100, [MT]: 70, [RH]: 70, [RC]: 40 },
+  // Back
+  'Seated Machine Row': { [LATS]: 90, [RH]: 100, [MT]: 100, [RD]: 50, [BI]: 50, [BR]: 40, [FF]: 30 },
+  // Standing bent-over: the core share and more erector spinae (muscle map note)
+  'Barbell Rows': { [LATS]: 90, [RH]: 100, [MT]: 100, [RD]: 50, [BI]: 50, [BR]: 40, [FF]: 40, ...CORE, [ES]: 40 },
+  // Neutral grip: more arm (biceps, brachialis), less lat bias than pronated pull-ups
+  'Neutral Grip Pull-ups': { [LATS]: 100, [RH]: 40, [MT]: 40, [RD]: 20, [BI]: 70, [BR]: 70, [FF]: 40 },
+  'L-sit High Pull-ups': { [LATS]: 100, [RH]: 70, [MT]: 70, [RD]: 40, [BI]: 60, [BR]: 50, [FF]: 50, [ABS]: 60, [HF]: 80 },
+  'Ring Pull-ups': { [LATS]: 100, [RH]: 50, [MT]: 50, [RD]: 30, [BI]: 60, [BR]: 60, [FF]: 50, [RC]: 30 },
+  'Dead hang': { [FF]: 100, [LATS]: 20 },
+  'GHD Back Extension': { [ES]: 100, [GX]: 70, [H]: 60 },
+  // Arms
+  'Barbell Curl': { [BI]: 100, [BR]: 50, [FF]: 40 },
+  'EZ-Bar Curl': { [BI]: 100, [BR]: 50, [FF]: 30 },
+  'Cable Biceps Curl': { [BI]: 100, [BR]: 50, [FF]: 30 },
+  'TRX Biceps Curl': { [BI]: 100, [BR]: 50, [FF]: 30 },
+  'Rotational Dumbbell Curl': { [BI]: 100, [BR]: 70, [FF]: 30 },
+  'Reverse Barbell Curl': { [BI]: 40, [BR]: 100, [FE]: 70 },
+  'Dumbbell Forearm Curl': { [FF]: 100 },
+  // Lying, lowered to the forehead: the long head works under stretch
+  'EZ-Bar Skull Crushers': { [TL]: 100, [TLM]: 80 },
+  // Legs
+  'Bodyweight Squats': { [Q]: 100, [H]: 20, [GX]: 60, [ADD]: 40 },
+  'Dumbbell Squat': { [Q]: 100, [H]: 30, [GX]: 70, [ADD]: 50, [FF]: 30, ...CORE },
+  'Unilateral Seated Leg Extension': { [Q]: 100 },
+  'Unilateral Leg Curl': { [H]: 100, [GAS]: 30 },
+  'Glute Extension': { [GX]: 100, [H]: 40 },
+  'Box Jumps': { [Q]: 100, [H]: 30, [GX]: 70, [GAS]: 50, [SOL]: 30 },
+  // Core
+  'Incline Sit-ups': { [ABS]: 100, [OBL]: 30, [HF]: 60 },
+  'Hanging Leg Raise Twist': { [ABS]: 60, [OBL]: 100, [HF]: 80, [FF]: 40 }
+}
+
+/** Equipment added with WP-30 (the history used gear the sheet never did). */
+export const equipment = [
+  { _id: 'gymnastic_rings', name: 'gymnastic rings' },
+  { _id: 'glute_ham_developer', name: 'glute-ham developer (GHD)' },
+  { _id: 'plyo_box', name: 'plyo box' }
+]
+
+/**
+ * The equipment each exercise needs, for exercises mapped after the sheet import (which set the rest). Only adds
+ * links: an exercise's existing equipment stays. Bodyweight exercises need none.
+ */
+export const exerciseEquipment = {
+  'Smith Bench Press': ['smith_machine', 'bench'],
+  'Decline Dumbbell Bench Press': ['dumbbells', 'decline_bench'],
+  'Cable Incline Press': ['cable_machine', 'bench'],
+  'Cable Fly': ['cable_machine'],
+  'Ring Pec Fly': ['gymnastic_rings'],
+  'Ring Push-ups': ['gymnastic_rings'],
+  'Chest Dips': ['dip_bars'],
+  'Ring Dips': ['gymnastic_rings'],
+  'L-Sit Dips': ['dip_bars'],
+  'Dumbbell Shoulder Press': ['dumbbells', 'bench'],
+  'Cable Shoulder Press': ['cable_machine'],
+  'EZ-Bar Overhead Press': ['ez_bar'],
+  'EZ-Bar Front Raise': ['ez_bar'],
+  'TRX Shoulder Fly': ['suspension_trainer_trx'],
+  'Seated Machine Row': ['machine'],
+  'Barbell Rows': ['barbell'],
+  'Neutral Grip Pull-ups': ['pull_up_bar'],
+  'L-sit High Pull-ups': ['pull_up_bar'],
+  'Ring Pull-ups': ['gymnastic_rings'],
+  'Dead hang': ['pull_up_bar'],
+  'GHD Back Extension': ['glute_ham_developer'],
+  'Barbell Curl': ['barbell'],
+  'EZ-Bar Curl': ['ez_bar'],
+  'Cable Biceps Curl': ['cable_machine'],
+  'TRX Biceps Curl': ['suspension_trainer_trx'],
+  'Rotational Dumbbell Curl': ['dumbbells'],
+  'Reverse Barbell Curl': ['barbell'],
+  'Dumbbell Forearm Curl': ['dumbbells'],
+  'EZ-Bar Skull Crushers': ['ez_bar', 'bench'],
+  'Dumbbell Squat': ['dumbbells'],
+  'Unilateral Seated Leg Extension': ['machine'],
+  'Unilateral Leg Curl': ['machine'],
+  'Glute Extension': ['machine'],
+  'Box Jumps': ['plyo_box'],
+  'Incline Sit-ups': ['decline_bench'],
+  'Hanging Leg Raise Twist': ['pull_up_bar']
 }
 
 /** Descriptions written for users, by exercise name. */
@@ -319,5 +421,24 @@ export const applyMuscleMap = async (query, quote) => {
     }
   }
   report.unmapped = exercises.filter(exercise => !mapped.has(nameKey(exercise.name))).map(exercise => exercise.name)
+
+  // Equipment: add what's missing, never remove (the sheet import set the older exercises' equipment)
+  report.equipmentAdded = []
+  report.equipmentLinks = 0
+  const [storedEquipment] = await query('read equipment')
+  for (const item of equipment) {
+    if (storedEquipment.some(each => String(each._id) === item._id)) continue
+    await query(`insert equipment values _id = ${quote(item._id)}, name = ${quote(item.name)}`)
+    report.equipmentAdded.push(item.name)
+  }
+  const [equipmentLinks] = await query('read exercise_equipment')
+  for (const [name, needed] of Object.entries(exerciseEquipment)) {
+    const exercise = byKey.get(nameKey(name))
+    if (!exercise) continue
+    const have = new Set(equipmentLinks.filter(link => String(link.exercise_id) === String(exercise._id)).map(link => String(link.equipment_id)))
+    const rows = needed.filter(id => !have.has(id)).map(id => `(exercise_id = ${quote(String(exercise._id))}, equipment_id = ${quote(id)})`)
+    if (rows.length) await query(`insert exercise_equipment values ${rows.join(', ')}`)
+    report.equipmentLinks += rows.length
+  }
   return report
 }
