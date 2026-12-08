@@ -1,0 +1,437 @@
+{
+  "about": "Joshua's readings of log lines the parser and model couldn't read (WP-11, 2026-12-08). Keyed by Strava activity id, then line number. A fix (one entry, or a list for a line holding two exercises) replaces the flagged line; an empty groups list leaves it out.",
+  "fixes": {
+    "11397678864": {
+      "0": {
+        "name": "Barbell squats",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 10,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "PR; then drop sets to failure, weights and reps not recorded"
+          }
+        ]
+      }
+    },
+    "11452062944": {
+      "8": {
+        "name": "EZ-Bar Curl",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 12,
+            "seconds": null,
+            "weight": 45,
+            "unit": "lbs",
+            "note": "superset, 3 rounds"
+          }
+        ]
+      },
+      "9": {
+        "name": "EZ-Bar Skull Crushers",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 12,
+            "seconds": null,
+            "weight": 45,
+            "unit": "lbs",
+            "note": "superset, 3 rounds"
+          }
+        ]
+      },
+      "10": {
+        "name": "EZ-Bar Overhead Press",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 12,
+            "seconds": null,
+            "weight": 45,
+            "unit": "lbs",
+            "note": "superset, 3 rounds"
+          }
+        ]
+      }
+    },
+    "11490113612": {
+      "0": {
+        "name": "Barbell Squats",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 10,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "then the bar only to failure, reps not recorded"
+          }
+        ]
+      },
+      "4": {
+        "name": "Standing calf raise",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 12,
+            "seconds": null,
+            "weight": 270,
+            "unit": "lbs",
+            "note": "sets and reps estimated: 3 sets when no unilateral work that day"
+          }
+        ]
+      }
+    },
+    "11506162801": {
+      "2": {
+        "name": "Bench Press",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 115,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 12,
+            "seconds": null,
+            "weight": 105,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 15,
+            "seconds": null,
+            "weight": 95,
+            "unit": "lbs",
+            "note": "drop set; then the bar only to failure, reps not recorded"
+          }
+        ]
+      }
+    },
+    "11614552282": {
+      "0": {
+        "name": "Bench press",
+        "groups": [
+          {
+            "sets": 3,
+            "reps": 10,
+            "seconds": null,
+            "weight": 120,
+            "unit": "lbs",
+            "note": "exercise from the session title"
+          }
+        ]
+      }
+    },
+    "13690692853": {
+      "1": {
+        "name": "Barbell deadlift",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 135,
+            "unit": "lbs",
+            "note": null
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": null
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 245,
+            "unit": "lbs",
+            "note": null
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 265,
+            "unit": "lbs",
+            "note": null
+          }
+        ]
+      }
+    },
+    "14511501904": {
+      "6": {
+        "name": "Dumbbell Hammer Curls",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 35,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 30,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 25,
+            "unit": "lbs",
+            "note": "drop set"
+          }
+        ]
+      },
+      "7": {
+        "name": "EZ-Bar Reverse Curl",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 60,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 50,
+            "unit": "lbs",
+            "note": "drop set"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 40,
+            "unit": "lbs",
+            "note": "drop set"
+          }
+        ]
+      }
+    },
+    "14246673244": {
+      "0": {
+        "name": "Pyramid progression",
+        "groups": []
+      }
+    },
+    "12776730751": {
+      "3": {
+        "name": "Bodyweight Squats",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 35,
+            "seconds": null,
+            "weight": 20,
+            "unit": "lbs",
+            "note": "weighted vest; to fatigue"
+          }
+        ]
+      }
+    },
+    "12862713940": {
+      "0": {
+        "name": "Romanian Deadlift",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 12,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 8,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          }
+        ]
+      },
+      "1": {
+        "name": "Smith machine bench press",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 12,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 8,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          }
+        ]
+      },
+      "2": {
+        "name": "Smith machine squats",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": 12,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 10,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 8,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          }
+        ]
+      }
+    },
+    "13203858669": {
+      "2": {
+        "name": "Dead hang",
+        "groups": [
+          {
+            "sets": 1,
+            "reps": null,
+            "seconds": 30,
+            "weight": null,
+            "unit": null,
+            "note": "single arm, swapping arms, 30 s in all"
+          }
+        ]
+      }
+    },
+    "14748622040": {
+      "2": [
+        {
+          "name": "Dead hang",
+          "groups": [
+            {
+              "sets": 3,
+              "reps": null,
+              "seconds": 40,
+              "weight": null,
+              "unit": null,
+              "note": "40+ s each, with up to 3 pull-ups in each hang"
+            }
+          ]
+        },
+        {
+          "name": "Pull-ups",
+          "groups": [
+            {
+              "sets": 3,
+              "reps": 3,
+              "seconds": null,
+              "weight": null,
+              "unit": null,
+              "note": "inside a 40+ s dead hang"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
