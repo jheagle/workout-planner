@@ -103,6 +103,17 @@ reaches the model), ask for a plan, check it, and when it breaks rules send the 
 round. The result says what happened in every round, for the evals and for showing why a plan was refused.
 LJS-2, 2026-11-27.</p>
 </dd>
+<dt><a href="#module_workoutTextModel">workoutTextModel</a></dt>
+<dd><p>The lines of a typed workout the parser couldn&#39;t read (workoutText.js), read by a model and then checked by code
+(WP-11): the model proposes the sets, and every number it gives must be in the line it read, so it can&#39;t invent a
+weight or a rep count. What fails a check goes to the review file instead of the database.</p>
+</dd>
+<dt><a href="#module_workoutText">workoutText</a></dt>
+<dd><p>Reading workouts typed out as text, the way Joshua wrote them in Strava descriptions (WP-11):
+&quot;MTS Row: 95lbs, 3x8&quot;, &quot;Cable Chest Flys: 60lbs, 10; 65lbs, 2x8&quot;, &quot;Pull-ups: 3x12&quot;, &quot;Leg Press: 90kg, 3x12&quot;.
+The parser reads only that strict shape; any other line with an exercise and numbers is left for the model
+(workoutTextModel.js) and checked after, and prose is skipped.</p>
+</dd>
 <dt><a href="#module_units">units</a></dt>
 <dd><p>Weights in kg or lbs, and timed holds. A workout stores its weight as entered, in the unit the equipment shows
 (<code>weight</code> as decimal text, since json-fs-query has no decimal type, and <code>unit</code>), and every weight is shown in the
@@ -140,11 +151,20 @@ RDLs, standing presses): abs, obliques and erector spinae get about 20.</li>
 any time: on database/ by scripts/migrate.js, and on every test database (testDatabase.js), so tests always see
 the current schema even before database/ has been migrated.</p>
 </dd>
+<dt><a href="#module_historyImport">historyImport</a></dt>
+<dd><p>Importing past workouts from a reviewed file (scripts/history-review.js, WP-11): one workouts row per set group,
+marked with its source. Exercises the review matched to a new name are created first (name and description only:
+their muscles are mapped later). A date that already has workouts is left alone, so the import never doubles a
+day and can be run again.</p>
+</dd>
 <dt><a href="#module_garminWeights">garminWeights</a></dt>
 <dd><p>Bodyweight from a Garmin Connect export (WP-9, WP-11): the userBioMetrics file
 (DI_CONNECT/DI-Connect-Wellness/<id>_userBioMetrics.json) has every weigh-in, in grams. Only the weight and its
 day are kept; the file&#39;s other health values stay out. One entry a day (the day&#39;s last weigh-in), in kg to 0.1,
 which is how Garmin takes it. 2026-12-06.</p>
+</dd>
+<dt><a href="#module_csv">csv</a></dt>
+<dd><p>A small CSV reader for exports (Strava&#39;s activities.csv): quoted fields may hold commas, quotes (&quot;&quot;) and newlines.</p>
 </dd>
 </dl>
 
@@ -1619,6 +1639,170 @@ One model's try: the first request and up to `fixRounds` fix rounds. Every call 
 | [reason] | <code>string</code> | with 'model-error': 'refusal', 'max_tokens' or 'request' |
 | [fellBack] | <code>Object</code> | the first model's outcome, when the fallback model was asked |
 
+<a name="module_workoutTextModel"></a>
+
+## workoutTextModel
+The lines of a typed workout the parser couldn't read (workoutText.js), read by a model and then checked by code
+(WP-11): the model proposes the sets, and every number it gives must be in the line it read, so it can't invent a
+weight or a rep count. What fails a check goes to the review file instead of the database.
+
+
+* [workoutTextModel](#module_workoutTextModel)
+    * [.readerRequest](#module_workoutTextModel.readerRequest) ⇒ <code>Object</code>
+    * [.checkReaderLines](#module_workoutTextModel.checkReaderLines) ⇒ <code>Object</code>
+    * [.claudeReader](#module_workoutTextModel.claudeReader) ⇒ <code>Object</code>
+
+<a name="module_workoutTextModel.readerRequest"></a>
+
+### workoutTextModel.readerRequest ⇒ <code>Object</code>
+The request for one workout: the whole text for context (a weighted vest mentioned at the top), and which lines
+to read.
+
+**Kind**: static constant of [<code>workoutTextModel</code>](#module_workoutTextModel)  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+| unread | <code>Array.&lt;{line: number, text: string}&gt;</code> | 
+
+<a name="module_workoutTextModel.checkReaderLines"></a>
+
+### workoutTextModel.checkReaderLines ⇒ <code>Object</code>
+Check the model's lines against the text: each must be a line it was asked for, with at least one group, and every
+weight, rep count, time and set count above 1 must be written in that line (or in a context line: a weighted vest
+named at the top). Lines that pass are read; the rest are flagged with the reasons.
+
+**Kind**: static constant of [<code>workoutTextModel</code>](#module_workoutTextModel)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| lines | <code>Array.&lt;Object&gt;</code> | the model's `lines` |
+| unread | <code>Array.&lt;{line: number, text: string}&gt;</code> | the lines asked for |
+| [context] | <code>Array.&lt;{line: number, text: string}&gt;</code> | the log's context lines (workoutText.contextLines) |
+
+<a name="module_workoutTextModel.claudeReader"></a>
+
+### workoutTextModel.claudeReader ⇒ <code>Object</code>
+Claude reading lines: one request per workout, structured output, no streaming (a log is short).
+
+**Kind**: static constant of [<code>workoutTextModel</code>](#module_workoutTextModel)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| [options] | <code>Object</code> |  |
+| [options.client] | <code>Object</code> | an Anthropic client; injectable for tests |
+| [options.model] | <code>string</code> |  |
+| [options.effort] | <code>string</code> |  |
+
+<a name="module_workoutText"></a>
+
+## workoutText
+Reading workouts typed out as text, the way Joshua wrote them in Strava descriptions (WP-11):
+"MTS Row: 95lbs, 3x8", "Cable Chest Flys: 60lbs, 10; 65lbs, 2x8", "Pull-ups: 3x12", "Leg Press: 90kg, 3x12".
+The parser reads only that strict shape; any other line with an exercise and numbers is left for the model
+(workoutTextModel.js) and checked after, and prose is skipped.
+
+
+* [workoutText](#module_workoutText)
+    * _static_
+        * [.parseWorkoutLine](#module_workoutText.parseWorkoutLine) ⇒ <code>Object</code> \| <code>Object</code> \| <code>Object</code>
+        * [.parseWorkoutText](#module_workoutText.parseWorkoutText) ⇒ <code>Object</code>
+        * [.contextLines](#module_workoutText.contextLines) ⇒ <code>Array.&lt;{line: number, text: string}&gt;</code>
+        * [.nameKey](#module_workoutText.nameKey) ⇒ <code>string</code>
+    * _inner_
+        * [~readWork(work)](#module_workoutText..readWork) ⇒ <code>Object</code> \| <code>null</code>
+        * [~readPart(part, carried)](#module_workoutText..readPart) ⇒ <code>Array.&lt;SetGroup&gt;</code> \| <code>null</code>
+        * [~SetGroup](#module_workoutText..SetGroup) : <code>Object</code>
+
+<a name="module_workoutText.parseWorkoutLine"></a>
+
+### workoutText.parseWorkoutLine ⇒ <code>Object</code> \| <code>Object</code> \| <code>Object</code>
+Read one line. Returns the exercise and its set groups; `{skip: true}` for a line that isn't an exercise (prose,
+a heading, blank); `{unread: true}` for a line that looks like an exercise but isn't in the strict shape.
+
+**Kind**: static constant of [<code>workoutText</code>](#module_workoutText)  
+
+| Param | Type |
+| --- | --- |
+| line | <code>string</code> | 
+
+<a name="module_workoutText.parseWorkoutText"></a>
+
+### workoutText.parseWorkoutText ⇒ <code>Object</code>
+Read a whole description: the exercises the parser read, the lines left for the model, in order.
+
+**Kind**: static constant of [<code>workoutText</code>](#module_workoutText)  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+
+<a name="module_workoutText.contextLines"></a>
+
+### workoutText.contextLines ⇒ <code>Array.&lt;{line: number, text: string}&gt;</code>
+Lines that aren't exercises but carry a weight for the session ("With 20lbs(9kg) weighted vest") or an exercise in
+another shape ("120lbs 3x10", "12 Barbell curls, 45lbs"). When a log has one, the whole log goes to the model, so
+the weight isn't lost from the exercises it applies to.
+
+**Kind**: static constant of [<code>workoutText</code>](#module_workoutText)  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+
+<a name="module_workoutText.nameKey"></a>
+
+### workoutText.nameKey ⇒ <code>string</code>
+A name reduced for matching: lower case, letters and digits only, a plural 's' dropped from each word.
+"Pull-ups" and "pull up" both become "pull up".
+
+**Kind**: static constant of [<code>workoutText</code>](#module_workoutText)  
+
+| Param | Type |
+| --- | --- |
+| name | <code>string</code> | 
+
+<a name="module_workoutText..readWork"></a>
+
+### workoutText~readWork(work) ⇒ <code>Object</code> \| <code>null</code>
+One piece of work: "3x8", "10", "2x 30 seconds", "0:20", "5x0:30".
+
+**Kind**: inner method of [<code>workoutText</code>](#module_workoutText)  
+**Returns**: <code>Object</code> \| <code>null</code> - {sets, reps, seconds}  
+
+| Param | Type |
+| --- | --- |
+| work | <code>string</code> | 
+
+<a name="module_workoutText..readPart"></a>
+
+### workoutText~readPart(part, carried) ⇒ <code>Array.&lt;SetGroup&gt;</code> \| <code>null</code>
+One part of a line after the colon: an optional weight, then one or more pieces of work, comma separated:
+"95lbs, 3x8", "70lbs, 8, 6", "2x10, 6, 4", "0:20". A weight carries over to the parts after it until another
+weight is given ("60lbs, 10; 2x8"): that is how the lines read.
+
+**Kind**: inner method of [<code>workoutText</code>](#module_workoutText)  
+**Returns**: <code>Array.&lt;SetGroup&gt;</code> \| <code>null</code> - null when the part isn't in the strict shape  
+
+| Param | Type |
+| --- | --- |
+| part | <code>string</code> | 
+| carried | <code>Object</code> | 
+
+<a name="module_workoutText..SetGroup"></a>
+
+### workoutText~SetGroup : <code>Object</code>
+**Kind**: inner typedef of [<code>workoutText</code>](#module_workoutText)  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| sets | <code>number</code> |  |
+| reps | <code>number</code> \| <code>null</code> | null for a hold |
+| seconds | <code>number</code> \| <code>null</code> | a hold's time |
+| weight | <code>number</code> \| <code>null</code> | as typed |
+| unit | <code>string</code> \| <code>null</code> | 'lbs' or 'kg' when there is a weight |
+
 <a name="module_units"></a>
 
 ## units
@@ -2012,6 +2196,49 @@ The fields of a record.
 | query | <code>function</code> | 
 | record | <code>string</code> | 
 
+<a name="module_historyImport"></a>
+
+## historyImport
+Importing past workouts from a reviewed file (scripts/history-review.js, WP-11): one workouts row per set group,
+marked with its source. Exercises the review matched to a new name are created first (name and description only:
+their muscles are mapped later). A date that already has workouts is left alone, so the import never doubles a
+day and can be run again.
+
+
+* [historyImport](#module_historyImport)
+    * [.historyRows](#module_historyImport.historyRows) ⇒ <code>Object</code>
+    * [.importHistory](#module_historyImport.importHistory) ⇒ <code>Promise.&lt;{created: Array.&lt;string&gt;, inserted: number, skippedDates: Array.&lt;string&gt;, unmapped: Array.&lt;Object&gt;}&gt;</code>
+
+<a name="module_historyImport.historyRows"></a>
+
+### historyImport.historyRows ⇒ <code>Object</code>
+The workouts rows a review stands for, without touching the database.
+
+**Kind**: static constant of [<code>historyImport</code>](#module_historyImport)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| review | <code>Object</code> | history-review's JSON: {sessions: [{date, lines: [{name, groups, exerciseId, exercise, isNew, skip}]}]} |
+| idsByName | <code>Map.&lt;string, string&gt;</code> | exercise name -> id, the new exercises included |
+| [options] | <code>Object</code> |  |
+| [options.existingDates] | <code>Set.&lt;string&gt;</code> | dates that already have workouts: skipped |
+| [options.source] | <code>string</code> |  |
+
+<a name="module_historyImport.importHistory"></a>
+
+### historyImport.importHistory ⇒ <code>Promise.&lt;{created: Array.&lt;string&gt;, inserted: number, skippedDates: Array.&lt;string&gt;, unmapped: Array.&lt;Object&gt;}&gt;</code>
+Create the new exercises the review uses, then insert its rows.
+
+**Kind**: static constant of [<code>historyImport</code>](#module_historyImport)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> |  |
+| quote | <code>function</code> |  |
+| review | <code>Object</code> |  |
+| newExercises | <code>Array.&lt;{name: string, description: string}&gt;</code> |  |
+| [options] | <code>Object</code> | source |
+
 <a name="module_garminWeights"></a>
 
 ## garminWeights
@@ -2031,6 +2258,38 @@ The weigh-ins in a userBioMetrics export, one a day, oldest first.
 | Param | Type | Description |
 | --- | --- | --- |
 | entries | <code>Array.&lt;Object&gt;</code> | the file's JSON |
+
+<a name="module_csv"></a>
+
+## csv
+A small CSV reader for exports (Strava's activities.csv): quoted fields may hold commas, quotes ("") and newlines.
+
+
+* [csv](#module_csv)
+    * [.parseCsv](#module_csv.parseCsv) ⇒ <code>Array.&lt;Array.&lt;string&gt;&gt;</code>
+    * [.parseCsvRecords](#module_csv.parseCsvRecords) ⇒ <code>Array.&lt;Object.&lt;string, string&gt;&gt;</code>
+
+<a name="module_csv.parseCsv"></a>
+
+### csv.parseCsv ⇒ <code>Array.&lt;Array.&lt;string&gt;&gt;</code>
+Read CSV text into rows of fields.
+
+**Kind**: static constant of [<code>csv</code>](#module_csv)  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+
+<a name="module_csv.parseCsvRecords"></a>
+
+### csv.parseCsvRecords ⇒ <code>Array.&lt;Object.&lt;string, string&gt;&gt;</code>
+Read CSV text with a header row into objects keyed by the header's names.
+
+**Kind**: static constant of [<code>csv</code>](#module_csv)  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
 
 <a name="logWorkout"></a>
 

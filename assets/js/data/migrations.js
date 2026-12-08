@@ -78,6 +78,15 @@ export const migrations = [
         'unit string optional, order int, primary key (_id), index (date))')
       return { created: ['plans', 'planned_workouts'] }
     }
+  },
+  {
+    // WP-11: where a workout row came from ('strava', 'garmin'); none for rows logged in the app or the sheet
+    name: '2026-12-08 workout source',
+    applied: async query => (await fieldsOf(query, 'workouts')).includes('source'),
+    up: async query => {
+      await query('alter workouts add source string optional')
+      return { added: 'workouts.source' }
+    }
   }
 ]
 

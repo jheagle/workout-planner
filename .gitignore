@@ -19,3 +19,6 @@ plan.json
 
 # Eval runs from npm run evals (real plans: Joshua's own data, kept local like plan.json)
 /.evals/
+
+# Review files from scripts/history-review.js (Joshua's workout history from exports, reviewed before import)
+/.history-review/

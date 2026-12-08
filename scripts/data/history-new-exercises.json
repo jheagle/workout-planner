@@ -1,0 +1,126 @@
+[
+  {
+    "name": "Chest Dips",
+    "description": "Dips leaning forward for a deeper chest stretch: a different angle and more chest emphasis than Triceps Dips."
+  },
+  {
+    "name": "Ring Dips",
+    "description": "Dips on gymnastic rings: chest stretch like Chest Dips, plus a lot of stability work and shoulders."
+  },
+  {
+    "name": "L-Sit Dips",
+    "description": "Dips holding an L-sit: more core engagement, and more triceps than chest."
+  },
+  {
+    "name": "Seated Machine Row",
+    "description": "Seated row machine with a chest pad and a multi-grip bar on a lever arm (not a pulley). Close to MTS Row, but both arms move together instead of iso-lateral."
+  },
+  {
+    "name": "Unilateral Seated Leg Extension",
+    "description": "Seated Leg Extensions with one leg doing the work. Closer to MTS Leg Extension, in a slightly more awkward position."
+  },
+  {
+    "name": "Cable Fly",
+    "description": "Regular chest flys on cables (not a cross-over): a dedicated seated cable fly machine, or the multi-position dual-pulley chest machine."
+  },
+  {
+    "name": "Neutral Grip Pull-ups",
+    "description": "Pull-ups with palms facing each other: usually easier than pronated Pull-ups, more arm strength and less lat bias."
+  },
+  {
+    "name": "L-sit High Pull-ups",
+    "description": "Chest-to-bar (high) pull-ups holding an L-sit: more core engagement."
+  },
+  {
+    "name": "Ring Pull-ups",
+    "description": "Pull-ups on gymnastic rings (sometimes in an L-sit): more stability; the grip can rotate between neutral and pronated through the movement."
+  },
+  {
+    "name": "Cable Biceps Curl",
+    "description": "Curl on a low cable pulley with a bar held in both hands, supinated grip."
+  },
+  {
+    "name": "Dumbbell Shoulder Press",
+    "description": "Overhead press with dumbbells: iso-lateral, so more stability work than a machine press."
+  },
+  {
+    "name": "Cable Shoulder Press",
+    "description": "Overhead press on cables: constant resistance through the whole movement (free weights vary with the angle to gravity)."
+  },
+  {
+    "name": "Unilateral Leg Curl",
+    "description": "A two-leg curl machine used one leg at a time. Similar to MTS Kneeling Leg Curl."
+  },
+  {
+    "name": "GHD Back Extension",
+    "description": "Back extension on a glute-ham developer (GHD)."
+  },
+  {
+    "name": "Push-ups",
+    "description": "Standard push-ups; weighted with a vest or plate when a weight is given."
+  },
+  {
+    "name": "Ring Push-ups",
+    "description": "Push-ups on gymnastic rings: more stability work."
+  },
+  {
+    "name": "Box Jumps",
+    "description": "Jumps onto a box (height in the note)."
+  },
+  {
+    "name": "Barbell Rows",
+    "description": "Bent-over rows with a barbell."
+  },
+  {
+    "name": "Barbell Curl",
+    "description": "Standing curl with a straight barbell."
+  },
+  {
+    "name": "TRX Biceps Curl",
+    "description": "Biceps curl on TRX straps, bodyweight."
+  },
+  {
+    "name": "TRX Shoulder Fly",
+    "description": "Reverse fly / shoulder fly on TRX straps, bodyweight."
+  },
+  {
+    "name": "Ring Pec Fly",
+    "description": "Chest fly on gymnastic rings, bodyweight: a lot of stability work."
+  },
+  {
+    "name": "EZ-Bar Front Raise",
+    "description": "Front raise with an EZ bar."
+  },
+  {
+    "name": "Incline Sit-ups",
+    "description": "Sit-ups on an incline bench."
+  },
+  {
+    "name": "Glute Extension",
+    "description": "Glute extension (kickback) machine."
+  },
+  {
+    "name": "Rotational Dumbbell Curl",
+    "description": "Dumbbell curl rotating from neutral to supinated through the movement."
+  },
+  {
+    "name": "Dumbbell Forearm Curl",
+    "description": "Forearm curl with a dumbbell."
+  },
+  {
+    "name": "Smith Bench Press",
+    "description": "Flat bench press on the Smith machine."
+  },
+  {
+    "name": "Cable Incline Press",
+    "description": "Incline chest press on cables."
+  },
+  {
+    "name": "Hanging Leg Raise Twist",
+    "description": "Hanging leg raises twisting to each side (obliques)."
+  },
+  {
+    "name": "Reverse Barbell Curl",
+    "description": "Curl with a straight barbell in a pronated (reverse) grip: more forearms and brachialis."
+  }
+]
