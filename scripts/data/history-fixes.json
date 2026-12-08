@@ -259,33 +259,25 @@
             "sets": 1,
             "reps": 12,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 10,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 8,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
-          },
-          {
-            "sets": 1,
-            "reps": 6,
-            "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
@@ -293,7 +285,15 @@
             "seconds": null,
             "weight": 225,
             "unit": "lbs",
-            "note": "final set; reps estimated"
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 225,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           }
         ]
       },
@@ -304,33 +304,25 @@
             "sets": 1,
             "reps": 12,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 10,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 8,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
-          },
-          {
-            "sets": 1,
-            "reps": 6,
-            "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
@@ -338,7 +330,15 @@
             "seconds": null,
             "weight": 165,
             "unit": "lbs",
-            "note": "final set; reps estimated"
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 165,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           }
         ]
       },
@@ -349,33 +349,25 @@
             "sets": 1,
             "reps": 12,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 10,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
             "reps": 8,
             "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
-          },
-          {
-            "sets": 1,
-            "reps": 6,
-            "seconds": null,
-            "weight": null,
-            "unit": null,
-            "note": "weight of the first four sets not recorded; reps estimated (12, 10, 8, 6, 6)"
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           },
           {
             "sets": 1,
@@ -383,7 +375,15 @@
             "seconds": null,
             "weight": 205,
             "unit": "lbs",
-            "note": "final set; reps estimated"
+            "note": "reps estimated (12, 10, 8, 6, 6)"
+          },
+          {
+            "sets": 1,
+            "reps": 6,
+            "seconds": null,
+            "weight": 205,
+            "unit": "lbs",
+            "note": "reps estimated (12, 10, 8, 6, 6)"
           }
         ]
       }
