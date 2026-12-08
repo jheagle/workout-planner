@@ -6,4 +6,4 @@ import { createReads } from './reads.js'
 // (fetchOptions, json-fs-query 3.4.0): an unchanged file is a short 304.
 jsonFsQuery.configure({ databasePath: 'database/', fetchOptions: { cache: 'no-cache' } })
 
-export const { getMusclePriority, getExercisesForMuscle, getLastSession } = createReads(jsonFsQuery)
+export const { getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays } = createReads(jsonFsQuery)

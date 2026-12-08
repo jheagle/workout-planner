@@ -63,6 +63,21 @@ export const migrations = [
         'source string optional, primary key (_id))')
       return { created: 'body_weights' }
     }
+  },
+  {
+    // LJS-2: an accepted plan, and its workouts by date. Planned work lives apart from workouts (what was done), so
+    // history reads (last session, muscle priority, estimated max) never see a future date
+    name: '2026-12-08 plans',
+    applied: async query => (await query('show records'))[0].includes('planned_workouts'),
+    up: async query => {
+      await query('create if not exists plans (_id string auto, created string, status string, start_date string, ' +
+        'weeks int, goal_exercise_id string, goal_weight string, goal_unit string, goal_reps int, summary string, ' +
+        'model string optional, primary key (_id))')
+      await query('create if not exists planned_workouts (_id string auto, plan_id string, date string, week int, ' +
+        'kind string, exercise_id string, equipment_id string optional, sets int, reps int, weight string optional, ' +
+        'unit string optional, order int, primary key (_id), index (date))')
+      return { created: ['plans', 'planned_workouts'] }
+    }
   }
 ]
 

@@ -3,7 +3,9 @@ import { exercisePicker, wireExercisePickerEvents } from './components/templates
 import { lastSessionDisplay, formatLastSession } from './components/templates/lastSessionDisplay.js'
 import { logWorkoutForm, wireLogWorkoutFormEvents } from './components/templates/logWorkoutForm.js'
 import { addExerciseForm, wireAddExerciseFormEvents } from './components/templates/addExerciseForm.js'
-import { getMusclePriority, getExercisesForMuscle, getLastSession } from './data/browserReads.js'
+import { plannedDays } from './components/templates/plannedDays.js'
+import { getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays } from './data/browserReads.js'
+import { localDate } from './data/localDate.js'
 import { WEIGHT_UNITS, defaultUnit, formatSeconds, workoutWeight } from './data/units.js'
 
 /* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before this native ES module runs, not npm imports */
@@ -22,6 +24,8 @@ let addForm
 let lastSessionId = null
 let lastSession = null
 let unitPicker
+let plannedSection
+let planned = []
 
 // Weights show in the viewer's unit, remembered in this browser (a convenience: without storage it starts from the
 // browser's language each time)
@@ -64,6 +68,19 @@ const showLastSession = () => {
   lastSessionItem.children = [text(formatLastSession(lastSession, preferredUnit))]
   treeloom.updateChildNodes(lastSessionItem)
 }
+
+// The saved plan's next days, from today on, in the viewer's unit
+const showPlannedDays = () => {
+  plannedSection.children = plannedDays(planned, preferredUnit).children
+  treeloom.updateChildNodes(plannedSection)
+}
+
+const loadPlannedDays = () => getPlannedDays(localDate())
+  .then((days) => {
+    planned = days
+    showPlannedDays()
+  })
+  .catch((error) => console.error('Could not read the saved plan from database/', error))
 
 const onExerciseChange = (exerciseId) => {
   if (!exerciseId) {
@@ -158,6 +175,7 @@ const renderPage = (priorityRows) => {
   const priorityTable = musclePriorityList(priorityRows)
   picker = exercisePicker(priorityRows)
   lastSessionItem = lastSessionDisplay(null, preferredUnit)
+  plannedSection = plannedDays([], preferredUnit)
   logForm = logWorkoutForm()
   addForm = addExerciseForm(priorityRows)
   const documentItem = treeloom.documentItem
@@ -169,6 +187,7 @@ const renderPage = (priorityRows) => {
   documentItem.body.children.unshift(mainHeader)
 
   const mainContent = main([
+    plannedSection,
     priorityTable.table,
     picker.container,
     lastSessionItem,
@@ -199,11 +218,13 @@ const renderPage = (priorityRows) => {
   treeloom.fullAddEventListener('change', () => {
     savePreferredUnit(unitPicker.element.value)
     showLastSession()
+    showPlannedDays()
   }, 'onUnitChange', null, null, unitPicker)
 
   if (priorityRows.length) {
     onMuscleChange(String(priorityRows[0].muscleId))
   }
+  loadPlannedDays()
 }
 
 getMusclePriority()

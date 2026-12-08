@@ -64,5 +64,31 @@ export const createReads = ({ query, quote }) => {
     return rows[0] ?? null
   }
 
-  return { quoteId, getMusclePriority, getExercisesForMuscle, getLastSession }
+  /**
+   * The next days of the active plan, from a date on: each day's planned exercises in order, with their names.
+   * Empty when there is no saved plan.
+   * @param {string} from - 'YYYY-MM-DD', usually today
+   * @param {number} [days=2] - how many planned days to return
+   * @returns {Promise<Array<{date: string, week: number, kind: string, exercises: Array<Object>}>>}
+   */
+  const getPlannedDays = async (from, days = 2) => {
+    const [plans] = await query("read plans where status = 'active'")
+    if (!plans.length) return []
+    const [[workouts], [exercises]] = await Promise.all([
+      query(`read planned_workouts where plan_id = ${quoteId(plans[0]._id)}`),
+      query('read exercises')
+    ])
+    const names = new Map(exercises.map(exercise => [String(exercise._id), exercise.name]))
+    const byDate = new Map()
+    workouts
+      .filter(workout => workout.date >= from)
+      .sort((first, second) => first.date.localeCompare(second.date) || first.order - second.order)
+      .forEach(workout => {
+        if (!byDate.has(workout.date)) byDate.set(workout.date, { date: workout.date, week: workout.week, kind: workout.kind, exercises: [] })
+        byDate.get(workout.date).exercises.push({ ...workout, name: names.get(String(workout.exercise_id)) || 'Unknown exercise' })
+      })
+    return [...byDate.values()].slice(0, days)
+  }
+
+  return { quoteId, getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays }
 }
