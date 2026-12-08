@@ -122,5 +122,17 @@
   {
     "name": "Reverse Barbell Curl",
     "description": "Curl with a straight barbell in a pronated (reverse) grip: more forearms and brachialis."
+  },
+  {
+    "name": "EZ-Bar Curl",
+    "description": "Standing curl with an EZ bar (the 45 lb bar at home)."
+  },
+  {
+    "name": "EZ-Bar Skull Crushers",
+    "description": "Lying triceps extension with an EZ bar, lowered toward the forehead."
+  },
+  {
+    "name": "EZ-Bar Overhead Press",
+    "description": "Standing overhead press with an EZ bar."
   }
 ]

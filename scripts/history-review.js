@@ -50,7 +50,9 @@ const main = async () => {
   const nameMap = JSON.parse(await readFile('scripts/data/history-names.json', 'utf8'))
   // Exercises the import adds (scripts/data/history-new-exercises.json): matched by name now, created on import
   for (const { name } of JSON.parse(await readFile('scripts/data/history-new-exercises.json', 'utf8'))) {
-    if (!byName.has(name)) byName.set(name, { _id: null, name, isNew: true })
+    if (byName.has(name)) continue
+    byName.set(name, { _id: null, name, isNew: true })
+    if (!byKey.has(nameKey(name))) byKey.set(nameKey(name), byName.get(name))
   }
   const match = name => {
     const key = nameKey(name)
@@ -122,6 +124,17 @@ const main = async () => {
   }
   sessions.sort((first, second) => first.date.localeCompare(second.date))
 
+  // Joshua's readings of flagged lines (scripts/data/history-fixes.json): each replaces its flagged line
+  const { fixes } = JSON.parse(await readFile('scripts/data/history-fixes.json', 'utf8'))
+  for (const session of sessions) {
+    for (const [line, fix] of Object.entries(fixes[session.activityId] || {}).map(([line, fix]) => [Number(line), fix])) {
+      session.flagged = session.flagged.filter(each => each.line !== line)
+      session.lines = session.lines.filter(each => each.line !== line)
+      if (fix.groups.length) session.lines.push({ line, name: fix.name, groups: fix.groups, source: 'joshua', ...match(fix.name) })
+    }
+    session.lines.sort((first, second) => first.line - second.line)
+  }
+
   // Names with no exercise yet, most used first, with the closest exercise names by shared words
   const unmatched = new Map()
   sessions.forEach(session => session.lines.filter(line => !line.skip && !line.exerciseId && !line.isNew).forEach(line => {
@@ -175,7 +188,7 @@ const report = ({ before, sessions, names, usage }) => [
   ...sessions.flatMap(session => [
     `### ${session.date}: ${session.title}`,
     '',
-    ...session.lines.map(line => `- ${line.name} -> ${line.skip ? 'skip' : line.exercise ? `${line.exercise}${line.isNew ? ' (new)' : ''}` : 'UNMAPPED'}: ${line.groups.map(groupText).join('; ')}${line.source === 'model' ? ' (model)' : ''}`),
+    ...session.lines.map(line => `- ${line.name} -> ${line.skip ? 'skip' : line.exercise ? `${line.exercise}${line.isNew ? ' (new)' : ''}` : 'UNMAPPED'}: ${line.groups.map(groupText).join('; ')}${line.source === 'parser' ? '' : ` (${line.source})`}`),
     ...session.flagged.map(line => `- FLAGGED: "${line.text}": ${line.reasons.join('; ')}`),
     ''
   ]),
