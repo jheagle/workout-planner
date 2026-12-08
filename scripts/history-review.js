@@ -20,6 +20,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { configure, query } from 'json-fs-query'
 import { parseCsvRecords } from '../assets/js/data/csv.js'
+import { captionRows } from '../assets/js/data/instagramCaptions.js'
 import { contextLines, nameKey, parseWorkoutText } from '../assets/js/data/workoutText.js'
 import { checkReaderLines, claudeReader } from '../assets/js/data/workoutTextModel.js'
 
@@ -43,6 +44,8 @@ const localDay = text => new Date(`${text} UTC`).toLocaleDateString('en-CA', { t
 const main = async () => {
   const before = option('before', '2025-07-07')
   const out = option('out', '.history-review/')
+  // The review's file name: the source it reads (--source instagram with --rematch)
+  const base = option('instagram') ? 'instagram' : option('source', 'strava')
   const reader = args.includes('--no-model') || args.includes('--rematch') ? null : claudeReader()
   const [[exercises]] = await Promise.all([query('read exercises')])
   const byKey = new Map(exercises.map(exercise => [nameKey(exercise.name), exercise]))
@@ -65,11 +68,17 @@ const main = async () => {
   const sessions = []
   const usage = { input_tokens: 0, output_tokens: 0 }
   // --rematch: only match names again on the last review (no model call), after editing history-names.json
+  // --instagram <captions.json>: captions instead of Strava, only for days with no workouts yet
+  const instagram = option('instagram')
+  const [workouts] = instagram ? await query('read workouts') : [[]]
+  const logged = new Set(workouts.map(row => row.date))
   const rows = args.includes('--rematch')
     ? []
-    : parseCsvRecords(await readFile(option('strava', join(homedir(), 'strava-export/activities.csv')), 'utf8'))
+    : instagram
+      ? captionRows(JSON.parse(await readFile(instagram, 'utf8'))).filter(row => !logged.has(row.date))
+      : parseCsvRecords(await readFile(option('strava', join(homedir(), 'strava-export/activities.csv')), 'utf8'))
   if (args.includes('--rematch')) {
-    const last = JSON.parse(await readFile(join(out, 'strava.json'), 'utf8'))
+    const last = JSON.parse(await readFile(join(out, `${base}.json`), 'utf8'))
     Object.assign(usage, last.usage)
     last.sessions.forEach(session => sessions.push({
       ...session,
@@ -87,7 +96,7 @@ const main = async () => {
   }
   for (const row of rows) {
     if (!STRENGTH.includes(row['Activity Type'])) continue
-    const date = localDay(row['Activity Date'])
+    const date = row.date || localDay(row['Activity Date'])
     if (date >= before) continue
     const text = row['Activity Description']
     const parsed = parseWorkoutText(text)
@@ -156,15 +165,15 @@ const main = async () => {
     .map(([key, { name, count }]) => ({ key, name, count, closest: closest(key) }))
 
   await mkdir(out, { recursive: true })
-  await writeFile(join(out, 'strava.json'), `${JSON.stringify({ before, usage, sessions, unmatched: names }, null, 2)}\n`)
-  await writeFile(join(out, 'strava.md'), report({ before, sessions, names, usage }))
+  await writeFile(join(out, `${base}.json`), `${JSON.stringify({ before, usage, sessions, unmatched: names }, null, 2)}\n`)
+  await writeFile(join(out, `${base}.md`), report({ before, sessions, names, usage }))
   const lines = sessions.flatMap(session => session.lines)
   console.log(`${sessions.length} sessions before ${before}: ${lines.length} exercises read ` +
     `(${lines.filter(line => line.source === 'model').length} by the model), ` +
     `${sessions.reduce((sum, session) => sum + session.flagged.length, 0)} lines flagged, ` +
     `${lines.filter(line => line.exerciseId).length} matched to an exercise, ${lines.filter(line => line.isNew).length} to new exercises, ${names.length} names to map`)
   if (reader) console.log(`Model ${reader.name}: ${usage.input_tokens} tokens in, ${usage.output_tokens} out`)
-  console.log(`Review: ${join(out, 'strava.md')}`)
+  console.log(`Review: ${join(out, `${base}.md`)}`)
 }
 
 const groupText = group => [
