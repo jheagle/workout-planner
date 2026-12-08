@@ -988,6 +988,7 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~restBetweenHardDays()](#module_planChecks..restBetweenHardDays)
         * [~daysAreTrainingDays()](#module_planChecks..daysAreTrainingDays)
         * [~sessionsStartRight()](#module_planChecks..sessionsStartRight)
+        * [~goalLiftFirst()](#module_planChecks..goalLiftFirst)
         * [~musclesWorkedEnoughDays()](#module_planChecks..musclesWorkedEnoughDays)
         * [~otherTrainingRested()](#module_planChecks..otherTrainingRested)
         * [~weightsRiseGradually()](#module_planChecks..weightsRiseGradually)
@@ -1215,6 +1216,13 @@ When the profile names its training days, every day is one of them.
 
 ### planChecks~sessionsStartRight()
 When the profile names a first exercise, every session starts with it.
+
+**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
+<a name="module_planChecks..goalLiftFirst"></a>
+
+### planChecks~goalLiftFirst()
+On a day with the goal lift, it comes first: only the profile's first exercise (a warm-up, like Joshua's pull-ups)
+may come before it. Nothing tires its muscles before the lift the plan is building (no pre-fatigue).
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..musclesWorkedEnoughDays"></a>
