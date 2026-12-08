@@ -1,0 +1,9 @@
+{
+  "about": "Weights Joshua typed in lbs into Garmin's kg field (WP-11, 2026-12-08): date -> Garmin name -> factor on the weight.",
+  "fixes": {
+    "2024-09-09": { "bench_press": 0.4536, "curl": 0.4536, "dumbbell_flye": 0.4536 },
+    "2024-09-14": { "lat_pulldown": 0.4536 },
+    "2024-10-08": { "triceps_extension": 0.4536 },
+    "2024-11-11": { "bench_press": 0.4536 }
+  }
+}
