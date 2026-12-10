@@ -249,13 +249,14 @@ west of UTC (21:30 in Toronto is 01:30 UTC).</p>
 for 1. Throws on other characters, on the wrong length, or when the unused last bits aren&#39;t zero (a typo).</p>
 </dd>
 <dt><a href="#WRAP_KINDS">WRAP_KINDS</a> : <code>Array.&lt;string&gt;</code></dt>
-<dd><p>The ways a data key can be wrapped (design D1, D2).</p>
+<dd><p>The ways a data key can be wrapped (design D1, D2). &#39;passphrase&#39; joins with Argon2id and a field for its salt.</p>
 </dd>
 <dt><a href="#generateDataKey">generateDataKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
-<dd><p>A new random data key: AES-256-GCM, extractable so it can be wrapped again for a new passkey.</p>
+<dd><p>A new random data key: AES-256-GCM, extractable so sign-up can wrap it (passkey, recovery key). After sign-up, use
+the non-extractable key unwrapDataKey gives.</p>
 </dd>
 <dt><a href="#deriveWrappingKey">deriveWrappingKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
-<dd><p>The AES key that wraps a data key, from a secret (PRF output, recovery key, or Argon2id output) through HKDF-SHA-256.
+<dd><p>The AES key that wraps a data key, from a secret (PRF output or recovery key) through HKDF-SHA-256.
 The kind is in HKDF&#39;s info, so the same secret gives a different key for each kind.</p>
 </dd>
 <dt><a href="#wrapDataKey">wrapDataKey</a> ⇒ <code>Promise.&lt;{v: number, kind: string, iv: string, key: string}&gt;</code></dt>
@@ -264,14 +265,20 @@ additional data, so a wrap only unlocks for the account it was made for.</p>
 </dd>
 <dt><a href="#unwrapDataKey">unwrapDataKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
 <dd><p>The data key back from a wrap and its secret. Throws &quot;This secret doesn&#39;t unlock the data key&quot; for a wrong secret,
-another user&#39;s wrap, or a changed wrap.</p>
+another user&#39;s wrap, or a changed wrap. The key can&#39;t be exported (so a script in the page can use it but not take
+it away) unless <code>extractable</code> is true, which only adding a passkey needs (wrapDataKey exports it to wrap it).</p>
 </dd>
-<dt><a href="#generateRecoveryKey">generateRecoveryKey</a> ⇒ <code>string</code></dt>
-<dd><p>A new recovery key, as text to show once at sign-up: 52 Crockford base32 characters in groups of four (256 bits).</p>
+<dt><a href="#formatRecoveryKey">formatRecoveryKey</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>A recovery key&#39;s text from its 32-byte secret: the secret and a 2-byte check (the start of its SHA-256) as 55
+Crockford base32 characters in groups of four.</p>
 </dd>
-<dt><a href="#recoveryKeySecret">recoveryKeySecret</a> ⇒ <code>Uint8Array</code></dt>
+<dt><a href="#generateRecoveryKey">generateRecoveryKey</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>A new recovery key, as text to show once at sign-up (256 random bits plus the check).</p>
+</dd>
+<dt><a href="#recoveryKeySecret">recoveryKeySecret</a> ⇒ <code>Promise.&lt;Uint8Array&gt;</code></dt>
 <dd><p>A recovery key as typed or pasted, back to the secret for wrapDataKey/unwrapDataKey (kind &#39;recovery&#39;). Forgives
-case, spaces, dashes, O for 0 and I/L for 1; throws on a wrong length or character.</p>
+case, spaces, dashes, O for 0 and I/L for 1. Throws on a wrong length or character, and &quot;This recovery key has a
+typo&quot; when the check doesn&#39;t match, before any unwrap is tried.</p>
 </dd>
 <dt><a href="#encrypt">encrypt</a> ⇒ <code>Promise.&lt;{v: number, iv: string, data: string}&gt;</code></dt>
 <dd><p>Bytes or a string encrypted with the data key: <code>{ v, iv, data }</code>. The context (what and where this record is) is
@@ -299,8 +306,8 @@ wrapped by the data key (wrapInboxPrivateKey).</p>
 (the server, as data arrives); only the private key opens it. A one-time key pair per box, so boxes don&#39;t link.</p>
 </dd>
 <dt><a href="#open">open</a> ⇒ <code>Promise.&lt;Uint8Array&gt;</code></dt>
-<dd><p>Open an inbox box with the private key. Throws &quot;This inbox box can&#39;t be opened&quot; for another user&#39;s key, the wrong
-context, or a changed box.</p>
+<dd><p>Open an inbox box with the user&#39;s inbox keys. Throws &quot;This inbox box can&#39;t be opened&quot; for another user&#39;s key, the
+wrong context, or a changed box (its one-time key included).</p>
 </dd>
 <dt><a href="#workout">workout</a> ⇒ <code>DomItem</code></dt>
 <dd><p>Generates a table for a workout plan.</p>
@@ -2770,19 +2777,20 @@ for 1. Throws on other characters, on the wrong length, or when the unused last 
 <a name="WRAP_KINDS"></a>
 
 ## WRAP\_KINDS : <code>Array.&lt;string&gt;</code>
-The ways a data key can be wrapped (design D1, D2).
+The ways a data key can be wrapped (design D1, D2). 'passphrase' joins with Argon2id and a field for its salt.
 
 **Kind**: global constant  
 <a name="generateDataKey"></a>
 
 ## generateDataKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
-A new random data key: AES-256-GCM, extractable so it can be wrapped again for a new passkey.
+A new random data key: AES-256-GCM, extractable so sign-up can wrap it (passkey, recovery key). After sign-up, use
+the non-extractable key unwrapDataKey gives.
 
 **Kind**: global constant  
 <a name="deriveWrappingKey"></a>
 
 ## deriveWrappingKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
-The AES key that wraps a data key, from a secret (PRF output, recovery key, or Argon2id output) through HKDF-SHA-256.
+The AES key that wraps a data key, from a secret (PRF output or recovery key) through HKDF-SHA-256.
 The kind is in HKDF's info, so the same secret gives a different key for each kind.
 
 **Kind**: global constant  
@@ -2810,7 +2818,8 @@ additional data, so a wrap only unlocks for the account it was made for.
 
 ## unwrapDataKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
 The data key back from a wrap and its secret. Throws "This secret doesn't unlock the data key" for a wrong secret,
-another user's wrap, or a changed wrap.
+another user's wrap, or a changed wrap. The key can't be exported (so a script in the page can use it but not take
+it away) unless `extractable` is true, which only adding a passkey needs (wrapDataKey exports it to wrap it).
 
 **Kind**: global constant  
 
@@ -2820,17 +2829,30 @@ another user's wrap, or a changed wrap.
 | secret | <code>Uint8Array</code> | 
 | options | <code>Object</code> | 
 
+<a name="formatRecoveryKey"></a>
+
+## formatRecoveryKey ⇒ <code>Promise.&lt;string&gt;</code>
+A recovery key's text from its 32-byte secret: the secret and a 2-byte check (the start of its SHA-256) as 55
+Crockford base32 characters in groups of four.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| secret | <code>Uint8Array</code> | 32 bytes |
+
 <a name="generateRecoveryKey"></a>
 
-## generateRecoveryKey ⇒ <code>string</code>
-A new recovery key, as text to show once at sign-up: 52 Crockford base32 characters in groups of four (256 bits).
+## generateRecoveryKey ⇒ <code>Promise.&lt;string&gt;</code>
+A new recovery key, as text to show once at sign-up (256 random bits plus the check).
 
 **Kind**: global constant  
 <a name="recoveryKeySecret"></a>
 
-## recoveryKeySecret ⇒ <code>Uint8Array</code>
+## recoveryKeySecret ⇒ <code>Promise.&lt;Uint8Array&gt;</code>
 A recovery key as typed or pasted, back to the secret for wrapDataKey/unwrapDataKey (kind 'recovery'). Forgives
-case, spaces, dashes, O for 0 and I/L for 1; throws on a wrong length or character.
+case, spaces, dashes, O for 0 and I/L for 1. Throws on a wrong length or character, and "This recovery key has a
+typo" when the check doesn't match, before any unwrap is tried.
 
 **Kind**: global constant  
 
@@ -2927,14 +2949,14 @@ Seal bytes or a string to a user's inbox public key: `{ v, epk, iv, data }`. Any
 <a name="open"></a>
 
 ## open ⇒ <code>Promise.&lt;Uint8Array&gt;</code>
-Open an inbox box with the private key. Throws "This inbox box can't be opened" for another user's key, the wrong
-context, or a changed box.
+Open an inbox box with the user's inbox keys. Throws "This inbox box can't be opened" for another user's key, the
+wrong context, or a changed box (its one-time key included).
 
 **Kind**: global constant  
 
 | Param | Type | Description |
 | --- | --- | --- |
-| privateKey | <code>CryptoKey</code> | from unwrapInboxPrivateKey |
+| inbox | <code>Object</code> | the private key from unwrapInboxPrivateKey, and the   public key as exportInboxPublicKey gave it (the device keeps it beside the wrapped private key) |
 | box | <code>Object</code> |  |
 | context | <code>string</code> |  |
 

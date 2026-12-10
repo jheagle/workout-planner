@@ -1,14 +1,15 @@
 /**
  * @jest-environment node
  */
-import { createCipheriv, createDecipheriv, createPrivateKey, createPublicKey, diffieHellman, hkdfSync } from 'crypto'
-import { fromBase64Url, fromUtf8, toBase64Url, toBytes } from './encoding.js'
+import { createCipheriv, createDecipheriv, createHash, createPrivateKey, createPublicKey, diffieHellman, hkdfSync } from 'crypto'
+import { fromBase64Url, fromUtf8, toBase64Url, toBytes, toCrockford } from './encoding.js'
 import {
   WRAP_KINDS,
   decrypt,
   deriveWrappingKey,
   encrypt,
   exportInboxPublicKey,
+  formatRecoveryKey,
   generateDataKey,
   generateInboxKeyPair,
   generateRecoveryKey,
@@ -61,7 +62,21 @@ describe('data key wraps', () => {
     const wrap = await wrapDataKey(dataKey, secret, { kind, userId })
     expect(Object.keys(wrap)).toEqual(['v', 'kind', 'iv', 'key'])
     expect(wrap).toMatchObject({ v: 1, kind })
-    expect(await rawKey(await unwrapDataKey(wrap, secret, { userId }))).toEqual(await rawKey(dataKey))
+    expect(await rawKey(await unwrapDataKey(wrap, secret, { userId, extractable: true }))).toEqual(await rawKey(dataKey))
+  })
+
+  test('an unwrapped data key works but can\'t be exported unless asked for (only adding a passkey needs it)', async () => {
+    const dataKey = await generateDataKey()
+    const wrap = await wrapDataKey(dataKey, secret, { kind: 'passkey', userId })
+    const unlocked = await unwrapDataKey(wrap, secret, { userId })
+    expect(unlocked.extractable).toBe(false)
+    await expect(globalThis.crypto.subtle.exportKey('raw', unlocked)).rejects.toThrow()
+    await expect(wrapDataKey(unlocked, filled(32, 9), { kind: 'passkey', userId })).rejects.toThrow()
+    expect(fromUtf8(await decrypt(unlocked, await encrypt(dataKey, 'still works', 'x'), 'x'))).toBe('still works')
+    // Adding a passkey: unwrap once as extractable, wrap for the new passkey
+    const forNewPasskey = await unwrapDataKey(wrap, secret, { userId, extractable: true })
+    const newWrap = await wrapDataKey(forNewPasskey, filled(32, 9), { kind: 'passkey', userId })
+    expect(await rawKey(await unwrapDataKey(newWrap, filled(32, 9), { userId, extractable: true }))).toEqual(await rawKey(dataKey))
   })
 
   test('two wraps of the same key differ (a fresh IV each time)', async () => {
@@ -87,6 +102,8 @@ describe('data key wraps', () => {
   test('refuses a short secret, an unknown kind and an unknown version', async () => {
     await expect(deriveWrappingKey(filled(31), 'passkey')).rejects.toThrow('at least 32 bytes')
     await expect(deriveWrappingKey(secret, 'pin')).rejects.toThrow('Unknown wrap kind: pin')
+    // Not until Argon2id and a field for its salt and settings
+    await expect(wrapDataKey(await generateDataKey(), secret, { kind: 'passphrase', userId })).rejects.toThrow('Unknown wrap kind: passphrase')
     await expect(unwrapDataKey({ v: 2, kind: 'passkey', iv: '', key: '' }, secret, { userId })).rejects.toThrow('Unknown box version: 2')
   })
 
@@ -97,7 +114,7 @@ describe('data key wraps', () => {
     const aad = toBytes('workout-planner v1 data-key recovery user-1')
     // Made by Node, opened by the module
     const fromNode = { v: 1, kind: 'recovery', iv: toBase64Url(iv), key: toBase64Url(nodeSeal(wrappingKey, iv, aad, dataKeyBytes)) }
-    const dataKey = await unwrapDataKey(fromNode, secret, { userId })
+    const dataKey = await unwrapDataKey(fromNode, secret, { userId, extractable: true })
     expect(await rawKey(dataKey)).toEqual(dataKeyBytes)
     // Made by the module, opened by Node
     const fromModule = await wrapDataKey(dataKey, secret, { kind: 'recovery', userId })
@@ -106,22 +123,39 @@ describe('data key wraps', () => {
 })
 
 describe('recovery key', () => {
-  test('is 52 characters in groups of four, and its secret wraps and unwraps the data key', async () => {
-    const recoveryKey = generateRecoveryKey()
-    expect(recoveryKey).toMatch(/^([0-9A-HJKMNP-TV-Z]{4}-){12}[0-9A-HJKMNP-TV-Z]{4}$/)
+  const alphabet = '[0-9A-HJKMNP-TV-Z]'
+
+  test('is 55 characters in groups of four, and its secret wraps and unwraps the data key', async () => {
+    const recoveryKey = await generateRecoveryKey()
+    expect(recoveryKey).toMatch(new RegExp(`^(${alphabet}{4}-){13}${alphabet}{3}$`))
     const dataKey = await generateDataKey()
-    const wrap = await wrapDataKey(dataKey, recoveryKeySecret(recoveryKey), { kind: 'recovery', userId: 'user-1' })
+    const wrap = await wrapDataKey(dataKey, await recoveryKeySecret(recoveryKey), { kind: 'recovery', userId: 'user-1' })
     // Typed back by hand: lower case, spaces instead of dashes
     const typed = recoveryKey.toLowerCase().replace(/-/g, ' ')
-    expect(await rawKey(await unwrapDataKey(wrap, recoveryKeySecret(typed), { userId: 'user-1' }))).toEqual(await rawKey(dataKey))
+    const unlocked = await unwrapDataKey(wrap, await recoveryKeySecret(typed), { userId: 'user-1', extractable: true })
+    expect(await rawKey(unlocked)).toEqual(await rawKey(dataKey))
   })
 
-  test('each one is new', () => {
-    expect(generateRecoveryKey()).not.toBe(generateRecoveryKey())
+  test('each one is new', async () => {
+    expect(await generateRecoveryKey()).not.toBe(await generateRecoveryKey())
   })
 
-  test('a mistyped length is caught before any unwrap', () => {
-    expect(() => recoveryKeySecret(generateRecoveryKey().slice(0, -1))).toThrow('Expected 52 characters, got 51')
+  test('is the secret plus the first 2 bytes of its SHA-256, as Node computes it', async () => {
+    const secret = filled(32)
+    const check = createHash('sha256').update(secret).digest().subarray(0, 2)
+    expect(await formatRecoveryKey(secret)).toBe(toCrockford(Uint8Array.from([...secret, ...check])))
+    expect(await recoveryKeySecret(await formatRecoveryKey(secret))).toEqual(secret)
+  })
+
+  test('a changed character or a swapped pair is a typo, caught before any unwrap; so is a wrong length', async () => {
+    const text = (await formatRecoveryKey(filled(32))).replace(/-/g, '')
+    const changed = text.slice(0, 10) + (text[10] === 'A' ? 'B' : 'A') + text.slice(11)
+    const pair = [...Array(text.length - 1).keys()].find(index => text[index] !== text[index + 1])
+    const swapped = text.slice(0, pair) + text[pair + 1] + text[pair] + text.slice(pair + 2)
+    await expect(recoveryKeySecret(changed)).rejects.toThrow('This recovery key has a typo')
+    await expect(recoveryKeySecret(swapped)).rejects.toThrow('This recovery key has a typo')
+    await expect(recoveryKeySecret(text.slice(0, -1))).rejects.toThrow('Expected 55 characters, got 54')
+    await expect(formatRecoveryKey(filled(31))).rejects.toThrow('A recovery key secret is 32 bytes')
   })
 })
 
@@ -162,7 +196,7 @@ describe('inbox', () => {
     const box = await seal(published, '{"weight":82.4}', 'garmin 2026-12-10')
     expect(Object.keys(box)).toEqual(['v', 'epk', 'iv', 'data'])
     const unwrapped = await unwrapInboxPrivateKey(stored, dataKey, { userId: 'user-1' })
-    expect(fromUtf8(await open(unwrapped, box, 'garmin 2026-12-10'))).toBe('{"weight":82.4}')
+    expect(fromUtf8(await open({ privateKey: unwrapped, publicKey: published }, box, 'garmin 2026-12-10'))).toBe('{"weight":82.4}')
   })
 
   test('each box has its own one-time key, so two boxes to one user don\'t link', async () => {
@@ -175,24 +209,32 @@ describe('inbox', () => {
   test('another user\'s key, another context or a changed box fail; so does the wrong data key for the private key', async () => {
     const mine = await generateInboxKeyPair()
     const theirs = await generateInboxKeyPair()
-    const box = await seal(await exportInboxPublicKey(mine.publicKey), 'plan', 'plan 7')
+    const minePublic = await exportInboxPublicKey(mine.publicKey)
+    const theirsPublic = await exportInboxPublicKey(theirs.publicKey)
+    const inbox = { privateKey: mine.privateKey, publicKey: minePublic }
+    const box = await seal(minePublic, 'plan', 'plan 7')
     const failure = 'This inbox box can\'t be opened'
-    await expect(open(theirs.privateKey, box, 'plan 7')).rejects.toThrow(failure)
-    await expect(open(mine.privateKey, box, 'plan 8')).rejects.toThrow(failure)
+    expect(fromUtf8(await open(inbox, box, 'plan 7'))).toBe('plan')
+    await expect(open({ privateKey: theirs.privateKey, publicKey: theirsPublic }, box, 'plan 7')).rejects.toThrow(failure)
+    await expect(open(inbox, box, 'plan 8')).rejects.toThrow(failure)
+    // The box is tied to the recipient's public key too, not just the shared secret
+    await expect(open({ ...inbox, publicKey: theirsPublic }, box, 'plan 7')).rejects.toThrow(failure)
     const changed = fromBase64Url(box.data)
     changed[0] ^= 1
-    await expect(open(mine.privateKey, { ...box, data: toBase64Url(changed) }, 'plan 7')).rejects.toThrow(failure)
+    await expect(open(inbox, { ...box, data: toBase64Url(changed) }, 'plan 7')).rejects.toThrow(failure)
+    // A one-time key cut short is a changed box too, with the same message
+    await expect(open(inbox, { ...box, epk: toBase64Url(fromBase64Url(box.epk).subarray(0, 31)) }, 'plan 7')).rejects.toThrow(failure)
     const stored = await wrapInboxPrivateKey(mine.privateKey, await generateDataKey(), { userId: 'user-1' })
     await expect(unwrapInboxPrivateKey(stored, await generateDataKey(), { userId: 'user-1' })).rejects.toThrow('doesn\'t unlock the inbox key')
   })
 
-  test('opens a box Node sealed with RFC 7748\'s keys (Alice\'s as the one-time key, to Bob)', async () => {
+  test('opens a box Node sealed with RFC 7748\'s keys (Alice\'s as the one-time key, to Bob; HKDF salt = both public keys)', async () => {
     const alice = x25519Private(RFC7748.alicePrivate, RFC7748.alicePublic)
     const bob = x25519Private(RFC7748.bobPrivate, RFC7748.bobPublic)
     const shared = diffieHellman({ privateKey: alice, publicKey: createPublicKey(bob) })
     expect(Buffer.from(shared).toString('hex')).toBe(RFC7748.shared)
     const epk = hex(RFC7748.alicePublic)
-    const key = nodeHkdf(shared, epk, 'workout-planner v1 inbox')
+    const key = nodeHkdf(shared, Buffer.concat([epk, hex(RFC7748.bobPublic)]), 'workout-planner v1 inbox')
     const iv = filled(12, 50)
     const box = {
       v: 1,
@@ -201,6 +243,6 @@ describe('inbox', () => {
       data: toBase64Url(nodeSeal(key, iv, toBytes('workout-planner v1 inbox garmin 2026-12-10'), toBytes('82.4 kg')))
     }
     const bobKey = await globalThis.crypto.subtle.importKey('pkcs8', bob.export({ format: 'der', type: 'pkcs8' }), { name: 'X25519' }, false, ['deriveBits'])
-    expect(fromUtf8(await open(bobKey, box, 'garmin 2026-12-10'))).toBe('82.4 kg')
+    expect(fromUtf8(await open({ privateKey: bobKey, publicKey: toBase64Url(hex(RFC7748.bobPublic)) }, box, 'garmin 2026-12-10'))).toBe('82.4 kg')
   })
 })

@@ -3,14 +3,16 @@
  * only, so the same code runs in the browser and in Node; no UI and no storage here.
  *
  * - Each user has one random **data key** (AES-256-GCM). It never leaves a device unwrapped.
- * - The server stores the data key only **wrapped**: once per passkey (from the WebAuthn PRF output), once by the
- *   **recovery key**, and once by a passphrase (from Argon2id) only where PRF isn't available. Each wrap's key comes
- *   from a secret of 32 bytes or more through HKDF-SHA-256, labelled with its kind.
+ * - The server stores the data key only **wrapped**: once per passkey (from the WebAuthn PRF output) and once by the
+ *   **recovery key**. Each wrap's key comes from a secret of 32 bytes or more through HKDF-SHA-256, labelled with its
+ *   kind. An unwrapped data key can't be exported unless asked for (only adding a passkey needs that).
+ * - The passphrase fallback (Argon2id, where PRF isn't available) comes later, with a wrap field for its salt and
+ *   settings; until then a 'passphrase' wrap is refused, so none is stored in a format that can't hold them.
  * - Records are encrypted with the data key under a **context** (for example "entry device-1 42"), so a box can't be
  *   moved to another place without failing.
  * - Each user also has an **inbox key pair** (X25519): the server keeps the public key and can seal data to it as it
  *   arrives (Garmin, overnight plans), but only the user's devices can open it. The private key is stored wrapped by
- *   the data key.
+ *   the data key. Each box's key is tied to both its one-time key and the recipient's public key (as HPKE does).
  *
  * Every stored box is a plain object with `v: 1`, so a later format can tell old boxes apart.
  */
@@ -21,12 +23,16 @@ const APP = 'workout-planner'
 const AES = { name: 'AES-GCM', length: 256 }
 const IV_BYTES = 12
 const RECOVERY_KEY_BYTES = 32
+// The recovery key carries the first bytes of its own SHA-256, so a typo is caught before any unwrap
+const RECOVERY_CHECK_BYTES = 2
 
 /**
- * The ways a data key can be wrapped (design D1, D2).
+ * The ways a data key can be wrapped (design D1, D2). 'passphrase' joins with Argon2id and a field for its salt.
  * @type {Array<string>}
  */
-export const WRAP_KINDS = ['passkey', 'recovery', 'passphrase']
+export const WRAP_KINDS = ['passkey', 'recovery']
+
+const DATA_KEY_USAGES = ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
 
 const subtle = () => globalThis.crypto.subtle
 const randomBytes = (length) => globalThis.crypto.getRandomValues(new Uint8Array(length))
@@ -36,24 +42,35 @@ const checkVersion = (box) => {
   if (!box || box.v !== VERSION) throw new Error(`Unknown box version: ${box?.v}`)
 }
 
-// WebCrypto reports a failed GCM check as a bare OperationError: give it a message that says what it means
+// WebCrypto reports a failed GCM check as a bare OperationError (and a key of the wrong size as a DataError): give it
+// a message that says what it means
 const authenticated = async (work, message) => {
   try {
     return await work()
   } catch (error) {
-    if (error?.name === 'OperationError') throw new Error(message)
+    if (['OperationError', 'DataError'].includes(error?.name)) throw new Error(message)
     throw error
   }
 }
 
-/**
- * A new random data key: AES-256-GCM, extractable so it can be wrapped again for a new passkey.
- * @returns {Promise<CryptoKey>}
- */
-export const generateDataKey = () => subtle().generateKey(AES, true, ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey'])
+const concatBytes = (...parts) => {
+  const joined = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
+  parts.reduce((offset, part) => {
+    joined.set(part, offset)
+    return offset + part.length
+  }, 0)
+  return joined
+}
 
 /**
- * The AES key that wraps a data key, from a secret (PRF output, recovery key, or Argon2id output) through HKDF-SHA-256.
+ * A new random data key: AES-256-GCM, extractable so sign-up can wrap it (passkey, recovery key). After sign-up, use
+ * the non-extractable key unwrapDataKey gives.
+ * @returns {Promise<CryptoKey>}
+ */
+export const generateDataKey = () => subtle().generateKey(AES, true, DATA_KEY_USAGES)
+
+/**
+ * The AES key that wraps a data key, from a secret (PRF output or recovery key) through HKDF-SHA-256.
  * The kind is in HKDF's info, so the same secret gives a different key for each kind.
  * @param {Uint8Array} secret - 32 bytes or more
  * @param {string} kind - one of WRAP_KINDS
@@ -89,13 +106,14 @@ export const wrapDataKey = async (dataKey, secret, { kind, userId }) => {
 
 /**
  * The data key back from a wrap and its secret. Throws "This secret doesn't unlock the data key" for a wrong secret,
- * another user's wrap, or a changed wrap.
+ * another user's wrap, or a changed wrap. The key can't be exported (so a script in the page can use it but not take
+ * it away) unless `extractable` is true, which only adding a passkey needs (wrapDataKey exports it to wrap it).
  * @param {{v: number, kind: string, iv: string, key: string}} wrap
  * @param {Uint8Array} secret
- * @param {{userId: string}} options
+ * @param {{userId: string, extractable: (boolean|undefined)}} options
  * @returns {Promise<CryptoKey>}
  */
-export const unwrapDataKey = async (wrap, secret, { userId }) => {
+export const unwrapDataKey = async (wrap, secret, { userId, extractable = false }) => {
   checkVersion(wrap)
   const wrappingKey = await deriveWrappingKey(secret, wrap.kind)
   return authenticated(
@@ -105,26 +123,46 @@ export const unwrapDataKey = async (wrap, secret, { userId }) => {
       wrappingKey,
       { name: 'AES-GCM', iv: fromBase64Url(wrap.iv), additionalData: label('data-key', wrap.kind, userId) },
       AES,
-      true,
-      ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
+      extractable,
+      DATA_KEY_USAGES
     ),
     'This secret doesn\'t unlock the data key'
   )
 }
 
+const recoveryCheck = async (secret) => new Uint8Array(await subtle().digest('SHA-256', secret)).subarray(0, RECOVERY_CHECK_BYTES)
+
 /**
- * A new recovery key, as text to show once at sign-up: 52 Crockford base32 characters in groups of four (256 bits).
- * @returns {string}
+ * A recovery key's text from its 32-byte secret: the secret and a 2-byte check (the start of its SHA-256) as 55
+ * Crockford base32 characters in groups of four.
+ * @param {Uint8Array} secret - 32 bytes
+ * @returns {Promise<string>}
  */
-export const generateRecoveryKey = () => toCrockford(randomBytes(RECOVERY_KEY_BYTES))
+export const formatRecoveryKey = async (secret) => {
+  if (!ArrayBuffer.isView(secret) || secret.byteLength !== RECOVERY_KEY_BYTES) throw new Error('A recovery key secret is 32 bytes')
+  return toCrockford(concatBytes(secret, await recoveryCheck(secret)))
+}
+
+/**
+ * A new recovery key, as text to show once at sign-up (256 random bits plus the check).
+ * @returns {Promise<string>}
+ */
+export const generateRecoveryKey = () => formatRecoveryKey(randomBytes(RECOVERY_KEY_BYTES))
 
 /**
  * A recovery key as typed or pasted, back to the secret for wrapDataKey/unwrapDataKey (kind 'recovery'). Forgives
- * case, spaces, dashes, O for 0 and I/L for 1; throws on a wrong length or character.
+ * case, spaces, dashes, O for 0 and I/L for 1. Throws on a wrong length or character, and "This recovery key has a
+ * typo" when the check doesn't match, before any unwrap is tried.
  * @param {string} text
- * @returns {Uint8Array}
+ * @returns {Promise<Uint8Array>}
  */
-export const recoveryKeySecret = (text) => fromCrockford(text, RECOVERY_KEY_BYTES)
+export const recoveryKeySecret = async (text) => {
+  const bytes = fromCrockford(text, RECOVERY_KEY_BYTES + RECOVERY_CHECK_BYTES)
+  const secret = bytes.slice(0, RECOVERY_KEY_BYTES)
+  const check = await recoveryCheck(secret)
+  if (check.some((byte, index) => byte !== bytes[RECOVERY_KEY_BYTES + index])) throw new Error('This recovery key has a typo: check each character')
+  return secret
+}
 
 /**
  * Bytes or a string encrypted with the data key: `{ v, iv, data }`. The context (what and where this record is) is
@@ -207,10 +245,17 @@ export const unwrapInboxPrivateKey = async (wrap, dataKey, { userId }) => {
   )
 }
 
-// The AES key of one inbox box: HKDF over the X25519 shared secret, salted with the box's one-time public key
-const inboxBoxKey = async (sharedSecret, ephemeralPublic, usage) => {
+// The AES key of one inbox box: HKDF over the X25519 shared secret, salted with the box's one-time public key and the
+// recipient's public key, so the box is tied to the key it was sealed to (as HPKE's kem_context is)
+const inboxBoxKey = async (sharedSecret, ephemeralPublic, recipientPublic, usage) => {
   const base = await subtle().importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey'])
-  return subtle().deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: ephemeralPublic, info: label('inbox') }, base, AES, false, [usage])
+  return subtle().deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: concatBytes(ephemeralPublic, recipientPublic), info: label('inbox') },
+    base,
+    AES,
+    false,
+    [usage]
+  )
 }
 
 /**
@@ -222,31 +267,33 @@ const inboxBoxKey = async (sharedSecret, ephemeralPublic, usage) => {
  * @returns {Promise<{v: number, epk: string, iv: string, data: string}>}
  */
 export const seal = async (publicKey, plaintext, context) => {
-  const recipient = await subtle().importKey('raw', fromBase64Url(publicKey), { name: 'X25519' }, false, [])
+  const recipientPublic = fromBase64Url(publicKey)
+  const recipient = await subtle().importKey('raw', recipientPublic, { name: 'X25519' }, false, [])
   const ephemeral = await subtle().generateKey({ name: 'X25519' }, true, ['deriveBits'])
   const shared = await subtle().deriveBits({ name: 'X25519', public: recipient }, ephemeral.privateKey, 256)
   const epk = new Uint8Array(await subtle().exportKey('raw', ephemeral.publicKey))
-  const key = await inboxBoxKey(shared, epk, 'encrypt')
+  const key = await inboxBoxKey(shared, epk, recipientPublic, 'encrypt')
   const iv = randomBytes(IV_BYTES)
   const data = await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: label('inbox', context) }, key, toBytes(plaintext))
   return { v: VERSION, epk: toBase64Url(epk), iv: toBase64Url(iv), data: toBase64Url(new Uint8Array(data)) }
 }
 
 /**
- * Open an inbox box with the private key. Throws "This inbox box can't be opened" for another user's key, the wrong
- * context, or a changed box.
- * @param {CryptoKey} privateKey - from unwrapInboxPrivateKey
+ * Open an inbox box with the user's inbox keys. Throws "This inbox box can't be opened" for another user's key, the
+ * wrong context, or a changed box (its one-time key included).
+ * @param {{privateKey: CryptoKey, publicKey: string}} inbox - the private key from unwrapInboxPrivateKey, and the
+ *   public key as exportInboxPublicKey gave it (the device keeps it beside the wrapped private key)
  * @param {{v: number, epk: string, iv: string, data: string}} box
  * @param {string} context
  * @returns {Promise<Uint8Array>}
  */
-export const open = async (privateKey, box, context) => {
+export const open = async ({ privateKey, publicKey }, box, context) => {
   checkVersion(box)
   const epk = fromBase64Url(box.epk)
-  const ephemeral = await subtle().importKey('raw', epk, { name: 'X25519' }, false, [])
   const plaintext = await authenticated(async () => {
+    const ephemeral = await subtle().importKey('raw', epk, { name: 'X25519' }, false, [])
     const shared = await subtle().deriveBits({ name: 'X25519', public: ephemeral }, privateKey, 256)
-    const key = await inboxBoxKey(shared, epk, 'decrypt')
+    const key = await inboxBoxKey(shared, epk, fromBase64Url(publicKey), 'decrypt')
     return subtle().decrypt({ name: 'AES-GCM', iv: fromBase64Url(box.iv), additionalData: label('inbox', context) }, key, fromBase64Url(box.data))
   }, 'This inbox box can\'t be opened')
   return new Uint8Array(plaintext)
