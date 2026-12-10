@@ -3,11 +3,27 @@ import {
   getMusclePriority,
   getExercisesForMuscle,
   getLastSession,
+  getPlannedDays,
   logWorkout,
   updateWorkout,
   addExercise
 } from '../assets/js/data/workoutQueries.js'
 import { packDatabase } from '../assets/js/data/index.js'
+import { localDate } from '../assets/js/data/localDate.js'
+
+/**
+ * The query string of GET /api/planned-days, checked: `from` is a 'YYYY-MM-DD' day (today when left out), `days` a
+ * whole number from 1 to 28 (2 when left out). Throws on anything else, which the server answers with a 400.
+ * @param {URLSearchParams} searchParams
+ * @returns {{from: string, days: number}}
+ */
+export const plannedDaysParams = (searchParams) => {
+  const from = searchParams.get('from') || localDate()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('from must be a date as YYYY-MM-DD')
+  const days = searchParams.has('days') ? Number(searchParams.get('days')) : 2
+  if (!Number.isInteger(days) || days < 1 || days > 28) throw new Error('days must be a whole number from 1 to 28')
+  return { from, days }
+}
 
 const readJsonBody = (request) => new Promise((resolve, reject) => {
   let body = ''
@@ -63,6 +79,14 @@ const routes = [
     method: 'GET',
     pattern: /^\/api\/last-session$/,
     handler: async (_request, _params, searchParams) => await getLastSession(searchParams.get('exerciseId'))
+  },
+  {
+    method: 'GET',
+    pattern: /^\/api\/planned-days$/,
+    handler: async (_request, _params, searchParams) => {
+      const { from, days } = plannedDaysParams(searchParams)
+      return await getPlannedDays(from, days)
+    }
   },
   {
     method: 'POST',

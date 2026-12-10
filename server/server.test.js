@@ -2,9 +2,11 @@
  * @jest-environment node
  */
 import { setUp } from 'test-filesystem'
-import { configure } from '../assets/js/data/index.js'
+import { configure, query, quote } from '../assets/js/data/index.js'
 import { createTestDatabase } from '../assets/js/data/testDatabase.js'
-import { createApp } from './server.js'
+import { localDate } from '../assets/js/data/localDate.js'
+import { savePlan } from '../assets/js/plan/savePlan.js'
+import { createApp, plannedDaysParams } from './server.js'
 import { checkPacked } from 'json-fs-query'
 import fs from 'fs'
 
@@ -139,5 +141,72 @@ describe('workout-planner API', () => {
     const packedWorkouts = JSON.parse(fs.readFileSync(`${databasePath}__packed/workouts.json`, 'utf8'))
     expect(JSON.stringify(packedWorkouts)).toContain('2024-06-12')
     expect(await checkPacked()).toEqual({ stale: [], orphaned: [] })
+  })
+
+  describe('GET /api/planned-days', () => {
+    // A two-week plan: bench on Monday and Thursday of week 1, then a one-rep test on week 2's Monday
+    const savePlanFor = () => savePlan(query, quote, {
+      plan: {
+        summary: 'Two weeks.',
+        weeks: [
+          {
+            week: 1,
+            days: [
+              { dayOfWeek: 1, exercises: [{ exerciseId: benchPress, equipmentId: 'barbell', sets: 3, reps: 5, weight: { amount: 185, unit: 'lbs' } }] },
+              { dayOfWeek: 4, exercises: [{ exerciseId: benchPress, equipmentId: 'barbell', sets: 2, reps: 8, weight: { amount: 165, unit: 'lbs' } }] }
+            ]
+          },
+          { week: 2, days: [{ dayOfWeek: 1, exercises: [{ exerciseId: benchPress, equipmentId: 'barbell', sets: 1, reps: 1, weight: { amount: 205, unit: 'lbs' } }] }] }
+        ]
+      },
+      schedule: [
+        { week: 1, startDate: '2026-12-14', phase: 'bulk', kind: 'build' },
+        { week: 2, startDate: '2026-12-21', phase: 'bulk', kind: 'test' }
+      ],
+      goal: { exerciseId: benchPress, weight: { amount: 205, unit: 'lbs' }, reps: 1, weeks: 2 },
+      model: 'claude-haiku-5-5'
+    })
+
+    test('returns nothing when no plan is saved', async () => {
+      const response = await fetch(`${baseUrl}/api/planned-days?from=2026-12-01`)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual([])
+    })
+
+    test('returns the next planned days from a date, two by default, each with its exercises by name', async () => {
+      await savePlanFor()
+      const response = await fetch(`${baseUrl}/api/planned-days?from=2026-12-15`)
+      expect(response.status).toBe(200)
+      const days = await response.json()
+      expect(days.map(({ date, week, kind }) => [date, week, kind])).toEqual([
+        ['2026-12-17', 1, 'build'],
+        ['2026-12-21', 2, 'test']
+      ])
+      expect(days[0].exercises.map(({ name, sets, reps, weight, unit }) => [name, sets, reps, weight, unit]))
+        .toEqual([['Bench Press', 2, 8, '165', 'lbs']])
+    })
+
+    test('days sets how many planned days come back', async () => {
+      await savePlanFor()
+      const response = await fetch(`${baseUrl}/api/planned-days?from=2026-12-01&days=1`)
+      expect((await response.json()).map(day => day.date)).toEqual(['2026-12-14'])
+    })
+
+    test.each([
+      ['from=12/14/2026', 'from must be a date as YYYY-MM-DD'],
+      ['days=0', 'days must be a whole number from 1 to 28'],
+      ['days=1.5', 'days must be a whole number from 1 to 28'],
+      ['days=two', 'days must be a whole number from 1 to 28']
+    ])('a bad query (%s) returns 400 with the reason', async (search, reason) => {
+      const response = await fetch(`${baseUrl}/api/planned-days?${search}`)
+      expect(response.status).toBe(400)
+      expect((await response.json()).error).toBe(reason)
+    })
+  })
+})
+
+describe('plannedDaysParams', () => {
+  test('defaults to today and two days', () => {
+    expect(plannedDaysParams(new URLSearchParams())).toEqual({ from: localDate(), days: 2 })
   })
 })
