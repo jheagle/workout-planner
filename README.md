@@ -229,6 +229,86 @@ muscle&#39;s name, for grouping).</p>
 toISOString().slice(0, 10): that&#39;s the UTC date, which is already tomorrow in the evening anywhere
 west of UTC (21:30 in Toronto is 01:30 UTC).</p>
 </dd>
+<dt><a href="#toBase64Url">toBase64Url</a> ⇒ <code>string</code></dt>
+<dd><p>Bytes as base64url text with no padding (RFC 4648 section 5), safe in JSON and URLs.</p>
+</dd>
+<dt><a href="#fromBase64Url">fromBase64Url</a> ⇒ <code>Uint8Array</code></dt>
+<dd><p>Base64url text (padding optional) back to bytes. Throws on anything that isn&#39;t base64url.</p>
+</dd>
+<dt><a href="#toBytes">toBytes</a> ⇒ <code>Uint8Array</code></dt>
+<dd><p>A string as UTF-8 bytes; bytes are returned as they are.</p>
+</dd>
+<dt><a href="#fromUtf8">fromUtf8</a> ⇒ <code>string</code></dt>
+<dd><p>UTF-8 bytes as a string.</p>
+</dd>
+<dt><a href="#toCrockford">toCrockford</a> ⇒ <code>string</code></dt>
+<dd><p>Bytes as Crockford base32 in dash-separated groups of four: &quot;7ZQ4-K0D2-...&quot;. 32 bytes make 52 characters.</p>
+</dd>
+<dt><a href="#fromCrockford">fromCrockford</a> ⇒ <code>Uint8Array</code></dt>
+<dd><p>Crockford base32 back to bytes, forgiving the way people copy codes: any case, spaces and dashes, O for 0, I and L
+for 1. Throws on other characters, on the wrong length, or when the unused last bits aren&#39;t zero (a typo).</p>
+</dd>
+<dt><a href="#WRAP_KINDS">WRAP_KINDS</a> : <code>Array.&lt;string&gt;</code></dt>
+<dd><p>The ways a data key can be wrapped (design D1, D2). &#39;passphrase&#39; joins with Argon2id and a field for its salt.</p>
+</dd>
+<dt><a href="#generateDataKey">generateDataKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
+<dd><p>A new random data key: AES-256-GCM, extractable so sign-up can wrap it (passkey, recovery key). After sign-up, use
+the non-extractable key unwrapDataKey gives.</p>
+</dd>
+<dt><a href="#deriveWrappingKey">deriveWrappingKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
+<dd><p>The AES key that wraps a data key, from a secret (PRF output or recovery key) through HKDF-SHA-256.
+The kind is in HKDF&#39;s info, so the same secret gives a different key for each kind.</p>
+</dd>
+<dt><a href="#wrapDataKey">wrapDataKey</a> ⇒ <code>Promise.&lt;{v: number, kind: string, iv: string, key: string}&gt;</code></dt>
+<dd><p>The data key wrapped by a secret, for the server to store: <code>{ v, kind, iv, key }</code>. The user id is bound in as
+additional data, so a wrap only unlocks for the account it was made for.</p>
+</dd>
+<dt><a href="#unwrapDataKey">unwrapDataKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
+<dd><p>The data key back from a wrap and its secret. Throws &quot;This secret doesn&#39;t unlock the data key&quot; for a wrong secret,
+another user&#39;s wrap, or a changed wrap. The key can&#39;t be exported (so a script in the page can use it but not take
+it away) unless <code>extractable</code> is true, which only adding a passkey needs (wrapDataKey exports it to wrap it).</p>
+</dd>
+<dt><a href="#formatRecoveryKey">formatRecoveryKey</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>A recovery key&#39;s text from its 32-byte secret: the secret and a 2-byte check (the start of its SHA-256) as 55
+Crockford base32 characters in groups of four.</p>
+</dd>
+<dt><a href="#generateRecoveryKey">generateRecoveryKey</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>A new recovery key, as text to show once at sign-up (256 random bits plus the check).</p>
+</dd>
+<dt><a href="#recoveryKeySecret">recoveryKeySecret</a> ⇒ <code>Promise.&lt;Uint8Array&gt;</code></dt>
+<dd><p>A recovery key as typed or pasted, back to the secret for wrapDataKey/unwrapDataKey (kind &#39;recovery&#39;). Forgives
+case, spaces, dashes, O for 0 and I/L for 1. Throws on a wrong length or character, and &quot;This recovery key has a
+typo&quot; when the check doesn&#39;t match, before any unwrap is tried.</p>
+</dd>
+<dt><a href="#encrypt">encrypt</a> ⇒ <code>Promise.&lt;{v: number, iv: string, data: string}&gt;</code></dt>
+<dd><p>Bytes or a string encrypted with the data key: <code>{ v, iv, data }</code>. The context (what and where this record is) is
+bound in as additional data and must be given again to decrypt.</p>
+</dd>
+<dt><a href="#decrypt">decrypt</a> ⇒ <code>Promise.&lt;Uint8Array&gt;</code></dt>
+<dd><p>A box from encrypt() back to bytes. Throws &quot;This record can&#39;t be decrypted&quot; for the wrong key or context, or a
+changed box.</p>
+</dd>
+<dt><a href="#generateInboxKeyPair">generateInboxKeyPair</a> ⇒ <code>Promise.&lt;CryptoKeyPair&gt;</code></dt>
+<dd><p>A new inbox key pair (X25519). The public key goes to the server (exportInboxPublicKey); the private key is stored
+wrapped by the data key (wrapInboxPrivateKey).</p>
+</dd>
+<dt><a href="#exportInboxPublicKey">exportInboxPublicKey</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>The inbox public key as base64url text (32 raw bytes), for the server.</p>
+</dd>
+<dt><a href="#wrapInboxPrivateKey">wrapInboxPrivateKey</a> ⇒ <code>Promise.&lt;{v: number, iv: string, key: string}&gt;</code></dt>
+<dd><p>The inbox private key wrapped by the data key, for the server to store: <code>{ v, iv, key }</code>.</p>
+</dd>
+<dt><a href="#unwrapInboxPrivateKey">unwrapInboxPrivateKey</a> ⇒ <code>Promise.&lt;CryptoKey&gt;</code></dt>
+<dd><p>The inbox private key back from its wrap (not extractable: it only opens inbox boxes).</p>
+</dd>
+<dt><a href="#seal">seal</a> ⇒ <code>Promise.&lt;{v: number, epk: string, iv: string, data: string}&gt;</code></dt>
+<dd><p>Seal bytes or a string to a user&#39;s inbox public key: <code>{ v, epk, iv, data }</code>. Anyone with the public key can seal
+(the server, as data arrives); only the private key opens it. A one-time key pair per box, so boxes don&#39;t link.</p>
+</dd>
+<dt><a href="#open">open</a> ⇒ <code>Promise.&lt;Uint8Array&gt;</code></dt>
+<dd><p>Open an inbox box with the user&#39;s inbox keys. Throws &quot;This inbox box can&#39;t be opened&quot; for another user&#39;s key, the
+wrong context, or a changed box (its one-time key included).</p>
+</dd>
 <dt><a href="#workout">workout</a> ⇒ <code>DomItem</code></dt>
 <dd><p>Generates a table for a workout plan.</p>
 </dd>
@@ -2625,6 +2705,260 @@ west of UTC (21:30 in Toronto is 01:30 UTC).
 | Param | Description |
 | --- | --- |
 | date | defaults to now |
+
+<a name="toBase64Url"></a>
+
+## toBase64Url ⇒ <code>string</code>
+Bytes as base64url text with no padding (RFC 4648 section 5), safe in JSON and URLs.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| bytes | <code>Uint8Array</code> | 
+
+<a name="fromBase64Url"></a>
+
+## fromBase64Url ⇒ <code>Uint8Array</code>
+Base64url text (padding optional) back to bytes. Throws on anything that isn't base64url.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+
+<a name="toBytes"></a>
+
+## toBytes ⇒ <code>Uint8Array</code>
+A string as UTF-8 bytes; bytes are returned as they are.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| value | <code>string</code> \| <code>Uint8Array</code> | 
+
+<a name="fromUtf8"></a>
+
+## fromUtf8 ⇒ <code>string</code>
+UTF-8 bytes as a string.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| bytes | <code>Uint8Array</code> | 
+
+<a name="toCrockford"></a>
+
+## toCrockford ⇒ <code>string</code>
+Bytes as Crockford base32 in dash-separated groups of four: "7ZQ4-K0D2-...". 32 bytes make 52 characters.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| bytes | <code>Uint8Array</code> | 
+
+<a name="fromCrockford"></a>
+
+## fromCrockford ⇒ <code>Uint8Array</code>
+Crockford base32 back to bytes, forgiving the way people copy codes: any case, spaces and dashes, O for 0, I and L
+for 1. Throws on other characters, on the wrong length, or when the unused last bits aren't zero (a typo).
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| text | <code>string</code> |  |
+| length | <code>number</code> | how many bytes the text must hold |
+
+<a name="WRAP_KINDS"></a>
+
+## WRAP\_KINDS : <code>Array.&lt;string&gt;</code>
+The ways a data key can be wrapped (design D1, D2). 'passphrase' joins with Argon2id and a field for its salt.
+
+**Kind**: global constant  
+<a name="generateDataKey"></a>
+
+## generateDataKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
+A new random data key: AES-256-GCM, extractable so sign-up can wrap it (passkey, recovery key). After sign-up, use
+the non-extractable key unwrapDataKey gives.
+
+**Kind**: global constant  
+<a name="deriveWrappingKey"></a>
+
+## deriveWrappingKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
+The AES key that wraps a data key, from a secret (PRF output or recovery key) through HKDF-SHA-256.
+The kind is in HKDF's info, so the same secret gives a different key for each kind.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| secret | <code>Uint8Array</code> | 32 bytes or more |
+| kind | <code>string</code> | one of WRAP_KINDS |
+
+<a name="wrapDataKey"></a>
+
+## wrapDataKey ⇒ <code>Promise.&lt;{v: number, kind: string, iv: string, key: string}&gt;</code>
+The data key wrapped by a secret, for the server to store: `{ v, kind, iv, key }`. The user id is bound in as
+additional data, so a wrap only unlocks for the account it was made for.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| dataKey | <code>CryptoKey</code> |  |
+| secret | <code>Uint8Array</code> | 32 bytes or more |
+| options | <code>Object</code> |  |
+
+<a name="unwrapDataKey"></a>
+
+## unwrapDataKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
+The data key back from a wrap and its secret. Throws "This secret doesn't unlock the data key" for a wrong secret,
+another user's wrap, or a changed wrap. The key can't be exported (so a script in the page can use it but not take
+it away) unless `extractable` is true, which only adding a passkey needs (wrapDataKey exports it to wrap it).
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| wrap | <code>Object</code> | 
+| secret | <code>Uint8Array</code> | 
+| options | <code>Object</code> | 
+
+<a name="formatRecoveryKey"></a>
+
+## formatRecoveryKey ⇒ <code>Promise.&lt;string&gt;</code>
+A recovery key's text from its 32-byte secret: the secret and a 2-byte check (the start of its SHA-256) as 55
+Crockford base32 characters in groups of four.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| secret | <code>Uint8Array</code> | 32 bytes |
+
+<a name="generateRecoveryKey"></a>
+
+## generateRecoveryKey ⇒ <code>Promise.&lt;string&gt;</code>
+A new recovery key, as text to show once at sign-up (256 random bits plus the check).
+
+**Kind**: global constant  
+<a name="recoveryKeySecret"></a>
+
+## recoveryKeySecret ⇒ <code>Promise.&lt;Uint8Array&gt;</code>
+A recovery key as typed or pasted, back to the secret for wrapDataKey/unwrapDataKey (kind 'recovery'). Forgives
+case, spaces, dashes, O for 0 and I/L for 1. Throws on a wrong length or character, and "This recovery key has a
+typo" when the check doesn't match, before any unwrap is tried.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| text | <code>string</code> | 
+
+<a name="encrypt"></a>
+
+## encrypt ⇒ <code>Promise.&lt;{v: number, iv: string, data: string}&gt;</code>
+Bytes or a string encrypted with the data key: `{ v, iv, data }`. The context (what and where this record is) is
+bound in as additional data and must be given again to decrypt.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| dataKey | <code>CryptoKey</code> |  |
+| plaintext | <code>Uint8Array</code> \| <code>string</code> |  |
+| context | <code>string</code> | for example "entry device-1 42" |
+
+<a name="decrypt"></a>
+
+## decrypt ⇒ <code>Promise.&lt;Uint8Array&gt;</code>
+A box from encrypt() back to bytes. Throws "This record can't be decrypted" for the wrong key or context, or a
+changed box.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| dataKey | <code>CryptoKey</code> | 
+| box | <code>Object</code> | 
+| context | <code>string</code> | 
+
+<a name="generateInboxKeyPair"></a>
+
+## generateInboxKeyPair ⇒ <code>Promise.&lt;CryptoKeyPair&gt;</code>
+A new inbox key pair (X25519). The public key goes to the server (exportInboxPublicKey); the private key is stored
+wrapped by the data key (wrapInboxPrivateKey).
+
+**Kind**: global constant  
+<a name="exportInboxPublicKey"></a>
+
+## exportInboxPublicKey ⇒ <code>Promise.&lt;string&gt;</code>
+The inbox public key as base64url text (32 raw bytes), for the server.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| publicKey | <code>CryptoKey</code> | 
+
+<a name="wrapInboxPrivateKey"></a>
+
+## wrapInboxPrivateKey ⇒ <code>Promise.&lt;{v: number, iv: string, key: string}&gt;</code>
+The inbox private key wrapped by the data key, for the server to store: `{ v, iv, key }`.
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| privateKey | <code>CryptoKey</code> | 
+| dataKey | <code>CryptoKey</code> | 
+| options | <code>Object</code> | 
+
+<a name="unwrapInboxPrivateKey"></a>
+
+## unwrapInboxPrivateKey ⇒ <code>Promise.&lt;CryptoKey&gt;</code>
+The inbox private key back from its wrap (not extractable: it only opens inbox boxes).
+
+**Kind**: global constant  
+
+| Param | Type |
+| --- | --- |
+| wrap | <code>Object</code> | 
+| dataKey | <code>CryptoKey</code> | 
+| options | <code>Object</code> | 
+
+<a name="seal"></a>
+
+## seal ⇒ <code>Promise.&lt;{v: number, epk: string, iv: string, data: string}&gt;</code>
+Seal bytes or a string to a user's inbox public key: `{ v, epk, iv, data }`. Anyone with the public key can seal
+(the server, as data arrives); only the private key opens it. A one-time key pair per box, so boxes don't link.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| publicKey | <code>string</code> | from exportInboxPublicKey |
+| plaintext | <code>Uint8Array</code> \| <code>string</code> |  |
+| context | <code>string</code> | for example "garmin 2026-12-10", bound in as additional data |
+
+<a name="open"></a>
+
+## open ⇒ <code>Promise.&lt;Uint8Array&gt;</code>
+Open an inbox box with the user's inbox keys. Throws "This inbox box can't be opened" for another user's key, the
+wrong context, or a changed box (its one-time key included).
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| inbox | <code>Object</code> | the private key from unwrapInboxPrivateKey, and the   public key as exportInboxPublicKey gave it (the device keeps it beside the wrapped private key) |
+| box | <code>Object</code> |  |
+| context | <code>string</code> |  |
 
 <a name="workout"></a>
 
