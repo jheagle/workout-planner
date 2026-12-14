@@ -1,8 +1,8 @@
 /**
  * What a plan is built from, gathered by code (never by the model): the exercises this gym's equipment allows, each
  * with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
- * muscles that need attention now, and the schedule of weeks (planSchedule.js). The same context goes to the model
- * and to the checks. LJS-2, 2026-11-26.
+ * muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
+ * only gets the fields in planRequest. LJS-2, 2026-11-26.
  * @module planContext
  */
 
@@ -168,6 +168,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
       return {
         id,
         name: row.name,
+        ...(row.custom ? { custom: true } : {}),
         equipment,
         loadedEquipment: loaded ? loaded.equipmentId : null,
         load: loaded ? loaded.load : null,
@@ -223,6 +224,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
  * @typedef {Object} ContextExercise
  * @property {string} id
  * @property {string} name
+ * @property {boolean} [custom] - the person made this exercise, so its name is theirs (never sent to a model)
  * @property {string[]} equipment - equipment ids it needs, all in the gym
  * @property {(string|null)} loadedEquipment - the one that takes the weight, or null
  * @property {(Equipment|null)} load - the weights it can be set to: its own machine's (gymProfile machines) or its

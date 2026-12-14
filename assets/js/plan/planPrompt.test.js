@@ -1,12 +1,15 @@
 import { buildPrompt, fixMessage, planInstructions } from './planPrompt.js'
 import { LIMITS } from './planChecks.js'
+import { buildPlanContext } from './planContext.js'
+import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
+import { planRequest } from './planRequest/planRequest.js'
 
 describe('planInstructions', () => {
   test('states the rules with the checks\' own numbers', () => {
     const text = planInstructions()
     expect(text).toContain(`at most ${LIMITS.maxWeeklySets} a week`)
-    expect(text).toContain('10% in a bulk week')
-    expect(text).toContain('5% in a cut week')
+    expect(text).toContain('schedule[].maxRisePercent')
+    expect(text).not.toMatch(/bulk|\bcut\b|avoid/)
     expect(text).toContain('at most 60% of the sets')
     expect(text).toContain('at most 70% of the sets')
     expect(text).toContain('load.min + a whole number of load.step')
@@ -18,13 +21,14 @@ describe('planInstructions', () => {
 })
 
 describe('buildPrompt', () => {
-  test('the context goes first, marked for the prompt cache', () => {
-    const { system, messages } = buildPrompt({ today: '2026-11-26' })
+  test('the allowed fields of the context go first, marked for the prompt cache', () => {
+    const context = buildPlanContext({ goal: fixtureGoal(), profile: fixtureProfile(), rows: fixtureRows(), today: fixtureToday() })
+    const { system, messages } = buildPrompt(context)
     expect(system).toBe(planInstructions())
     expect(messages).toEqual([{
       role: 'user',
       content: [
-        { type: 'text', text: 'Context:\n{"today":"2026-11-26"}', cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: `Context:\n${JSON.stringify(planRequest(context))}`, cache_control: { type: 'ephemeral' } },
         { type: 'text', text: 'Write the plan.' }
       ]
     }])

@@ -29,7 +29,7 @@ describe('generatePlan', () => {
     const [request] = model.requests
     expect(request.system).toMatch(/strength training plans/)
     expect(request.schema.required).toEqual(['summary', 'weeks'])
-    expect(request.messages[0].content[0].text).toMatch(/^Context:\n\{"today":"2026-11-26"/)
+    expect(request.messages[0].content[0].text).toMatch(/^Context:\n\{"goal":\{"exerciseId":"bench"/)
   })
 
   test('errors go back once with the reply unchanged; a fixed plan is ok', async () => {

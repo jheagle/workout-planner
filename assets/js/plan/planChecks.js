@@ -542,7 +542,7 @@ const weightsRiseGradually = ({ items }, { schedule, bodyweight }) => {
       const allowed = previous && Math.max((body + previous.amount) * (1 + maxJump) - body, previous.amount + equipment.step)
       if (previous && item.weight.amount > allowed + EPSILON) {
         errors.push(error(`${path}.weight`, `${exercise.name} jumps from ${formatAmount(previous.amount)} to ${weightText(item.weight)} ` +
-          `after ${previous.label}; at most ${formatAmount(allowed)} ${equipment.unit}${week ? ` in a ${week.phase} week` : ''}`))
+          `after ${previous.label}; at most ${formatAmount(allowed)} ${equipment.unit}${week ? ` in week ${weekIndex + 1}` : ''}`))
       }
       if (!week || week.kind !== 'lighter') previous = { amount: item.weight.amount, label: `week ${weekIndex + 1}` }
     })
