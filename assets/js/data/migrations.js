@@ -87,6 +87,16 @@ export const migrations = [
       await query('alter workouts add source string optional')
       return { added: 'workouts.source' }
     }
+  },
+  {
+    // WP-35: true on an exercise a person added in the app, whose name is theirs and never goes to a model. Every
+    // exercise already here is from the shared catalog
+    name: '2026-12-14 custom exercises',
+    applied: async query => (await fieldsOf(query, 'exercises')).includes('custom'),
+    up: async query => {
+      await query('alter exercises add custom boolean optional')
+      return { added: 'exercises.custom' }
+    }
   }
 ]
 

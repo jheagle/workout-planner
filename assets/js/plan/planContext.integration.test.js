@@ -4,8 +4,10 @@
 import { setUp } from 'test-filesystem'
 import { query } from '../data/index.js'
 import { createTestDatabase } from '../data/testDatabase.js'
+import { addExercise } from '../data/workoutQueries.js'
 import { buildPlanContext, readPlanRows } from './planContext.js'
 import { joshuaProfile } from './gymProfile.js'
+import { planRequest } from './planRequest/planRequest.js'
 
 const databasePath = 'plan-context-test-database/'
 setUp.setDefaults(databasePath)
@@ -28,5 +30,18 @@ describe('readPlanRows against a real database', () => {
     // 120 x (1 + 10/30) = 160
     expect(context.goal.estimatedMax).toEqual({ amount: 160, unit: 'lbs' })
     expect(context.exercises).toHaveLength(3)
+  })
+
+  test('an exercise added in the app keeps its name on the device: the plan request has a label and its muscles', async () => {
+    await addExercise({ name: 'Press after my surgery', description: 'private' }, [{ muscleId: '11', rank: 100 }])
+    const rows = await readPlanRows(query)
+    const bench = rows.exercises.find(row => row.name === 'Bench Press')
+    const goal = { exerciseId: bench._id, weight: { amount: 135, unit: 'lbs' }, reps: 10, weeks: 8 }
+    const context = buildPlanContext({ goal, profile: joshuaProfile, rows, today: new Date(2024, 5, 8) })
+    expect(context.exercises.map(({ name }) => name)).toContain('Press after my surgery')
+    const request = planRequest(context)
+    expect(JSON.stringify(request)).not.toMatch(/surgery|private/)
+    expect(request.exercises.find(({ name }) => name === 'custom exercise 1').muscles.map(({ name }) => name)).toEqual(['Pectorals'])
+    expect(request.exercises.map(({ name }) => name)).toContain('Bench Press')
   })
 })

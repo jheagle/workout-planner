@@ -139,7 +139,7 @@ describe('checkPlan', () => {
     const errors = checkPlan(jump, contextFor())
     expect(errors[0]).toEqual({
       path: 'weeks[2].days[0].exercises[0].weight',
-      message: 'Barbell bench press jumps from 170 to 195 lbs after week 2; at most 187 lbs in a maintain week'
+      message: 'Barbell bench press jumps from 170 to 195 lbs after week 2; at most 187 lbs in week 3'
     })
     const fromHistory = planWith(plan => plan.weeks[0].days.forEach(day => { day.exercises[0].weight.amount = 185 }))
     expect(checkPlan(fromHistory, contextFor())[0].message).toMatch(/jumps from 165 to 185 lbs after the last session; at most 181\.5/)
@@ -174,7 +174,7 @@ describe('checkPlan', () => {
     const goal = { ...fixtureGoal(), weight: { amount: 160, unit: 'lbs' } }
     expect(checkPlan(plan, contextFor({ goal, profile }))[0]).toEqual({
       path: 'weeks[2].days[0].exercises[0].weight',
-      message: 'Barbell bench press jumps from 170 to 180 lbs after week 2; at most 178.5 lbs in a cut week'
+      message: 'Barbell bench press jumps from 170 to 180 lbs after week 2; at most 178.5 lbs in week 3'
     })
   })
 
@@ -497,7 +497,7 @@ describe('checkPlan with added weight (a dip belt)', () => {
     expect(dipErrors(checkPlan(planWithDips([15, 30, 30, 45]), context(null)))).toEqual([])
     expect(dipErrors(checkPlan(planWithDips([25, 30, 30, 45]), context(null)))).toEqual([{
       path: 'weeks[0].days[0].exercises[3].weight',
-      message: 'Dips jumps from 0 to 25 lbs after the last session (no added weight); at most 18 lbs in a maintain week'
+      message: 'Dips jumps from 0 to 25 lbs after the last session (no added weight); at most 18 lbs in week 1'
     }])
   })
 })

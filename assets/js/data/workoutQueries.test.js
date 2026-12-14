@@ -128,6 +128,7 @@ describe('workoutQueries', () => {
       [{ muscleId: 4, rank: 100 }, { muscleId: 14, rank: 50 }] // Deltoids primary, Triceps secondary
     )
     expect(exercise.name).toBe('Overhead Press')
+    expect(exercise.custom).toBe(true)
 
     const deltoidExercises = await getExercisesForMuscle(4)
     expect(deltoidExercises.map(row => row.name)).toContain('Overhead Press')

@@ -48,8 +48,8 @@ a week outside every phase is <code>maintain</code>.</p>
 </dd>
 <dt><a href="#module_planPrompt">planPrompt</a></dt>
 <dd><p>What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
-The rules in the instructions are written from the same numbers the checks use (LIMITS, PHASE_PACE), so the
-prompt and the checks can&#39;t drift apart. LJS-2, 2026-11-27.</p>
+The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
+request&#39;s maxRisePercent), so the prompt and the checks can&#39;t drift apart. LJS-2, 2026-11-27.</p>
 <p>Caching: the instructions never change and the context is the same in both rounds, so the context block is
 marked for the prompt cache and the fix round reads it from there.</p>
 </dd>
@@ -76,8 +76,8 @@ each case is a real model call (about $1 and a few minutes at high effort).</p>
 <dt><a href="#module_planContext">planContext</a></dt>
 <dd><p>What a plan is built from, gathered by code (never by the model): the exercises this gym&#39;s equipment allows, each
 with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (planSchedule.js). The same context goes to the model
-and to the checks. LJS-2, 2026-11-26.</p>
+muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
+only gets the fields in planRequest. LJS-2, 2026-11-26.</p>
 </dd>
 <dt><a href="#module_planChecks">planChecks</a></dt>
 <dd><p>The code that checks a plan: the model proposes, these decide. Every error names the exact field
@@ -184,6 +184,26 @@ exercises, and fixes per day correct weights typed in the wrong unit.</p>
 ## Constants
 
 <dl>
+<dt><a href="#PLAN_STYLES">PLAN_STYLES</a></dt>
+<dd><p>How a person can say they train, in the app&#39;s fixed words: each has the sentence the model reads. A profile names
+the words, so nobody&#39;s own text reaches the model (WP-35, design D6). WP-21 adds more styles here.</p>
+</dd>
+<dt><a href="#styleText">styleText</a> ⇒ <code>string</code></dt>
+<dd><p>A profile&#39;s style words as the sentences the model reads. A word that isn&#39;t one of PLAN_STYLES is refused instead of
+sent, and so is free text.</p>
+</dd>
+<dt><a href="#planRequest">planRequest</a> ⇒ <code>Object</code></dt>
+<dd><p>What a plan request says about a person: the allowed fields of the context, and nothing else (WP-35, design D6 in
+tm doc WP/security-design). The checks keep using the whole context, on the person&#39;s side.</p>
+<p>Left out on purpose: every date (a last session is so many weeks ago, weeks are numbers), the names a person typed
+(hideNames), their height, the no-gos (those exercises just aren&#39;t in the list), and whether they are cutting or
+bulking (a week only says how fast weights may rise).</p>
+</dd>
+<dt><a href="#hideNames">hideNames</a> ⇒ <code><a href="#PlanContext">PlanContext</a></code></dt>
+<dd><p>A plan context without the names a person typed: an exercise they made is &#39;custom exercise 1&#39; (its muscles say what
+it is), and a machine goes by its equipment. Exercises from the shared catalog keep their names. The checks&#39; errors
+name exercises and machines, so the errors a model reads come from this context too. WP-35, design D6.</p>
+</dd>
 <dt><a href="#logWorkout">logWorkout</a></dt>
 <dd><p>Log a new workout entry. The weight is stored as entered, in the unit the equipment shows.</p>
 </dd>
@@ -191,7 +211,8 @@ exercises, and fixes per day correct weights typed in the wrong unit.</p>
 <dd><p>Update an existing workout entry - e.g. correcting the plan with what was actually done.</p>
 </dd>
 <dt><a href="#addExercise">addExercise</a></dt>
-<dd><p>Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give).</p>
+<dd><p>Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give). It&#39;s marked <code>custom</code>:
+its name is the person&#39;s own text, so a plan request leaves it out (see planRequest).</p>
 </dd>
 <dt><a href="#exercise">exercise</a> ⇒ <code>function</code></dt>
 <dd><p>A value that is the _id of the exercise with this name, once it&#39;s inserted: exercises&#39; ids are generated on insert
@@ -607,8 +628,8 @@ and two light weeks in a row lose ground). Off when `deloadEvery` is 0, null or 
 
 ## planPrompt
 What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
-The rules in the instructions are written from the same numbers the checks use (LIMITS, PHASE_PACE), so the
-prompt and the checks can't drift apart. LJS-2, 2026-11-27.
+The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
+request's maxRisePercent), so the prompt and the checks can't drift apart. LJS-2, 2026-11-27.
 
 Caching: the instructions never change and the context is the same in both rounds, so the context block is
 marked for the prompt cache and the fix round reads it from there.
@@ -628,7 +649,7 @@ The system prompt: the job, then every rule the checks hold the plan to.
 <a name="module_planPrompt.buildPrompt"></a>
 
 ### planPrompt.buildPrompt ⇒ <code>Object</code>
-The first request: the instructions and the context.
+The first request: the instructions and the context, cut down to the fields a request may have (planRequest).
 
 **Kind**: static constant of [<code>planPrompt</code>](#module_planPrompt)  
 
@@ -639,7 +660,8 @@ The first request: the instructions and the context.
 <a name="module_planPrompt.fixMessage"></a>
 
 ### planPrompt.fixMessage ⇒ <code>Object</code>
-The fix round's message: the exact errors, and the whole plan again.
+The fix round's message: the exact errors, and the whole plan again. The errors quote exercise names, so they must come
+from checks on hideNames(context).
 
 **Kind**: static constant of [<code>planPrompt</code>](#module_planPrompt)  
 **Returns**: <code>Object</code> - a user message  
@@ -1024,8 +1046,8 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 ## planContext
 What a plan is built from, gathered by code (never by the model): the exercises this gym's equipment allows, each
 with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (planSchedule.js). The same context goes to the model
-and to the checks. LJS-2, 2026-11-26.
+muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
+only gets the fields in planRequest. LJS-2, 2026-11-26.
 
 
 * [planContext](#module_planContext)
@@ -1640,7 +1662,7 @@ Whether the equipment can make exactly this weight, in its own unit.
 | daysPerWeek | <code>number</code> | most training days in a week |
 | [trainingDays] | <code>Array.&lt;number&gt;</code> | the only weekdays to train on (1 Monday to 7 Sunday); any day when absent |
 | sessionMinutes | <code>number</code> | longest session |
-| [style] | <code>string</code> | how the person trains, in plain words, for the model |
+| [style] | <code>Array.&lt;string&gt;</code> | how the person trains, in the app's fixed words (PLAN_STYLES in planRequest/styleText.js) |
 | [setsPerExercise] | <code>Object</code> | sets an exercise may have (the general limits when absent) |
 | [minDaysPerMuscle] | <code>number</code> | days a week every muscle group is worked (a lighter or taper week too; not the test week) |
 | [firstExercise] | <code>string</code> | an exercise id every session starts with |
@@ -2509,6 +2531,57 @@ Read CSV text with a header row into objects keyed by the header's names.
 | --- | --- |
 | text | <code>string</code> | 
 
+<a name="PLAN_STYLES"></a>
+
+## PLAN\_STYLES
+How a person can say they train, in the app's fixed words: each has the sentence the model reads. A profile names
+the words, so nobody's own text reaches the model (WP-35, design D6). WP-21 adds more styles here.
+
+**Kind**: global constant  
+<a name="styleText"></a>
+
+## styleText ⇒ <code>string</code>
+A profile's style words as the sentences the model reads. A word that isn't one of PLAN_STYLES is refused instead of
+sent, and so is free text.
+
+**Kind**: global constant  
+**Returns**: <code>string</code> - '' when there are none  
+
+| Param | Type |
+| --- | --- |
+| [words] | <code>Array.&lt;string&gt;</code> | 
+
+<a name="planRequest"></a>
+
+## planRequest ⇒ <code>Object</code>
+What a plan request says about a person: the allowed fields of the context, and nothing else (WP-35, design D6 in
+tm doc WP/security-design). The checks keep using the whole context, on the person's side.
+
+Left out on purpose: every date (a last session is so many weeks ago, weeks are numbers), the names a person typed
+(hideNames), their height, the no-gos (those exercises just aren't in the list), and whether they are cutting or
+bulking (a week only says how fast weights may rise).
+
+**Kind**: global constant  
+**Returns**: <code>Object</code> - JSON-ready; a field with no value is left out when it's turned into text  
+
+| Param | Type |
+| --- | --- |
+| context | [<code>PlanContext</code>](#PlanContext) | 
+
+<a name="hideNames"></a>
+
+## hideNames ⇒ [<code>PlanContext</code>](#PlanContext)
+A plan context without the names a person typed: an exercise they made is 'custom exercise 1' (its muscles say what
+it is), and a machine goes by its equipment. Exercises from the shared catalog keep their names. The checks' errors
+name exercises and machines, so the errors a model reads come from this context too. WP-35, design D6.
+
+**Kind**: global constant  
+**Returns**: [<code>PlanContext</code>](#PlanContext) - a copy; the one given stays as it is  
+
+| Param | Type |
+| --- | --- |
+| context | [<code>PlanContext</code>](#PlanContext) | 
+
 <a name="logWorkout"></a>
 
 ## logWorkout
@@ -2543,7 +2616,8 @@ Update an existing workout entry - e.g. correcting the plan with what was actual
 <a name="addExercise"></a>
 
 ## addExercise
-Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give).
+Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give). It's marked `custom`:
+its name is the person's own text, so a plan request leaves it out (see planRequest).
 
 **Kind**: global constant  
 
@@ -3224,6 +3298,7 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | --- | --- | --- |
 | id | <code>string</code> |  |
 | name | <code>string</code> |  |
+| [custom] | <code>boolean</code> | the person made this exercise, so its name is theirs (never sent to a model) |
 | equipment | <code>Array.&lt;string&gt;</code> | equipment ids it needs, all in the gym |
 | loadedEquipment | <code>string</code> \| <code>null</code> | the one that takes the weight, or null |
 | load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder) |

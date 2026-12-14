@@ -88,7 +88,8 @@ export const updateWorkout = async (workoutId, { weight, unit, seconds, sets, re
 }
 
 /**
- * Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give).
+ * Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give). It's marked `custom`:
+ * its name is the person's own text, so a plan request leaves it out (see planRequest).
  * @param name
  * @param description
  * @param {Array<{muscleId: number, rank: number}>} muscleAssignments - one row per muscle this exercise works
@@ -96,7 +97,8 @@ export const updateWorkout = async (workoutId, { weight, unit, seconds, sets, re
 export const addExercise = async ({ name, description = '' }, muscleAssignments = []) => {
   const insertExerciseQuery = 'insert exercises values ' +
     `name = ${quote(name)}, ` +
-    `description = ${quote(description)}`
+    `description = ${quote(description)}, ` +
+    'custom = true'
   const [exerciseRows] = await query(insertExerciseQuery)
   const exercise = exerciseRows[0]
   for (const { muscleId, rank } of muscleAssignments) {
