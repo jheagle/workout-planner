@@ -1,7 +1,7 @@
 /**
  * What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
- * The rules in the instructions are written from the same numbers the checks use (LIMITS, PHASE_PACE), so the
- * prompt and the checks can't drift apart. LJS-2, 2026-11-27.
+ * The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
+ * request's maxRisePercent), so the prompt and the checks can't drift apart. LJS-2, 2026-11-27.
  *
  * Caching: the instructions never change and the context is the same in both rounds, so the context block is
  * marked for the prompt cache and the fix round reads it from there.
@@ -9,7 +9,7 @@
  */
 
 import { ACTIVITY_MUSCLE_GROUPS, formatErrors, LIMITS } from './planChecks.js'
-import { PHASE_PACE } from './planSchedule.js'
+import { planRequest } from './planRequest/planRequest.js'
 
 const percent = share => `${Math.round(share * 1000) / 10}%`
 
@@ -19,21 +19,21 @@ const percent = share => `${Math.round(share * 1000) / 10}%`
  */
 export const planInstructions = () => [
   'You write strength training plans for one person, toward one goal: a lift, for a number of reps, by the end of a number of weeks.',
-  'The context (JSON) has everything you need: the goal, the gym (equipment, days a week, session length), the schedule of weeks, ' +
+  'The context (JSON) has everything you need: the goal, the days a week and session length, the schedule of weeks, ' +
   'the exercises this gym allows (with the muscles each works, its share of the work, the last session and an estimated one-rep max), ' +
   'the muscles that need more work now (needsPriority) and the person\'s bodyweight (null when unknown). Use only what is in it.',
   '',
   'Rules (code checks every one; a plan that breaks any is sent back):',
   '- One entry in weeks per week of the goal, numbered from 1. At most profile.daysPerWeek training days a week, each on its own dayOfWeek (1 Monday to 7 Sunday); ' +
   'when profile.trainingDays is set, only on those days.',
-  '- exerciseId is an id from context.exercises. Never an exercise on profile.avoid; every exercise on profile.mustInclude in every week. ' +
+  '- exerciseId is an id from context.exercises. Every exercise on profile.mustInclude in every week. ' +
   'When profile.firstExercise is set, every session starts with it (a warm-up). On a day with the goal lift, the goal lift comes next ' +
   '(or first, with no firstExercise): nothing before it.',
   `- sets from ${LIMITS.minSets} to ${LIMITS.maxSets} (or profile.setsPerExercise.min to max, when set), reps from ${LIMITS.minReps} to ${LIMITS.maxReps}, whole numbers.`,
   '- profile.repMaxes (by exercise id) is the most reps the person can do of a bodyweight exercise. Plan no more than that in one set, and with 2+ sets ' +
   `no more than ${percent(LIMITS.multiSetRepShare)} of it a set (rounded down). To build past it, add an assisted version of the exercise when there is one.`,
   '- An exercise with a loadedEquipment names it as equipmentId and has a weight its load can make: in load.unit, ' +
-  'load.min + a whole number of load.step, never above load.max (load.addOns are not used). An exercise without one has equipmentId null and weight null.',
+  'load.min + a whole number of load.step, never above load.max. An exercise without one has equipmentId null and weight null.',
   '- An exercise with addedEquipment (a dip belt) is done at bodyweight (equipmentId null, weight null) or with weight added: equipmentId addedEquipment and a weight ' +
   'addedLoad can make, the same way. The added weight climbs by the total: bodyweight plus the added weight rises no faster than any other lift (below), ' +
   'and its estimatedMax is of that total. Bodyweight reps (profile.repMaxes) don\'t limit sets with weight added.',
@@ -48,8 +48,8 @@ export const planInstructions = () => [
   `- When profile.minDaysPerMuscle is set, every muscle group (exercises[].muscles[].groupId) gets ${LIMITS.workedDaySets}+ weighted set on that many days of each week, except the test week.`,
   '- profile.otherTraining is other training on fixed weekdays. On its day and the day before, the muscle groups it uses get fewer than ' +
   `${LIMITS.hardDaySets} weighted sets each (${Object.entries(ACTIVITY_MUSCLE_GROUPS).map(([activity, groups]) => `${activity}: groups ${groups.join(', ')}`).join('; ')}).`,
-  '- Each lift starts from its last session. Its top weight rises at most this much from one week to the next ' +
-  `(or one step of its load, when that is more): ${Object.entries(PHASE_PACE).map(([phase, { maxJump }]) => `${percent(maxJump)} in a ${phase} week`).join(', ')}. ` +
+  '- Each lift starts from its last session. Its top weight rises at most schedule[].maxRisePercent percent from the week before ' +
+  '(or one step of its load, when that is more). ' +
   'Dropping is always fine.',
   '- Follow schedule[].kind for each week:',
   '  - build: normal training; the weights climb.',
@@ -67,7 +67,7 @@ export const planInstructions = () => [
 ].join('\n')
 
 /**
- * The first request: the instructions and the context.
+ * The first request: the instructions and the context, cut down to the fields a request may have (planRequest).
  * @param {PlanContext} context
  * @returns {{system: string, messages: Array<Object>}}
  */
@@ -76,14 +76,15 @@ export const buildPrompt = context => ({
   messages: [{
     role: 'user',
     content: [
-      { type: 'text', text: `Context:\n${JSON.stringify(context)}`, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: `Context:\n${JSON.stringify(planRequest(context))}`, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: 'Write the plan.' }
     ]
   }]
 })
 
 /**
- * The fix round's message: the exact errors, and the whole plan again.
+ * The fix round's message: the exact errors, and the whole plan again. The errors quote exercise names, so they must come
+ * from checks on hideNames(context).
  * @param {PlanError[]} errors
  * @returns {Object} a user message
  */

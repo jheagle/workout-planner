@@ -9,6 +9,7 @@
 import { buildPlanContext } from './planContext.js'
 import { checkGoal, checkPlan } from './planChecks.js'
 import { buildPrompt, fixMessage } from './planPrompt.js'
+import { hideNames } from './planRequest/hideNames.js'
 import { planSchema } from './planSchema.js'
 
 /**
@@ -59,11 +60,12 @@ const attempt = async ({ model, context, fixRounds, rounds, fallback }) => {
       record({ plan: null, errors, usage: error.usage || null, model: error.model || model.name, failed: reason })
       return { status: 'model-error', reason, plan: lastPlan(), errors }
     }
-    const errors = reply.plan ? checkPlan(reply.plan, context) : [{ path: '', message: 'the reply was not a JSON plan' }]
+    const errorsIn = checked => reply.plan ? checkPlan(reply.plan, checked) : [{ path: '', message: 'the reply was not a JSON plan' }]
+    const errors = errorsIn(context)
     record({ plan: reply.plan, errors, usage: reply.usage, model: reply.model })
     if (!errors.length) return { status: 'ok', plan: reply.plan, errors }
-    // The reply goes back exactly as it came (thinking blocks included), then the errors
-    if (round < fixRounds) messages.push({ role: 'assistant', content: reply.content }, fixMessage(errors))
+    // The reply goes back exactly as it came (thinking blocks included), then the errors, without the person's own names
+    if (round < fixRounds) messages.push({ role: 'assistant', content: reply.content }, fixMessage(errorsIn(hideNames(context))))
   }
   const last = mine[mine.length - 1]
   return { status: 'failed', plan: last.plan, errors: last.errors }

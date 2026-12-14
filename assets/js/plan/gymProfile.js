@@ -43,8 +43,7 @@ export const joshuaProfile = {
   // WP-9: dated entries in database/body_weights win over this; it's only the fallback when there are none
   bodyweight: null,
   height: { amount: 177, unit: 'cm' }, // from his Garmin profile (WP-9, 2026-12-06)
-  style: 'Full body every session. Usually 2 hard sets per exercise, taken near failure (about 1 rep left); a third set ' +
-    'only to find the weight on a new machine, on a strong day, or as a lighter back-off set at the end.',
+  style: ['full-body', 'two-hard-sets', 'third-set-when-useful'],
   setsPerExercise: { min: 1, max: 3 },
   minDaysPerMuscle: 2, // every muscle group worked on both days
   firstExercise: PULL_UPS, // slow pull-ups to start every session
@@ -158,7 +157,7 @@ export const joshuaProfile = {
  * @property {number} daysPerWeek - most training days in a week
  * @property {number[]} [trainingDays] - the only weekdays to train on (1 Monday to 7 Sunday); any day when absent
  * @property {number} sessionMinutes - longest session
- * @property {string} [style] - how the person trains, in plain words, for the model
+ * @property {string[]} [style] - how the person trains, in the app's fixed words (PLAN_STYLES in planRequest/styleText.js)
  * @property {{min: number, max: number}} [setsPerExercise] - sets an exercise may have (the general limits when absent)
  * @property {number} [minDaysPerMuscle] - days a week every muscle group is worked (a lighter or taper week too; not
  * the test week)
