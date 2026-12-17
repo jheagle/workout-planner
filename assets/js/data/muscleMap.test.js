@@ -10,21 +10,26 @@ const databasePath = 'muscle-map-test-database/'
 setUp.setDefaults(databasePath)
 
 describe('the muscle map data', () => {
-  const ids = new Set(muscles.map(muscle => muscle._id))
+  const keys = new Set(muscles.map(muscle => muscle.key))
 
-  test('every region names a muscle that exists and has no parent itself', () => {
-    muscles.filter(muscle => muscle.parent_id).forEach(region => {
-      const parent = muscles.find(muscle => muscle._id === region.parent_id)
+  test('every key is unique', () => {
+    expect(keys.size).toBe(muscles.length)
+  })
+
+  test('every region names a muscle that exists, comes before it and has no parent itself', () => {
+    muscles.filter(muscle => muscle.parent).forEach(region => {
+      const parent = muscles.find(muscle => muscle.key === region.parent)
       expect(parent).toBeDefined()
-      expect(parent.parent_id).toBeUndefined()
+      expect(parent.parent).toBeUndefined()
+      expect(muscles.indexOf(parent)).toBeLessThan(muscles.indexOf(region))
     })
   })
 
   test.each(Object.entries(exerciseShares))('%s links only to known muscles, never to a muscle split into regions, with shares of 0-100 and one at 100', (name, shares) => {
-    const parents = new Set(muscles.filter(muscle => muscle.parent_id).map(muscle => muscle.parent_id))
-    Object.entries(shares).forEach(([muscleId, share]) => {
-      expect(ids.has(muscleId)).toBe(true)
-      expect(parents.has(muscleId)).toBe(false)
+    const parents = new Set(muscles.filter(muscle => muscle.parent).map(muscle => muscle.parent))
+    Object.entries(shares).forEach(([key, share]) => {
+      expect(keys.has(key)).toBe(true)
+      expect(parents.has(key)).toBe(false)
       expect(share).toBeGreaterThan(0)
       expect(share).toBeLessThanOrEqual(100)
     })
@@ -33,7 +38,7 @@ describe('the muscle map data', () => {
 
   test('every exercise with equipment has shares, and names equipment that exists or is added', () => {
     const known = new Set(['barbell', 'bench', 'dumbbells', 'machine', 'cable_machine', 'suspension_trainer_trx', 'smith_machine',
-      'dip_bars', 'pull_up_bar', 'ez_bar', 'decline_bench', ...equipment.map(item => item._id)])
+      'dip_bars', 'pull_up_bar', 'ez_bar', 'decline_bench', ...equipment.map(item => item.key)])
     Object.entries(exerciseEquipment).forEach(([name, needed]) => {
       expect(exerciseShares[name]).toBeDefined()
       needed.forEach(id => expect(known.has(id)).toBe(true))
@@ -56,9 +61,11 @@ describe('applyMuscleMap', () => {
 
     const [[deadlift]] = await query("read exercises where name = 'Deadlift'")
     const [links] = await query(`read exercise_muscle where exercise_id = ${quote(String(deadlift._id))}`)
-    expect(Object.fromEntries(links.map(link => [String(link.muscle_id), link.muscle_rank]))).toEqual(exerciseShares.Deadlift)
-    const [[upperChest]] = await query("read muscles where _id = 'chest_upper'")
-    expect(upperChest.parent_id).toBe('11')
+    const [storedMuscles] = await query('read muscles')
+    const keyOf = new Map(storedMuscles.map(muscle => [muscle._id, muscle.key]))
+    expect(Object.fromEntries(links.map(link => [keyOf.get(link.muscle_id), link.muscle_rank]))).toEqual(exerciseShares.Deadlift)
+    const [[upperChest]] = await query("read muscles where key = 'chest_upper'")
+    expect(keyOf.get(upperChest.parent_id)).toBe('chest')
 
     expect(report.equipmentAdded).toEqual(equipment.map(item => item.name))
     await query("insert exercises values name = 'Box Jumps', description = ''")
@@ -67,7 +74,8 @@ describe('applyMuscleMap', () => {
     expect(withBox.equipmentLinks).toBe(1)
     const [[box]] = await query("read exercises where name = 'Box Jumps'")
     const [boxGear] = await query(`read exercise_equipment where exercise_id = ${quote(String(box._id))}`)
-    expect(boxGear.map(link => link.equipment_id)).toEqual(['plyo_box'])
+    const [[plyoBox]] = await query("read equipment where key = 'plyo_box'")
+    expect(boxGear.map(link => link.equipment_id)).toEqual([plyoBox._id])
 
     const again = await applyMuscleMap(query, quote)
     expect(again.equipmentLinks).toBe(0)

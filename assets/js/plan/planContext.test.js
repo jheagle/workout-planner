@@ -1,5 +1,5 @@
 import { assistedStart, buildPlanContext, currentBodyweight, estimateMax } from './planContext.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
+import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
 
 const build = (overrides = {}) => buildPlanContext({
   goal: fixtureGoal(),
@@ -43,8 +43,8 @@ describe('buildPlanContext', () => {
   test('lists muscles by share, regions under their muscle\'s name', () => {
     const bench = build().exercises.find(exercise => exercise.id === 'bench')
     expect(bench.muscles).toEqual([
-      { muscleId: '15', groupId: '11', name: 'Pectorals: Mid and lower chest', share: 100 },
-      { muscleId: '14', groupId: '14', name: 'Triceps', share: 50 }
+      { muscleId: 'chest_mid_lower', groupId: 'chest', name: 'Pectorals: Mid and lower chest', share: 100 },
+      { muscleId: 'triceps', groupId: 'triceps', name: 'Triceps', share: 50 }
     ])
   })
 
@@ -134,7 +134,7 @@ describe('added weight (a dip belt)', () => {
     return {
       ...base,
       exercises: [...base.exercises, { _id: 'dips', name: 'Dips' }],
-      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: 'dip_bars' }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: equipmentId('dip_bars') }],
       workouts: [...base.workouts,
         { exercise_id: 'dips', date: '2026-11-20', sets: 2, reps: 10, weight: '45', unit: 'lbs' },
         { exercise_id: 'dips', date: '2026-11-23', sets: 1, reps: 15 }],

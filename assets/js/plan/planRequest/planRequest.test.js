@@ -1,6 +1,6 @@
 import { generatePlan } from '../generatePlan.js'
 import { buildPlanContext } from '../planContext.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } from '../planFixture.js'
+import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, muscleId, validPlan } from '../planFixture.js'
 import { fakePlanModel } from '../planModel.js'
 import { planRequest } from './planRequest.js'
 
@@ -46,8 +46,8 @@ const everything = () => {
     { _id: 'mine', name: 'PRIVATE knee rehab press', custom: true, description: note },
     { _id: 'no-go', name: 'PRIVATE no-go' }
   )
-  rows.exerciseMuscle.push({ exercise_id: 'mine', muscle_id: '12', muscle_rank: 100 }, { exercise_id: 'assisted-pullup', muscle_id: '9', muscle_rank: 100 })
-  rows.exerciseEquipment.push({ exercise_id: 'mine', equipment_id: 'machine' }, { exercise_id: 'assisted-pullup', equipment_id: 'assisted_machine' })
+  rows.exerciseMuscle.push({ exercise_id: 'mine', muscle_id: muscleId('quads'), muscle_rank: 100 }, { exercise_id: 'assisted-pullup', muscle_id: muscleId('lats'), muscle_rank: 100 })
+  rows.exerciseEquipment.push({ exercise_id: 'mine', equipment_id: equipmentId('machine') }, { exercise_id: 'assisted-pullup', equipment_id: equipmentId('assisted_machine') })
   rows.workouts = rows.workouts.map(workout => ({ ...workout, note }))
   rows.bodyWeights = [{ date: '2026-11-20', weight: '180', unit: 'lbs', note }]
   const base = fixtureProfile()

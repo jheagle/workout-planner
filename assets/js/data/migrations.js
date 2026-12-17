@@ -5,6 +5,7 @@
  * @module migrations
  */
 import { readWeightText } from './units.js'
+import { uuidPrimaryKeys } from './uuidPrimaryKeys.js'
 
 /**
  * The fields of a record.
@@ -97,6 +98,18 @@ export const migrations = [
       await query('alter exercises add custom boolean optional')
       return { added: 'exercises.custom' }
     }
+  },
+  {
+    // WP-60: a UUID primary key on every record; muscles, equipment and categories keep their readable name as `key`.
+    // A database without these records (a test that builds only a few) has nothing to change
+    name: '2026-12-17 uuid primary keys',
+    applied: async query => {
+      const [records] = await query('show records')
+      const needed = ['muscles', 'equipment', 'categories', 'exercises', 'workouts', 'exercise_muscle', 'exercise_equipment',
+        'exercise_category', 'planned_workouts', 'plans']
+      return !needed.every(record => records.includes(record)) || (await fieldsOf(query, 'muscles')).includes('key')
+    },
+    up: uuidPrimaryKeys
   }
 ]
 

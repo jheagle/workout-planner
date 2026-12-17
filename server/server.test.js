@@ -3,7 +3,7 @@
  */
 import { setUp } from 'test-filesystem'
 import { configure, query, quote } from '../assets/js/data/index.js'
-import { createTestDatabase } from '../assets/js/data/testDatabase.js'
+import { createTestDatabase, muscle } from '../assets/js/data/testDatabase.js'
 import { localDate } from '../assets/js/data/localDate.js'
 import { savePlan } from '../assets/js/plan/savePlan.js'
 import { createApp, plannedDaysParams } from './server.js'
@@ -16,15 +16,17 @@ setUp.setDefaults(databasePath)
 
 let server
 let baseUrl
-// The seed rows' generated ids: the Bench Press exercise, and the first workout
+// The seed rows' generated ids: the Bench Press exercise, the first workout, and a muscle's by key
 let benchPress
 let firstWorkout
+let muscleId
 
 beforeEach(async () => {
   await setUp.beforeEach()
   const inserted = await createTestDatabase(databasePath)
   benchPress = inserted.exercises.find(row => row.name === 'Bench Press')._id
   firstWorkout = inserted.workouts[0]._id
+  muscleId = key => muscle(key)(inserted)
   server = createApp()
   await new Promise(resolve => server.listen(0, resolve))
   baseUrl = `http://localhost:${server.address().port}`
@@ -44,14 +46,14 @@ describe('workout-planner API', () => {
   })
 
   test('GET /api/exercises-for-muscle returns exercises linked to a real muscle', async () => {
-    const response = await fetch(`${baseUrl}/api/exercises-for-muscle?muscleId=11`)
+    const response = await fetch(`${baseUrl}/api/exercises-for-muscle?muscleId=${muscleId('chest')}`)
     const body = await response.json()
     expect(body).toHaveLength(1)
     expect(body[0].name).toBe('Bench Press')
   })
 
   test('GET /api/exercises-for-muscle returns nothing for a muscle with no linked exercise yet', async () => {
-    const response = await fetch(`${baseUrl}/api/exercises-for-muscle?muscleId=2`)
+    const response = await fetch(`${baseUrl}/api/exercises-for-muscle?muscleId=${muscleId('biceps')}`)
     const body = await response.json()
     expect(body).toHaveLength(0)
   })
@@ -97,7 +99,7 @@ describe('workout-planner API', () => {
       body: JSON.stringify({
         name: 'Overhead Press',
         description: 'Standing barbell press',
-        muscleAssignments: [{ muscleId: 4, rank: 100 }]
+        muscleAssignments: [{ muscleId: muscleId('delts'), rank: 100 }]
       })
     })
     const body = await response.json()

@@ -12,26 +12,37 @@ import { migrate } from './migrations.js'
 export const exercise = name => inserted => inserted.exercises.find(row => row.name === name)._id
 
 /**
- * The rows every test database starts with: the app's original seed data (14 muscles, 3 exercises each linked to one
+ * A value that is the _id of the muscle with this key, once it's inserted (ids are generated, WP-60).
+ * @param {string} key - e.g. 'chest'
+ * @returns {function(Object<string, Array<Object>>): string}
+ */
+export const muscle = key => inserted => inserted.muscles.find(row => row.key === key)._id
+
+/**
+ * The rows every test database starts with: the app's original seed data (14 muscles, by key, 3 exercises each linked to one
  * muscle, and 6 workouts on 2024-06-02 and 2024-06-05). Fixed here, so tests never depend on the real database/,
  * which changes with every workout logged.
  */
 export const seedRows = {
   muscles: [
-    { _id: '1', name: 'Abdominal', alias: 'abs', image: '../img/abdominals.jpg' },
-    { _id: '2', name: 'Biceps', alias: '', image: '' },
-    { _id: '3', name: 'Calves', alias: '', image: '' },
-    { _id: '4', name: 'Deltoids', alias: 'shoulders', image: '' },
-    { _id: '5', name: 'Erector Spinae', alias: 'mid back, along spine', image: '' },
-    { _id: '6', name: 'Forearms', alias: '', image: '' },
-    { _id: '7', name: 'Gluteus Maximus', alias: 'glutes', image: '' },
-    { _id: '8', name: 'Hamstrings', alias: '', image: '' },
-    { _id: '9', name: 'Latissimus Dorsi', alias: 'outer lower back', image: '' },
-    { _id: '10', name: 'Obliques', alias: 'outer abs', image: '' },
-    { _id: '11', name: 'Pectorals', alias: 'chest', image: '' },
-    { _id: '12', name: 'Quadriceps', alias: 'quads', image: '' },
-    { _id: '13', name: 'Trapezius', alias: 'upper back', image: '' },
-    { _id: '14', name: 'Triceps', alias: '', image: '' }
+    { key: 'abs', name: 'Abdominal', alias: 'abs', image: '../img/abdominals.jpg' },
+    { key: 'biceps', name: 'Biceps', alias: '', image: '' },
+    { key: 'calves', name: 'Calves', alias: '', image: '' },
+    { key: 'delts', name: 'Deltoids', alias: 'shoulders', image: '' },
+    { key: 'erector_spinae', name: 'Erector Spinae', alias: 'mid back, along spine', image: '' },
+    { key: 'forearms', name: 'Forearms', alias: '', image: '' },
+    { key: 'glutes', name: 'Gluteus Maximus', alias: 'glutes', image: '' },
+    { key: 'hamstrings', name: 'Hamstrings', alias: '', image: '' },
+    { key: 'lats', name: 'Latissimus Dorsi', alias: 'outer lower back', image: '' },
+    { key: 'obliques', name: 'Obliques', alias: 'outer abs', image: '' },
+    { key: 'chest', name: 'Pectorals', alias: 'chest', image: '' },
+    { key: 'quads', name: 'Quadriceps', alias: 'quads', image: '' },
+    { key: 'traps', name: 'Trapezius', alias: 'upper back', image: '' },
+    { key: 'triceps', name: 'Triceps', alias: '', image: '' }
+  ],
+  // Equipment a saved plan names (WP-60: plans name it by key, planned workouts store its id)
+  equipment: [
+    { key: 'barbell', name: 'barbell' }
   ],
   exercises: [
     { name: 'Bench Press', description: '' },
@@ -39,9 +50,9 @@ export const seedRows = {
     { name: 'Squat', description: '' }
   ],
   exercise_muscle: [
-    { exercise_id: exercise('Bench Press'), muscle_id: '11', muscle_rank: 100 },
-    { exercise_id: exercise('Deadlift'), muscle_id: '8', muscle_rank: 100 },
-    { exercise_id: exercise('Squat'), muscle_id: '12', muscle_rank: 100 }
+    { exercise_id: exercise('Bench Press'), muscle_id: muscle('chest'), muscle_rank: 100 },
+    { exercise_id: exercise('Deadlift'), muscle_id: muscle('hamstrings'), muscle_rank: 100 },
+    { exercise_id: exercise('Squat'), muscle_id: muscle('quads'), muscle_rank: 100 }
   ],
   workouts: [
     { exercise_id: exercise('Bench Press'), weight: '115', unit: 'lbs', reps: 10, sets: 3, note: '', order: 0, date: '2024-06-02' },

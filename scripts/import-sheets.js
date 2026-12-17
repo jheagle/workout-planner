@@ -78,13 +78,20 @@ parsed.workouts.forEach(workout => { workout.exercise = aliased(workout.exercise
 
 configure({ databasePath })
 const run = async () => {
-  await query(`create if not exists categories (_id string, name string, kind string, primary key (_id));
+  await query(`create if not exists categories (_id string auto, key string, name string, kind string, primary key (_id), unique (key));
     create if not exists exercise_category (_id string auto, exercise_id string, category_id string, primary key (_id),
       foreign key (exercise_id) references exercises (_id), foreign key (category_id) references categories (_id));
-    create if not exists equipment (_id string, name string, primary key (_id));
+    create if not exists equipment (_id string auto, key string, name string, primary key (_id), unique (key));
     create if not exists exercise_equipment (_id string auto, exercise_id string, equipment_id string, primary key (_id),
       foreign key (exercise_id) references exercises (_id), foreign key (equipment_id) references equipment (_id))`)
 
+  // The id of a category or equipment row by its key, inserting the row (with these other values) when it's missing
+  const idForKey = async (record, key, values) => {
+    const [[known]] = await query(`read ${record} where key = ${quote(key)}`)
+    if (known) return known._id
+    const [[inserted]] = await query(`insert ${record} values key = ${quote(key)}, ${values}`)
+    return inserted._id
+  }
   const report = { exercisesAdded: [], exercisesRenamed: [], workoutsAdded: 0, workoutsSkipped: 0, equipment: [] }
 
   // Exercises: existing ones by name (renamed where the sheet calls them something else), new ones created
@@ -133,10 +140,10 @@ const run = async () => {
     seen.add(`${key}|${area}`)
     const exerciseId = String(byKey.get(key)._id)
     if (dryRun) continue
-    const [category] = await query(`read categories where _id = ${quote(area)}`)
-    if (!category.length) await query(`insert categories values _id = ${quote(area)}, name = ${quote(area[0].toUpperCase() + area.slice(1))}, kind = 'area'`)
+    // Categories and equipment by key; links store their ids (WP-60)
+    const categoryId = await idForKey('categories', area, `name = ${quote(area[0].toUpperCase() + area.slice(1))}, kind = 'area'`)
     const [linked] = await query(`read exercise_category where exercise_id = ${quote(exerciseId)}`)
-    if (!linked.some(link => link.category_id === area)) await query(`insert exercise_category values exercise_id = ${quote(exerciseId)}, category_id = ${quote(area)}`)
+    if (!linked.some(link => link.category_id === categoryId)) await query(`insert exercise_category values exercise_id = ${quote(exerciseId)}, category_id = ${quote(categoryId)}`)
   }
 
   // Equipment: guessed from names, only for exercises that have none linked yet (so Joshua's corrections stay)
@@ -148,9 +155,8 @@ const run = async () => {
     const [linked] = await query(`read exercise_equipment where exercise_id = ${quote(exerciseId)}`)
     if (linked.length) continue
     for (const name of guesses) {
-      const [known] = await query(`read equipment where _id = ${quote(slug(name))}`)
-      if (!known.length) await query(`insert equipment values _id = ${quote(slug(name))}, name = ${quote(name)}`)
-      await query(`insert exercise_equipment values exercise_id = ${quote(exerciseId)}, equipment_id = ${quote(slug(name))}`)
+      const equipmentId = await idForKey('equipment', slug(name), `name = ${quote(name)}`)
+      await query(`insert exercise_equipment values exercise_id = ${quote(exerciseId)}, equipment_id = ${quote(equipmentId)}`)
     }
   }
 

@@ -3,7 +3,7 @@
  */
 import { setUp } from 'test-filesystem'
 import { configure } from './index.js'
-import { createTestDatabase } from './testDatabase.js'
+import { createTestDatabase, muscle } from './testDatabase.js'
 import {
   getMusclePriority,
   getExercisesForMuscle,
@@ -17,14 +17,17 @@ const databasePath = 'workout-queries-test-database/'
 configure({ databasePath })
 setUp.setDefaults(databasePath)
 
-// The seed rows, with their generated ids (benchPress is the Bench Press exercise's id, firstWorkout the first workout's)
+// The seed rows, with their generated ids (benchPress is the Bench Press exercise's id, firstWorkout the first workout's,
+// muscleId a muscle's id by key)
 let benchPress
 let firstWorkout
+let muscleId
 beforeEach(() => setUp.beforeEach()
   .then(() => createTestDatabase(databasePath))
   .then(inserted => {
     benchPress = inserted.exercises.find(row => row.name === 'Bench Press')._id
     firstWorkout = inserted.workouts[0]._id
+    muscleId = key => muscle(key)(inserted)
   }))
 afterEach(setUp.afterEach)
 
@@ -36,14 +39,14 @@ describe('workoutQueries', () => {
   })
 
   test('getExercisesForMuscle finds the real exercise linked to a real muscle', async () => {
-    // Pectorals (_id 11) is linked to Bench Press in the seed data
-    const exercises = await getExercisesForMuscle(11)
+    // Pectorals is linked to Bench Press in the seed data
+    const exercises = await getExercisesForMuscle(muscleId('chest'))
     expect(exercises).toHaveLength(1)
     expect(exercises[0].name).toBe('Bench Press')
   })
 
   test('getExercisesForMuscle returns nothing for a muscle with no linked exercise yet', async () => {
-    const exercises = await getExercisesForMuscle(2) // Biceps - no real exercise links it yet
+    const exercises = await getExercisesForMuscle(muscleId('biceps')) // no real exercise links it yet
     expect(exercises).toHaveLength(0)
   })
 
@@ -125,14 +128,14 @@ describe('workoutQueries', () => {
   test('addExercise creates a real exercise and links it to the given muscles', async () => {
     const exercise = await addExercise(
       { name: 'Overhead Press', description: 'Standing barbell press' },
-      [{ muscleId: 4, rank: 100 }, { muscleId: 14, rank: 50 }] // Deltoids primary, Triceps secondary
+      [{ muscleId: muscleId('delts'), rank: 100 }, { muscleId: muscleId('triceps'), rank: 50 }] // Deltoids primary, Triceps secondary
     )
     expect(exercise.name).toBe('Overhead Press')
     expect(exercise.custom).toBe(true)
 
-    const deltoidExercises = await getExercisesForMuscle(4)
+    const deltoidExercises = await getExercisesForMuscle(muscleId('delts'))
     expect(deltoidExercises.map(row => row.name)).toContain('Overhead Press')
-    const tricepExercises = await getExercisesForMuscle(14)
+    const tricepExercises = await getExercisesForMuscle(muscleId('triceps'))
     expect(tricepExercises.map(row => row.name)).toContain('Overhead Press')
   })
 
