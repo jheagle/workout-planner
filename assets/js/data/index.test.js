@@ -14,7 +14,10 @@ afterEach(setUp.afterEach)
 describe('data', () => {
   test('describe() lists every record the real database/ defines', async () => {
     const entities = await describeEntities()
-    expect(entities).toEqual(['exercise_muscle.json', 'exercises.json', 'muscles.json', 'workouts.json', 'categories.json', 'exercise_category.json', 'equipment.json', 'exercise_equipment.json', 'body_weights.json', 'plans.json', 'planned_workouts.json'])
+    // In any order: a migration that rebuilds a record lists it again at the end (WP-60)
+    expect([...entities].sort()).toEqual(['body_weights.json', 'categories.json', 'equipment.json', 'exercise_category.json',
+      'exercise_equipment.json', 'exercise_muscle.json', 'exercises.json', 'muscles.json', 'planned_workouts.json', 'plans.json',
+      'workouts.json'])
   })
 
   test('query() reads workout rows', async () => {

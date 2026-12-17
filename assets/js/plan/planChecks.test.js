@@ -1,6 +1,6 @@
 import { buildPlanContext } from './planContext.js'
 import { checkGoal, checkPlan, formatErrors } from './planChecks.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } from './planFixture.js'
+import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, muscleId, validPlan } from './planFixture.js'
 
 const contextFor = ({ goal = fixtureGoal(), profile = fixtureProfile() } = {}) =>
   buildPlanContext({ goal, profile, rows: fixtureRows(), today: fixtureToday() })
@@ -374,8 +374,8 @@ describe('checkPlan with an assisted machine', () => {
     return {
       ...base,
       exercises: [...base.exercises, { _id: 'assisted', name: 'Assisted pull-up' }],
-      exerciseMuscle: [...base.exerciseMuscle, { exercise_id: 'assisted', muscle_id: '9', muscle_rank: 100 }],
-      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'assisted', equipment_id: 'assisted_machine' }],
+      exerciseMuscle: [...base.exerciseMuscle, { exercise_id: 'assisted', muscle_id: muscleId('lats'), muscle_rank: 100 }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'assisted', equipment_id: equipmentId('assisted_machine') }],
       workouts: [...base.workouts, { exercise_id: 'assisted', date: '2026-11-23', sets: 2, reps: 8, weight: '60', unit: 'lbs' }]
     }
   }
@@ -466,7 +466,7 @@ describe('checkPlan with added weight (a dip belt)', () => {
     return {
       ...base,
       exercises: [...base.exercises, { _id: 'dips', name: 'Dips' }],
-      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: 'dip_bars' }],
+      exerciseEquipment: [...base.exerciseEquipment, { exercise_id: 'dips', equipment_id: equipmentId('dip_bars') }],
       workouts: [...base.workouts, { exercise_id: 'dips', date: '2026-11-23', sets: 2, reps: 10, ...(lastWeight ? { weight: String(lastWeight), unit: 'lbs' } : {}) }],
       bodyWeights
     }

@@ -18,7 +18,8 @@ describe('getMusclePriority against a real database', () => {
     // exercise, so one of the two exercises got the other's rank
     const [[bench]] = await query("read exercises where name = 'Bench Press'")
     const [[fly]] = await query("insert exercises values name = 'Pec Fly', description = ''")
-    await query(`insert exercise_muscle values exercise_id = ${quote(String(fly._id))}, muscle_id = '11', muscle_rank = 50`)
+    const [[chest]] = await query("read muscles where key = 'chest'")
+    await query(`insert exercise_muscle values exercise_id = ${quote(String(fly._id))}, muscle_id = ${quote(chest._id)}, muscle_rank = 50`)
     await query(`insert workouts values exercise_id = ${quote(String(fly._id))}, sets = 2, reps = 10, order = 3, date = '2024-06-05'`)
 
     // 3 days after the seed data's most recent workout (2024-06-05)

@@ -28,7 +28,8 @@ export const dayDate = (monday, dayOfWeek) => {
  * @param {{exerciseId: string, weight: {amount: number, unit: string}, reps: number}} options.goal
  * @param {string} [options.model] - which model wrote it
  * @param {string} [options.created] - 'YYYY-MM-DD', today by default
- * @returns {{plan: Object, workouts: Array<Object>}} the plans row, and planned_workouts rows without plan_id
+ * @returns {{plan: Object, workouts: Array<Object>}} the plans row, and planned_workouts rows without plan_id (their
+ * equipment_id is still the equipment's key, as the plan names it; savePlan stores its id)
  */
 export const planRows = ({ plan, schedule, goal, model, created = localDate() }) => {
   const weeks = new Map(schedule.map(week => [week.week, week]))
@@ -86,12 +87,21 @@ const values = (row, quote) => `(${Object.entries(row)
  */
 export const savePlan = async (query, quote, options) => {
   const rows = planRows(options)
+  // The plan names equipment by key (barbell); a planned workout stores the equipment's id (WP-60)
+  const [equipment] = await query('read equipment')
+  const equipmentIds = new Map(equipment.map(item => [item.key, item._id]))
+  const workouts = rows.workouts.map(row => {
+    if (row.equipment_id === undefined) return row
+    const equipmentId = equipmentIds.get(row.equipment_id)
+    if (!equipmentId) throw new Error(`No equipment with the key ${row.equipment_id}`)
+    return { ...row, equipment_id: equipmentId }
+  })
   const [active] = await query("read plans where status = 'active'")
   for (const old of active) {
     await query(`update plans set status = 'replaced' where _id = ${quote(String(old._id))}`)
   }
   const [[saved]] = await query(`insert plans values ${values(rows.plan, quote)}`)
   const planId = String(saved._id)
-  await query(`insert planned_workouts values ${rows.workouts.map(row => values({ plan_id: planId, ...row }, quote)).join(', ')}`)
-  return { plan: saved, workouts: rows.workouts.length, replaced: active.length }
+  await query(`insert planned_workouts values ${workouts.map(row => values({ plan_id: planId, ...row }, quote)).join(', ')}`)
+  return { plan: saved, workouts: workouts.length, replaced: active.length }
 }
