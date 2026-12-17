@@ -23,7 +23,7 @@ const ASSISTED_DIPS = 'cf455583-b066-4618-8666-ae162a073b7f'
 
 /**
  * Joshua's gym and week, from his notes on 2026-11-27 (the full list, with what's still unknown, is in tm:
- * WP/equipment). The equipment ids are the ones in database/equipment.
+ * WP/equipment). The equipment is named by its key in database/equipment (WP-60).
  *
  * - Weights are pin-only: a stack's add-on (a 5 lb dial or slider) is a real option on the day, but plans don't
  *   rely on it ("the full pin step feels like a real weight"). Add-ons are listed in `addOns` for later.

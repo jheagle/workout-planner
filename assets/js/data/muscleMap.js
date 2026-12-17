@@ -15,48 +15,49 @@
 import { nameKey } from './sheetImport.js'
 
 /**
- * Every muscle. The first 14 keep the ids the app started with; a muscle with regions is a parent, and its regions
- * name it in `parent_id`.
- * @type {Array<{_id: string, name: string, alias: string, parent_id: (string|undefined)}>}
+ * Every muscle, by key (WP-60: the database gives each a UUID `_id`; code names muscles by key). The first 14 are the
+ * ones the app started with; a muscle with regions is a parent, and its regions name its key in `parent`, which is
+ * stored as the parent's id in `parent_id`. Parents come before their regions.
+ * @type {Array<{key: string, name: string, alias: string, parent: (string|undefined)}>}
  */
 export const muscles = [
-  { _id: '1', name: 'Abdominal', alias: 'abs' },
-  { _id: '2', name: 'Biceps', alias: '' },
-  { _id: '3', name: 'Calves', alias: '' },
-  { _id: 'gastrocnemius', name: 'Gastrocnemius', alias: 'calves, straight knee', parent_id: '3' },
-  { _id: 'soleus', name: 'Soleus', alias: 'calves, bent knee', parent_id: '3' },
-  { _id: '4', name: 'Deltoids', alias: 'shoulders' },
-  { _id: 'delt_front', name: 'Front deltoid', alias: 'front of the shoulder', parent_id: '4' },
-  { _id: 'delt_side', name: 'Side deltoid', alias: 'side of the shoulder', parent_id: '4' },
-  { _id: 'delt_rear', name: 'Rear deltoid', alias: 'back of the shoulder', parent_id: '4' },
-  { _id: '5', name: 'Erector Spinae', alias: 'lower back, along the spine' },
-  { _id: '6', name: 'Forearms', alias: 'grip' },
-  { _id: 'forearm_flexors', name: 'Forearm flexors', alias: 'grip, wrist curls', parent_id: '6' },
-  { _id: 'forearm_extensors', name: 'Forearm extensors', alias: 'back of the forearm', parent_id: '6' },
-  { _id: '7', name: 'Glutes', alias: 'glutes' },
-  { _id: 'glute_max', name: 'Gluteus maximus', alias: 'glutes', parent_id: '7' },
-  { _id: 'glute_medius', name: 'Gluteus medius', alias: 'side glutes, hip abductors', parent_id: '7' },
-  { _id: '8', name: 'Hamstrings', alias: 'back of the thigh' },
-  { _id: '9', name: 'Latissimus Dorsi', alias: 'lats' },
-  { _id: '10', name: 'Obliques', alias: 'sides of the abs' },
-  { _id: '11', name: 'Pectorals', alias: 'chest' },
-  { _id: 'chest_upper', name: 'Upper chest', alias: 'clavicular head', parent_id: '11' },
-  { _id: 'chest_mid_lower', name: 'Mid and lower chest', alias: 'sternocostal head', parent_id: '11' },
-  { _id: '12', name: 'Quadriceps', alias: 'quads' },
-  { _id: '13', name: 'Trapezius', alias: 'traps' },
-  { _id: 'traps_upper', name: 'Upper traps', alias: 'neck to shoulders', parent_id: '13' },
-  { _id: 'traps_mid_lower', name: 'Mid and lower traps', alias: 'between the shoulder blades', parent_id: '13' },
-  { _id: '14', name: 'Triceps', alias: '' },
-  { _id: 'triceps_long', name: 'Triceps long head', alias: 'worked most overhead', parent_id: '14' },
-  { _id: 'triceps_lateral_medial', name: 'Triceps lateral and medial heads', alias: 'worked most in pushdowns', parent_id: '14' },
-  { _id: 'rotator_cuff', name: 'Rotator cuff', alias: 'shoulder rotators' },
-  { _id: 'rhomboids', name: 'Rhomboids', alias: 'mid back' },
-  { _id: 'brachialis', name: 'Brachialis', alias: 'with brachioradialis: hammer and reverse curls' },
-  { _id: 'hip_flexors', name: 'Hip flexors', alias: 'front of the hip' },
-  { _id: 'adductors', name: 'Adductors', alias: 'inner thigh' }
+  { key: 'abs', name: 'Abdominal', alias: 'abs' },
+  { key: 'biceps', name: 'Biceps', alias: '' },
+  { key: 'calves', name: 'Calves', alias: '' },
+  { key: 'gastrocnemius', name: 'Gastrocnemius', alias: 'calves, straight knee', parent: 'calves' },
+  { key: 'soleus', name: 'Soleus', alias: 'calves, bent knee', parent: 'calves' },
+  { key: 'delts', name: 'Deltoids', alias: 'shoulders' },
+  { key: 'delt_front', name: 'Front deltoid', alias: 'front of the shoulder', parent: 'delts' },
+  { key: 'delt_side', name: 'Side deltoid', alias: 'side of the shoulder', parent: 'delts' },
+  { key: 'delt_rear', name: 'Rear deltoid', alias: 'back of the shoulder', parent: 'delts' },
+  { key: 'erector_spinae', name: 'Erector Spinae', alias: 'lower back, along the spine' },
+  { key: 'forearms', name: 'Forearms', alias: 'grip' },
+  { key: 'forearm_flexors', name: 'Forearm flexors', alias: 'grip, wrist curls', parent: 'forearms' },
+  { key: 'forearm_extensors', name: 'Forearm extensors', alias: 'back of the forearm', parent: 'forearms' },
+  { key: 'glutes', name: 'Glutes', alias: 'glutes' },
+  { key: 'glute_max', name: 'Gluteus maximus', alias: 'glutes', parent: 'glutes' },
+  { key: 'glute_medius', name: 'Gluteus medius', alias: 'side glutes, hip abductors', parent: 'glutes' },
+  { key: 'hamstrings', name: 'Hamstrings', alias: 'back of the thigh' },
+  { key: 'lats', name: 'Latissimus Dorsi', alias: 'lats' },
+  { key: 'obliques', name: 'Obliques', alias: 'sides of the abs' },
+  { key: 'chest', name: 'Pectorals', alias: 'chest' },
+  { key: 'chest_upper', name: 'Upper chest', alias: 'clavicular head', parent: 'chest' },
+  { key: 'chest_mid_lower', name: 'Mid and lower chest', alias: 'sternocostal head', parent: 'chest' },
+  { key: 'quads', name: 'Quadriceps', alias: 'quads' },
+  { key: 'traps', name: 'Trapezius', alias: 'traps' },
+  { key: 'traps_upper', name: 'Upper traps', alias: 'neck to shoulders', parent: 'traps' },
+  { key: 'traps_mid_lower', name: 'Mid and lower traps', alias: 'between the shoulder blades', parent: 'traps' },
+  { key: 'triceps', name: 'Triceps', alias: '' },
+  { key: 'triceps_long', name: 'Triceps long head', alias: 'worked most overhead', parent: 'triceps' },
+  { key: 'triceps_lateral_medial', name: 'Triceps lateral and medial heads', alias: 'worked most in pushdowns', parent: 'triceps' },
+  { key: 'rotator_cuff', name: 'Rotator cuff', alias: 'shoulder rotators' },
+  { key: 'rhomboids', name: 'Rhomboids', alias: 'mid back' },
+  { key: 'brachialis', name: 'Brachialis', alias: 'with brachioradialis: hammer and reverse curls' },
+  { key: 'hip_flexors', name: 'Hip flexors', alias: 'front of the hip' },
+  { key: 'adductors', name: 'Adductors', alias: 'inner thigh' }
 ]
 
-/** Short names used in the shares below. */
+/** Short names for the muscle keys used in the shares below. */
 const U = 'chest_upper'
 const M = 'chest_mid_lower'
 const FD = 'delt_front'
@@ -64,21 +65,21 @@ const SD = 'delt_side'
 const RD = 'delt_rear'
 const TL = 'triceps_long'
 const TLM = 'triceps_lateral_medial'
-const BI = '2'
+const BI = 'biceps'
 const BR = 'brachialis'
 const FF = 'forearm_flexors'
 const FE = 'forearm_extensors'
-const LATS = '9'
+const LATS = 'lats'
 const RH = 'rhomboids'
 const UT = 'traps_upper'
 const MT = 'traps_mid_lower'
 const RC = 'rotator_cuff'
-const ES = '5'
-const ABS = '1'
-const OBL = '10'
+const ES = 'erector_spinae'
+const ABS = 'abs'
+const OBL = 'obliques'
 const HF = 'hip_flexors'
-const Q = '12'
-const H = '8'
+const Q = 'quads'
+const H = 'hamstrings'
 const GX = 'glute_max'
 const GM = 'glute_medius'
 const ADD = 'adductors'
@@ -97,7 +98,7 @@ const pressTriceps = share => ({ [TLM]: share, [TL]: Math.round(share * 0.6 / 10
 const CORE = { [ABS]: 20, [OBL]: 20, [ES]: 20 }
 
 /**
- * Each exercise's muscles, by exercise name (matched without case or spacing) to muscle or region id and share.
+ * Each exercise's muscles, by exercise name (matched without case or spacing) to muscle or region key and share.
  * @type {Object<string, Object<string, number>>}
  */
 export const exerciseShares = {
@@ -297,13 +298,13 @@ export const exerciseShares = {
 
 /** Equipment added with WP-30 (the history used gear the sheet never did). */
 export const equipment = [
-  { _id: 'gymnastic_rings', name: 'gymnastic rings' },
-  { _id: 'glute_ham_developer', name: 'glute-ham developer (GHD)' },
-  { _id: 'plyo_box', name: 'plyo box' }
+  { key: 'gymnastic_rings', name: 'gymnastic rings' },
+  { key: 'glute_ham_developer', name: 'glute-ham developer (GHD)' },
+  { key: 'plyo_box', name: 'plyo box' }
 ]
 
 /**
- * The equipment each exercise needs, for exercises mapped after the sheet import (which set the rest). Only adds
+ * The equipment each exercise needs (by key), for exercises mapped after the sheet import (which set the rest). Only adds
  * links: an exercise's existing equipment stays. Bodyweight exercises need none.
  */
 export const exerciseEquipment = {
@@ -381,15 +382,19 @@ export const applyMuscleMap = async (query, quote) => {
 
   const report = { musclesAdded: [], musclesUpdated: [], exercisesLinked: 0, links: 0, unmapped: [], missing: [] }
   const [storedMuscles] = await query('read muscles')
+  // Each muscle's id by key, as stored or as inserted below
+  const muscleIds = new Map(storedMuscles.map(stored => [stored.key, stored._id]))
   for (const muscle of muscles) {
-    const stored = storedMuscles.find(each => String(each._id) === muscle._id)
+    const stored = storedMuscles.find(each => each.key === muscle.key)
+    const parentId = muscle.parent ? muscleIds.get(muscle.parent) : undefined
     const values = [`name = ${quote(muscle.name)}`, `alias = ${quote(muscle.alias)}`]
-    if (muscle.parent_id) values.push(`parent_id = ${quote(muscle.parent_id)}`)
+    if (parentId) values.push(`parent_id = ${quote(parentId)}`)
     if (!stored) {
-      await query(`insert muscles values _id = ${quote(muscle._id)}, ${values.join(', ')}, image = ''`)
+      const [[inserted]] = await query(`insert muscles values key = ${quote(muscle.key)}, ${values.join(', ')}, image = ''`)
+      muscleIds.set(muscle.key, inserted._id)
       report.musclesAdded.push(muscle.name)
-    } else if (stored.name !== muscle.name || (stored.alias ?? '') !== muscle.alias || (stored.parent_id ?? undefined) !== muscle.parent_id) {
-      await query(`update muscles set ${values.join(', ')} where _id = ${quote(muscle._id)}`)
+    } else if (stored.name !== muscle.name || (stored.alias ?? '') !== muscle.alias || stored.parent_id !== parentId) {
+      await query(`update muscles set ${values.join(', ')} where _id = ${quote(stored._id)}`)
       report.musclesUpdated.push(stored.name === muscle.name ? muscle.name : `${stored.name} -> ${muscle.name}`)
     }
   }
@@ -404,13 +409,14 @@ export const applyMuscleMap = async (query, quote) => {
       continue
     }
     mapped.add(nameKey(name))
-    const exerciseId = quote(String(exercise._id))
+    const exerciseId = quote(exercise._id)
+    const sharesById = Object.fromEntries(Object.entries(shares).map(([key, rank]) => [muscleIds.get(key), rank]))
     const [current] = await query(`read exercise_muscle where exercise_id = ${exerciseId}`)
-    const same = current.length === Object.keys(shares).length &&
-      current.every(link => shares[String(link.muscle_id)] === link.muscle_rank)
+    const same = current.length === Object.keys(sharesById).length &&
+      current.every(link => sharesById[link.muscle_id] === link.muscle_rank)
     if (!same) {
       if (current.length) await query(`delete exercise_muscle where exercise_id = ${exerciseId}`)
-      const rows = Object.entries(shares).map(([muscleId, rank]) => `(exercise_id = ${exerciseId}, muscle_id = ${quote(muscleId)}, muscle_rank = ${rank})`)
+      const rows = Object.entries(sharesById).map(([muscleId, rank]) => `(exercise_id = ${exerciseId}, muscle_id = ${quote(muscleId)}, muscle_rank = ${rank})`)
       await query(`insert exercise_muscle values ${rows.join(', ')}`)
     }
     report.exercisesLinked++
@@ -426,17 +432,21 @@ export const applyMuscleMap = async (query, quote) => {
   report.equipmentAdded = []
   report.equipmentLinks = 0
   const [storedEquipment] = await query('read equipment')
+  const equipmentIds = new Map(storedEquipment.map(stored => [stored.key, stored._id]))
   for (const item of equipment) {
-    if (storedEquipment.some(each => String(each._id) === item._id)) continue
-    await query(`insert equipment values _id = ${quote(item._id)}, name = ${quote(item.name)}`)
+    if (equipmentIds.has(item.key)) continue
+    const [[inserted]] = await query(`insert equipment values key = ${quote(item.key)}, name = ${quote(item.name)}`)
+    equipmentIds.set(item.key, inserted._id)
     report.equipmentAdded.push(item.name)
   }
   const [equipmentLinks] = await query('read exercise_equipment')
   for (const [name, needed] of Object.entries(exerciseEquipment)) {
     const exercise = byKey.get(nameKey(name))
     if (!exercise) continue
-    const have = new Set(equipmentLinks.filter(link => String(link.exercise_id) === String(exercise._id)).map(link => String(link.equipment_id)))
-    const rows = needed.filter(id => !have.has(id)).map(id => `(exercise_id = ${quote(String(exercise._id))}, equipment_id = ${quote(id)})`)
+    const have = new Set(equipmentLinks.filter(link => link.exercise_id === exercise._id).map(link => link.equipment_id))
+    const rows = needed.map(key => equipmentIds.get(key))
+      .filter(id => !have.has(id))
+      .map(id => `(exercise_id = ${quote(exercise._id)}, equipment_id = ${quote(id)})`)
     if (rows.length) await query(`insert exercise_equipment values ${rows.join(', ')}`)
     report.equipmentLinks += rows.length
   }

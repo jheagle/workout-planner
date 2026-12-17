@@ -114,6 +114,19 @@ weight or a rep count. What fails a check goes to the review file instead of the
 The parser reads only that strict shape; any other line with an exercise and numbers is left for the model
 (workoutTextModel.js) and checked after, and prose is skipped.</p>
 </dd>
+<dt><a href="#module_uuidPrimaryKeys">uuidPrimaryKeys</a></dt>
+<dd><p>WP-60: one kind of primary key, a UUID, for every record. The first rows were written by hand with numbers (the 14
+muscles, 3 exercises and 6 workouts the app started with) and later reference rows with readable names (equipment
+&#39;barbell&#39;, muscle &#39;chest_upper&#39;, category &#39;upper&#39;), while every row added since got a generated UUID.</p>
+<p>Reference data (muscles, equipment, categories) keeps its readable name as <code>key</code>: code, imports and the planner use
+the key, never the id or the display name, so names can be translated (APP-9).</p>
+<p>Every record with an id to change, and every record that links to one, is read whole, dropped and created again
+with the new ids: json-fs-query&#39;s <code>alter</code> can&#39;t make a field <code>auto</code> or add a unique key, and deleting a row whose
+text id is stored as a number leaves it in the primary key&#39;s index (json-fs-query 3.7.0), so rows can&#39;t be replaced
+one at a time. Plans and planned workouts keep their records; only their links are updated.</p>
+<p>Not all or nothing across records: run it on a database that&#39;s in git (database/ is), so a failure can be undone
+with <code>git checkout database/</code>.</p>
+</dd>
 <dt><a href="#module_units">units</a></dt>
 <dd><p>Weights in kg or lbs, and timed holds. A workout stores its weight as entered, in the unit the equipment shows
 (<code>weight</code> as decimal text, since json-fs-query has no decimal type, and <code>unit</code>), and every weight is shown in the
@@ -218,8 +231,11 @@ its name is the person&#39;s own text, so a plan request leaves it out (see plan
 <dd><p>A value that is the _id of the exercise with this name, once it&#39;s inserted: exercises&#39; ids are generated on insert
 (json-fs-query&#39;s <code>auto</code> replaces any _id given), so rows refer to them through this.</p>
 </dd>
+<dt><a href="#muscle">muscle</a> ⇒ <code>function</code></dt>
+<dd><p>A value that is the _id of the muscle with this key, once it&#39;s inserted (ids are generated, WP-60).</p>
+</dd>
 <dt><a href="#seedRows">seedRows</a></dt>
-<dd><p>The rows every test database starts with: the app&#39;s original seed data (14 muscles, 3 exercises each linked to one
+<dd><p>The rows every test database starts with: the app&#39;s original seed data (14 muscles, by key, 3 exercises each linked to one
 muscle, and 6 workouts on 2024-06-02 and 2024-06-05). Fixed here, so tests never depend on the real database/,
 which changes with every workout logged.</p>
 </dd>
@@ -453,7 +469,8 @@ The date of a plan day: its week's Monday plus the day of the week (1 is Monday)
 The rows a plan saves as, without touching the database.
 
 **Kind**: static constant of [<code>savePlan</code>](#module_savePlan)  
-**Returns**: <code>Object</code> - the plans row, and planned_workouts rows without plan_id  
+**Returns**: <code>Object</code> - the plans row, and planned_workouts rows without plan_id (their
+equipment_id is still the equipment's key, as the plan names it; savePlan stores its id)  
 
 | Param | Type | Description |
 | --- | --- | --- |
@@ -799,6 +816,43 @@ A finished reply as `propose` resolves it, or the PlanModelError for a decline o
 A small gym and history for the plan tests (and later the evals' mocks): rows as the database holds them, a goal,
 and a plan that passes every check, to break one rule at a time.
 
+
+* [planFixture](#module_planFixture)
+    * _static_
+        * [.muscleId](#module_planFixture.muscleId) ⇒ <code>string</code>
+        * [.equipmentId](#module_planFixture.equipmentId) ⇒ <code>string</code>
+    * _inner_
+        * [~EQUIPMENT](#module_planFixture..EQUIPMENT)
+
+<a name="module_planFixture.muscleId"></a>
+
+### planFixture.muscleId ⇒ <code>string</code>
+A fixture muscle's id, from its key: ids are opaque in the database (UUIDs, WP-60), and distinct from the keys
+here, so a test can tell whether code names a muscle by id or by key.
+
+**Kind**: static constant of [<code>planFixture</code>](#module_planFixture)  
+
+| Param | Type |
+| --- | --- |
+| key | <code>string</code> | 
+
+<a name="module_planFixture.equipmentId"></a>
+
+### planFixture.equipmentId ⇒ <code>string</code>
+A fixture equipment row's id, from its key (as muscleId).
+
+**Kind**: static constant of [<code>planFixture</code>](#module_planFixture)  
+
+| Param | Type |
+| --- | --- |
+| key | <code>string</code> | 
+
+<a name="module_planFixture..EQUIPMENT"></a>
+
+### planFixture~EQUIPMENT
+The equipment the fixture's rows and tests name, by key.
+
+**Kind**: inner constant of [<code>planFixture</code>](#module_planFixture)  
 <a name="module_planEvals"></a>
 
 ## planEvals
@@ -1143,7 +1197,8 @@ The context for one plan.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| muscles | <code>Array.&lt;Object&gt;</code> |  |
+| muscles | <code>Array.&lt;Object&gt;</code> | each with its readable `key` (WP-60) |
+| equipment | <code>Array.&lt;Object&gt;</code> | each with its readable `key` (WP-60) |
 | exercises | <code>Array.&lt;Object&gt;</code> |  |
 | exerciseMuscle | <code>Array.&lt;Object&gt;</code> |  |
 | exerciseEquipment | <code>Array.&lt;Object&gt;</code> |  |
@@ -1208,7 +1263,7 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
 <a name="module_planChecks.ACTIVITY_MUSCLE_GROUPS"></a>
 
 ### planChecks.ACTIVITY\_MUSCLE\_GROUPS
-The muscle groups (database/muscles ids) each kind of other training uses: on its day and the day before, none is
+The muscle groups (muscle keys) each kind of other training uses: on its day and the day before, none is
 worked hard, so a run starts on recovered legs. Calves, glutes, hamstrings and quadriceps.
 
 **Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
@@ -1544,7 +1599,7 @@ Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.
 
 ### gymProfile.joshuaProfile : <code>GymProfile</code>
 Joshua's gym and week, from his notes on 2026-11-27 (the full list, with what's still unknown, is in tm:
-WP/equipment). The equipment ids are the ones in database/equipment.
+WP/equipment). The equipment is named by its key in database/equipment (WP-60).
 
 - Weights are pin-only: a stack's add-on (a 5 lb dial or slider) is a real option on the day, but plans don't
   rely on it ("the full pin step feels like a real weight"). Add-ons are listed in `addOns` for later.
@@ -1918,6 +1973,133 @@ weight is given ("60lbs, 10; 2x8"): that is how the lines read.
 | weight | <code>number</code> \| <code>null</code> | as typed |
 | unit | <code>string</code> \| <code>null</code> | 'lbs' or 'kg' when there is a weight |
 
+<a name="module_uuidPrimaryKeys"></a>
+
+## uuidPrimaryKeys
+WP-60: one kind of primary key, a UUID, for every record. The first rows were written by hand with numbers (the 14
+muscles, 3 exercises and 6 workouts the app started with) and later reference rows with readable names (equipment
+'barbell', muscle 'chest_upper', category 'upper'), while every row added since got a generated UUID.
+
+Reference data (muscles, equipment, categories) keeps its readable name as `key`: code, imports and the planner use
+the key, never the id or the display name, so names can be translated (APP-9).
+
+Every record with an id to change, and every record that links to one, is read whole, dropped and created again
+with the new ids: json-fs-query's `alter` can't make a field `auto` or add a unique key, and deleting a row whose
+text id is stored as a number leaves it in the primary key's index (json-fs-query 3.7.0), so rows can't be replaced
+one at a time. Plans and planned workouts keep their records; only their links are updated.
+
+Not all or nothing across records: run it on a database that's in git (database/ is), so a failure can be undone
+with `git checkout database/`.
+
+
+* [uuidPrimaryKeys](#module_uuidPrimaryKeys)
+    * _static_
+        * [.startingMuscleKeys](#module_uuidPrimaryKeys.startingMuscleKeys)
+        * [.uuidPrimaryKeys](#module_uuidPrimaryKeys.uuidPrimaryKeys) ⇒ <code>Promise.&lt;Object.&lt;string, number&gt;&gt;</code>
+    * _inner_
+        * [~SCHEMAS](#module_uuidPrimaryKeys..SCHEMAS)
+        * [~BATCH](#module_uuidPrimaryKeys..BATCH)
+        * [~isUuid(value)](#module_uuidPrimaryKeys..isUuid) ⇒ <code>boolean</code>
+        * [~assignments(row, quote)](#module_uuidPrimaryKeys..assignments) ⇒ <code>string</code>
+        * [~insertAll(query, quote, record, rows)](#module_uuidPrimaryKeys..insertAll)
+        * [~newIds(rows)](#module_uuidPrimaryKeys..newIds) ⇒ <code>Map.&lt;string, string&gt;</code>
+        * [~mapped(ids, old, what)](#module_uuidPrimaryKeys..mapped) ⇒ <code>string</code>
+
+<a name="module_uuidPrimaryKeys.startingMuscleKeys"></a>
+
+### uuidPrimaryKeys.startingMuscleKeys
+Keys for the 14 muscles the app started with (number ids), short like the region keys that point at them
+(chest_upper, delt_front, traps_upper). Fixed here, as they were on 2026-12-17.
+
+**Kind**: static constant of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+<a name="module_uuidPrimaryKeys.uuidPrimaryKeys"></a>
+
+### uuidPrimaryKeys.uuidPrimaryKeys ⇒ <code>Promise.&lt;Object.&lt;string, number&gt;&gt;</code>
+The migration: every row of every record ends with a UUID `_id`, and every link with the new ids.
+
+**Kind**: static constant of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+**Returns**: <code>Promise.&lt;Object.&lt;string, number&gt;&gt;</code> - how many ids changed in each record  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> | json-fs-query's query, configured for the database |
+| quote | <code>function</code> | json-fs-query's quote |
+
+<a name="module_uuidPrimaryKeys..SCHEMAS"></a>
+
+### uuidPrimaryKeys~SCHEMAS
+The records rebuilt, in the order they're created (a record before the ones that link to it), as they were on
+2026-12-17 apart from the new `key` and `auto` ids.
+
+**Kind**: inner constant of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+<a name="module_uuidPrimaryKeys..BATCH"></a>
+
+### uuidPrimaryKeys~BATCH
+Rows per insert statement, to keep each statement a reasonable size.
+
+**Kind**: inner constant of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+<a name="module_uuidPrimaryKeys..isUuid"></a>
+
+### uuidPrimaryKeys~isUuid(value) ⇒ <code>boolean</code>
+Whether a value is a UUID.
+
+**Kind**: inner method of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+
+| Param | Type |
+| --- | --- |
+| value | <code>\*</code> | 
+
+<a name="module_uuidPrimaryKeys..assignments"></a>
+
+### uuidPrimaryKeys~assignments(row, quote) ⇒ <code>string</code>
+A row's values as query assignments, leaving out missing ones.
+
+**Kind**: inner method of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+
+| Param | Type |
+| --- | --- |
+| row | <code>Object</code> | 
+| quote | <code>function</code> | 
+
+<a name="module_uuidPrimaryKeys..insertAll"></a>
+
+### uuidPrimaryKeys~insertAll(query, quote, record, rows)
+Insert rows, a batch per statement.
+
+**Kind**: inner method of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+
+| Param | Type |
+| --- | --- |
+| query | <code>function</code> | 
+| quote | <code>function</code> | 
+| record | <code>string</code> | 
+| rows | <code>Array.&lt;Object&gt;</code> | 
+
+<a name="module_uuidPrimaryKeys..newIds"></a>
+
+### uuidPrimaryKeys~newIds(rows) ⇒ <code>Map.&lt;string, string&gt;</code>
+New ids for a record's rows: a UUID stays, anything else gets a new one. Keyed by the old id as text, since the
+links stored number ids as text ('11') and some rows as numbers.
+
+**Kind**: inner method of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+
+| Param | Type |
+| --- | --- |
+| rows | <code>Array.&lt;Object&gt;</code> | 
+
+<a name="module_uuidPrimaryKeys..mapped"></a>
+
+### uuidPrimaryKeys~mapped(ids, old, what) ⇒ <code>string</code>
+The new id for an old one, failing on an id the record doesn't have (a link to a missing row).
+
+**Kind**: inner method of [<code>uuidPrimaryKeys</code>](#module_uuidPrimaryKeys)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| ids | <code>Map.&lt;string, string&gt;</code> |  |
+| old | <code>\*</code> |  |
+| what | <code>string</code> | for the error |
+
 <a name="module_units"></a>
 
 ## units
@@ -2201,7 +2383,7 @@ Rules:
 
 * [muscleMap](#module_muscleMap)
     * _static_
-        * [.muscles](#module_muscleMap.muscles) : <code>Array.&lt;{\_id: string, name: string, alias: string, parent\_id: (string\|undefined)}&gt;</code>
+        * [.muscles](#module_muscleMap.muscles) : <code>Array.&lt;{key: string, name: string, alias: string, parent: (string\|undefined)}&gt;</code>
         * [.exerciseShares](#module_muscleMap.exerciseShares) : <code>Object.&lt;string, Object.&lt;string, number&gt;&gt;</code>
         * [.equipment](#module_muscleMap.equipment)
         * [.exerciseEquipment](#module_muscleMap.exerciseEquipment)
@@ -2214,15 +2396,16 @@ Rules:
 
 <a name="module_muscleMap.muscles"></a>
 
-### muscleMap.muscles : <code>Array.&lt;{\_id: string, name: string, alias: string, parent\_id: (string\|undefined)}&gt;</code>
-Every muscle. The first 14 keep the ids the app started with; a muscle with regions is a parent, and its regions
-name it in `parent_id`.
+### muscleMap.muscles : <code>Array.&lt;{key: string, name: string, alias: string, parent: (string\|undefined)}&gt;</code>
+Every muscle, by key (WP-60: the database gives each a UUID `_id`; code names muscles by key). The first 14 are the
+ones the app started with; a muscle with regions is a parent, and its regions name its key in `parent`, which is
+stored as the parent's id in `parent_id`. Parents come before their regions.
 
 **Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
 <a name="module_muscleMap.exerciseShares"></a>
 
 ### muscleMap.exerciseShares : <code>Object.&lt;string, Object.&lt;string, number&gt;&gt;</code>
-Each exercise's muscles, by exercise name (matched without case or spacing) to muscle or region id and share.
+Each exercise's muscles, by exercise name (matched without case or spacing) to muscle or region key and share.
 
 **Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
 <a name="module_muscleMap.equipment"></a>
@@ -2234,7 +2417,7 @@ Equipment added with WP-30 (the history used gear the sheet never did).
 <a name="module_muscleMap.exerciseEquipment"></a>
 
 ### muscleMap.exerciseEquipment
-The equipment each exercise needs, for exercises mapped after the sheet import (which set the rest). Only adds
+The equipment each exercise needs (by key), for exercises mapped after the sheet import (which set the rest). Only adds
 links: an exercise's existing equipment stays. Bodyweight exercises need none.
 
 **Kind**: static constant of [<code>muscleMap</code>](#module_muscleMap)  
@@ -2261,7 +2444,7 @@ exercise's links (replacing the ones it had), and the descriptions. Running it a
 <a name="module_muscleMap..U"></a>
 
 ### muscleMap~U
-Short names used in the shares below.
+Short names for the muscle keys used in the shares below.
 
 **Kind**: inner constant of [<code>muscleMap</code>](#module_muscleMap)  
 <a name="module_muscleMap..CORE"></a>
@@ -2639,10 +2822,21 @@ A value that is the _id of the exercise with this name, once it's inserted: exer
 | --- | --- |
 | name | <code>string</code> | 
 
+<a name="muscle"></a>
+
+## muscle ⇒ <code>function</code>
+A value that is the _id of the muscle with this key, once it's inserted (ids are generated, WP-60).
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| key | <code>string</code> | e.g. 'chest' |
+
 <a name="seedRows"></a>
 
 ## seedRows
-The rows every test database starts with: the app's original seed data (14 muscles, 3 exercises each linked to one
+The rows every test database starts with: the app's original seed data (14 muscles, by key, 3 exercises each linked to one
 muscle, and 6 workouts on 2024-06-02 and 2024-06-05). Fixed here, so tests never depend on the real database/,
 which changes with every workout logged.
 
@@ -3299,10 +3493,10 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | id | <code>string</code> |  |
 | name | <code>string</code> |  |
 | [custom] | <code>boolean</code> | the person made this exercise, so its name is theirs (never sent to a model) |
-| equipment | <code>Array.&lt;string&gt;</code> | equipment ids it needs, all in the gym |
+| equipment | <code>Array.&lt;string&gt;</code> | the keys of the equipment it needs, all in the gym |
 | loadedEquipment | <code>string</code> \| <code>null</code> | the one that takes the weight, or null |
 | load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder) |
-| muscles | <code>Array.&lt;{muscleId: string, groupId: string, name: string, share: number}&gt;</code> | share of the work, 0-100; groupId is the muscle's group (its parent, or itself) |
+| muscles | <code>Array.&lt;{muscleId: string, groupId: string, name: string, share: number}&gt;</code> | share of the work, 0-100; muscleId is the muscle's key, groupId its group's key (its parent, or itself) |
 | last | <code>Object</code> \| <code>null</code> |  |
 | estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit; null on an assisted machine. On a bodyweight exercise in profile.repMaxes or profile.addedWeight: of bodyweight plus any added weight (null without a bodyweight) |
 | [addedEquipment] | <code>string</code> | what takes added weight on a bodyweight exercise (dip_belt; profile.addedWeight) |

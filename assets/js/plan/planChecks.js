@@ -36,12 +36,12 @@ export const LIMITS = {
 }
 
 /**
- * The muscle groups (database/muscles ids) each kind of other training uses: on its day and the day before, none is
+ * The muscle groups (muscle keys) each kind of other training uses: on its day and the day before, none is
  * worked hard, so a run starts on recovered legs. Calves, glutes, hamstrings and quadriceps.
  */
 export const ACTIVITY_MUSCLE_GROUPS = {
-  run: ['3', '7', '8', '12'],
-  bike: ['7', '8', '12']
+  run: ['calves', 'glutes', 'hamstrings', 'quads'],
+  bike: ['glutes', 'hamstrings', 'quads']
 }
 
 const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']

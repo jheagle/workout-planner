@@ -33,7 +33,8 @@ describe('readPlanRows against a real database', () => {
   })
 
   test('an exercise added in the app keeps its name on the device: the plan request has a label and its muscles', async () => {
-    await addExercise({ name: 'Press after my surgery', description: 'private' }, [{ muscleId: '11', rank: 100 }])
+    const [[chest]] = await query("read muscles where key = 'chest'")
+    await addExercise({ name: 'Press after my surgery', description: 'private' }, [{ muscleId: chest._id, rank: 100 }])
     const rows = await readPlanRows(query)
     const bench = rows.exercises.find(row => row.name === 'Bench Press')
     const goal = { exerciseId: bench._id, weight: { amount: 135, unit: 'lbs' }, reps: 10, weeks: 8 }

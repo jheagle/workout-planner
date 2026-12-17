@@ -4,14 +4,33 @@
  * @module planFixture
  */
 
+/**
+ * A fixture muscle's id, from its key: ids are opaque in the database (UUIDs, WP-60), and distinct from the keys
+ * here, so a test can tell whether code names a muscle by id or by key.
+ * @param {string} key
+ * @returns {string}
+ */
+export const muscleId = key => `muscle-${key}`
+
+/**
+ * A fixture equipment row's id, from its key (as muscleId).
+ * @param {string} key
+ * @returns {string}
+ */
+export const equipmentId = key => `equipment-${key}`
+
+/** The equipment the fixture's rows and tests name, by key. */
+const EQUIPMENT = ['barbell', 'bench', 'pull_up_bar', 'treadmill', 'dip_bars', 'assisted_machine', 'machine', 'dip_belt']
+
 export const fixtureRows = () => ({
   muscles: [
-    { _id: 11, name: 'Pectorals' },
-    { _id: 15, name: 'Mid and lower chest', parent_id: 11 },
-    { _id: 12, name: 'Quadriceps' },
-    { _id: 9, name: 'Latissimus Dorsi' },
-    { _id: 14, name: 'Triceps' }
+    { _id: muscleId('chest'), key: 'chest', name: 'Pectorals' },
+    { _id: muscleId('chest_mid_lower'), key: 'chest_mid_lower', name: 'Mid and lower chest', parent_id: muscleId('chest') },
+    { _id: muscleId('quads'), key: 'quads', name: 'Quadriceps' },
+    { _id: muscleId('lats'), key: 'lats', name: 'Latissimus Dorsi' },
+    { _id: muscleId('triceps'), key: 'triceps', name: 'Triceps' }
   ],
+  equipment: EQUIPMENT.map(key => ({ _id: equipmentId(key), key, name: key.replace(/_/g, ' ') })),
   exercises: [
     { _id: 'bench', name: 'Barbell bench press' },
     { _id: 'squat', name: 'Barbell squat' },
@@ -19,17 +38,17 @@ export const fixtureRows = () => ({
     { _id: 'treadmill-sprint', name: 'Treadmill sprint' }
   ],
   exerciseMuscle: [
-    { exercise_id: 'bench', muscle_id: '15', muscle_rank: 100 },
-    { exercise_id: 'bench', muscle_id: '14', muscle_rank: 50 },
-    { exercise_id: 'squat', muscle_id: '12', muscle_rank: 100 },
-    { exercise_id: 'pullup', muscle_id: '9', muscle_rank: 100 }
+    { exercise_id: 'bench', muscle_id: muscleId('chest_mid_lower'), muscle_rank: 100 },
+    { exercise_id: 'bench', muscle_id: muscleId('triceps'), muscle_rank: 50 },
+    { exercise_id: 'squat', muscle_id: muscleId('quads'), muscle_rank: 100 },
+    { exercise_id: 'pullup', muscle_id: muscleId('lats'), muscle_rank: 100 }
   ],
   exerciseEquipment: [
-    { exercise_id: 'bench', equipment_id: 'barbell' },
-    { exercise_id: 'bench', equipment_id: 'bench' },
-    { exercise_id: 'squat', equipment_id: 'barbell' },
-    { exercise_id: 'pullup', equipment_id: 'pull_up_bar' },
-    { exercise_id: 'treadmill-sprint', equipment_id: 'treadmill' } // not in the gym
+    { exercise_id: 'bench', equipment_id: equipmentId('barbell') },
+    { exercise_id: 'bench', equipment_id: equipmentId('bench') },
+    { exercise_id: 'squat', equipment_id: equipmentId('barbell') },
+    { exercise_id: 'pullup', equipment_id: equipmentId('pull_up_bar') },
+    { exercise_id: 'treadmill-sprint', equipment_id: equipmentId('treadmill') } // not in the gym
   ],
   workouts: [
     { exercise_id: 'bench', date: '2026-11-16', sets: 3, reps: 5, weight: '160', unit: 'lbs' },
