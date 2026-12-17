@@ -33,8 +33,9 @@ const round1 = amount => Math.round(amount * 10) / 10
  * @returns {Promise<PlanRows>}
  */
 export const readPlanRows = async query => {
-  const [[muscles], [exercises], [exerciseMuscle], [exerciseEquipment], [workouts]] = await Promise.all([
+  const [[muscles], [equipment], [exercises], [exerciseMuscle], [exerciseEquipment], [workouts]] = await Promise.all([
     query('read muscles'),
+    query('read equipment'),
     query('read exercises'),
     query('read exercise_muscle'),
     query('read exercise_equipment'),
@@ -42,7 +43,7 @@ export const readPlanRows = async query => {
   ])
   // body_weights comes with a migration (WP-9): a database from before it has none yet
   const [bodyWeights] = await query('read body_weights').catch(() => [[]])
-  return { muscles, exercises, exerciseMuscle, exerciseEquipment, workouts, bodyWeights }
+  return { muscles, equipment, exercises, exerciseMuscle, exerciseEquipment, workouts, bodyWeights }
 }
 
 /**
@@ -89,7 +90,8 @@ export const assistedStart = (bodyweight, repMax, load) => {
 
 /**
  * @typedef {Object} PlanRows
- * @property {Object[]} muscles
+ * @property {Object[]} muscles - each with its readable `key` (WP-60)
+ * @property {Object[]} equipment - each with its readable `key` (WP-60)
  * @property {Object[]} exercises
  * @property {Object[]} exerciseMuscle
  * @property {Object[]} exerciseEquipment
@@ -119,17 +121,20 @@ const groupBy = (rows, field) => {
 export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) => {
   const todayText = localDate(today)
   const historyStart = localDate(new Date(today.getTime() - HISTORY_DAYS * MILLISECONDS_PER_DAY))
-  const musclesById = new Map(rows.muscles.map(muscle => [String(muscle._id), muscle]))
+  // The model, the profile and the checks name muscles and equipment by key (chest_upper, barbell), never by id
+  const musclesById = new Map(rows.muscles.map(muscle => [muscle._id, muscle]))
+  const equipmentKeys = new Map(rows.equipment.map(item => [item._id, item.key]))
+  const muscleKey = id => musclesById.get(id)?.key ?? id
   const muscleName = id => {
     const muscle = musclesById.get(id)
     if (!muscle) return id
-    const parent = muscle.parent_id ? musclesById.get(String(muscle.parent_id)) : null
+    const parent = muscle.parent_id ? musclesById.get(muscle.parent_id) : null
     return parent ? `${parent.name}: ${muscle.name}` : muscle.name
   }
   // A muscle's group is its parent (Pectorals for upper chest), or itself when it has none
   const muscleGroup = id => {
     const muscle = musclesById.get(id)
-    return muscle && muscle.parent_id ? String(muscle.parent_id) : id
+    return muscleKey(muscle && muscle.parent_id ? muscle.parent_id : id)
   }
   const linksByExercise = groupBy(rows.exerciseMuscle, 'exercise_id')
   const equipmentByExercise = groupBy(rows.exerciseEquipment, 'exercise_id')
@@ -141,7 +146,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
   const exercises = rows.exercises
     .map(row => {
       const id = String(row._id)
-      const equipment = (equipmentByExercise.get(id) || []).map(link => String(link.equipment_id))
+      const equipment = (equipmentByExercise.get(id) || []).map(link => equipmentKeys.get(link.equipment_id) ?? link.equipment_id)
       const workouts = (workoutsByExercise.get(id) || []).sort((first, second) => second.date.localeCompare(first.date))
       const last = workouts[0]
       const lastWeight = last ? workoutWeight(last) : null
@@ -174,8 +179,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
         load: loaded ? loaded.load : null,
         muscles: (linksByExercise.get(id) || [])
           .map(link => {
-            const muscleId = String(link.muscle_id)
-            return { muscleId, groupId: muscleGroup(muscleId), name: muscleName(muscleId), share: link.muscle_rank ?? 100 }
+            return { muscleId: muscleKey(link.muscle_id), groupId: muscleGroup(link.muscle_id), name: muscleName(link.muscle_id), share: link.muscle_rank }
           })
           .sort((first, second) => second.share - first.share),
         last: last
@@ -215,7 +219,7 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
     schedule: buildSchedule({ weeks: goal.weeks, profile, today, startDate: goal.startDate }),
     exercises,
     musclePriority: priority.map(({ muscleId, name, weeklySets, daysSinceLastWorked, needsPriority }) => ({
-      muscleId: String(muscleId), name, weeklySets, daysSinceLastWorked: Number.isFinite(daysSinceLastWorked) ? daysSinceLastWorked : null, needsPriority
+      muscleId: muscleKey(muscleId), name, weeklySets, daysSinceLastWorked: Number.isFinite(daysSinceLastWorked) ? daysSinceLastWorked : null, needsPriority
     }))
   }
 }
@@ -225,12 +229,12 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
  * @property {string} id
  * @property {string} name
  * @property {boolean} [custom] - the person made this exercise, so its name is theirs (never sent to a model)
- * @property {string[]} equipment - equipment ids it needs, all in the gym
+ * @property {string[]} equipment - the keys of the equipment it needs, all in the gym
  * @property {(string|null)} loadedEquipment - the one that takes the weight, or null
  * @property {(Equipment|null)} load - the weights it can be set to: its own machine's (gymProfile machines) or its
  * equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder)
  * @property {Array<{muscleId: string, groupId: string, name: string, share: number}>} muscles - share of the work,
- * 0-100; groupId is the muscle's group (its parent, or itself)
+ * 0-100; muscleId is the muscle's key, groupId its group's key (its parent, or itself)
  * @property {({date: string, sets: (number|null), reps: (number|null), weight: ({amount: number, unit: string}|null)}|null)} last
  * @property {({amount: number, unit: string}|null)} estimatedMax - in the profile's unit; null on an assisted machine.
  * On a bodyweight exercise in profile.repMaxes or profile.addedWeight: of bodyweight plus any added weight (null
