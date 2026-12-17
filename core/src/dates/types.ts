@@ -1,7 +1,3 @@
-export type NumericString = `${number}` | number
-
-export type WeightUnit = 'kg' | 'lbs'
-
 type OneToNine = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type ZeroToNine = 0 | OneToNine;
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatPlannedDay } from './format'
+import { formatPlannedDay } from './formatPlannedDay'
 
 describe('formatPlannedDay', () => {
   test('names the weekday, the week and its kind', () => {

@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import type { PlannedDay, PlannedExercise } from './types'
+import { formatPlannedDay } from './format/formatPlannedDay'
+import { formatPlannedExercise } from './format/formatPlannedExercise'
+import type { WeightUnit } from '../../../core/src/units/types'
+import { readPreferredUnit } from '../data/units/readPreferredUnit'
+import { getPlannedDays } from '../data/browserReads'
+import { localDate } from '../../../core/src/dates/localDate'
+
+function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
+  if (plannedExercises.length === 0) {
+    return <p>No exercises planned</p>
+  }
+  return <ol>
+    {plannedExercises.map(
+      (exercise: PlannedExercise): ReactNode =>
+        <li key={exercise.name}>{formatPlannedExercise(exercise, preferredUnit)}</li>
+    )}
+  </ol>
+}
+
+function PlannedDayList(): ReactNode {
+  const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    // Track if the component is still mounted to prevent memory leaks/race conditions
+    let isMounted = true
+
+    async function loadData(): Promise<void> {
+      try {
+        const days = await getPlannedDays(localDate())
+
+        if (isMounted) {
+          setPlannedDays(days)
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : String(err))
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void loadData()
+
+    // Cleanup function runs if the component unmounts before the Promise finishes
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  if (loading) {
+    return <p>Loading...</p>
+  }
+  if (error) {
+    // Let's not show these system errors to the user, but worth considering logging someplace perhaps.
+    // But it could also just mean they are offline and not cached which is not an error.
+    // return <p>Error: {error}</p>
+    return <p>Unable to load plans.</p>
+  }
+
+  // Each workout should have a button to "Begin workout" which loads the workout logging screen with the template of the prescribed plan loaded.
+  return plannedDays.length
+    ? plannedDays.map(
+      (plannedDay: PlannedDay): ReactNode => {
+        return <article key={plannedDay.week}>
+          <h3>{formatPlannedDay(plannedDay)}</h3>
+          <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={readPreferredUnit()} />
+        </article>
+      }
+    )
+    : <p>No plan saved yet</p>
+}
+
+export default function NextWorkouts(): ReactNode {
+  // Consider flag for subscribed (canUsePlans)
+  return <section>
+    <h2>Next planned workouts</h2>
+    <PlannedDayList />
+  </section>
+}

@@ -1,0 +1,88 @@
+import type { DateString } from "../dates/types"
+import type { NumericString } from "../utilities/types"
+import type { WeightUnit } from "../units/types"
+
+export type UUID = ReturnType<typeof crypto.randomUUID>
+
+export type MuscleId = UUID
+
+export type Muscle = {
+  _id: MuscleId,
+  name: string,
+  alias?: string,
+  image?: string,
+  parent_id?: MuscleId
+}
+
+export type ExerciseId = UUID
+
+export type Exercise = {
+  _id: ExerciseId,
+  name: string,
+  description?: string,
+  custom?: boolean
+}
+
+export type ExerciseMuscleId = UUID
+
+export type ExerciseMuscle = {
+  _id: ExerciseMuscleId,
+  exercise_id: ExerciseId,
+  muscle_id: MuscleId,
+  muscle_rank: number
+}
+
+export type WorkoutId = UUID
+
+export type Workout = {
+  _id: WorkoutId,
+  exercise_id: ExerciseId,
+  reps?: number,
+  sets?: number,
+  note?: string,
+  order?: number,
+  date?: DateString,
+  weight?: number,
+  unit?: string,
+  seconds?: number,
+  source?: string
+}
+
+export type MuscleByExercise = {
+  _id: MuscleId,
+  rank: number
+}
+
+export type WorkoutWithMuscles = Workout & {
+  muscles: MuscleByExercise[]
+}
+
+export type MusclePriorityStat = {
+  muscleId: MuscleId,
+  name: string,
+  group: string,
+  daysSinceLastWorked: number,
+  timesWorkedThisWeek: number,
+  weeklySets: number,
+  weeklyTarget: number,
+  needsPriority: boolean
+}
+
+export type DayKind = 'build' | 'lighter' | 'taper' | 'test'
+
+/** A planned_workouts row with its exercise's name, as getPlannedDays gives it. */
+export type PlannedExercise = {
+  name: string,
+  sets: number,
+  reps: number,
+  weight?: NumericString,
+  unit?: WeightUnit
+}
+
+/** One day of the active plan: its exercises in order. */
+export type PlannedDay = {
+  date: DateString,
+  week: number,
+  kind: DayKind,
+  exercises?: PlannedExercise[]
+}

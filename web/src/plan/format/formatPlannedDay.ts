@@ -1,8 +1,13 @@
-import type { PlannedDay, weekdayType } from './types'
-import { parseDate } from '../utilities/parseDate'
+import type { PlannedDay, weekdayType } from '../types'
+import { parseDate } from '../../../../core/src/dates/parseDate'
 
 const WEEKDAYS: weekdayType[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
+/**
+ * A planned day's heading: "Monday 2026-12-14, week 2 (lighter)".
+ * @param {{date: string, week: number, kind: string}} day
+ * @returns {string}
+ */
 export const formatPlannedDay = (planned: PlannedDay): string => {
   const parsed = parseDate(planned.date)
   let weekday: weekdayType | '' = ''
