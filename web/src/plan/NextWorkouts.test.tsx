@@ -2,12 +2,12 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { PlannedDay, PlannedExercise } from './types'
 import NextWorkouts from './NextWorkouts'
-import { getPlannedDays } from '../data/browserReads'
+import { fetchPlannedDays } from '../data/fetchPlannedDays'
 
-// The database stub: the page's reads never reach json-fs-query here; each test gives the days the read resolves to.
+// The database stub: the page's reads never reach the API here; each test gives the days the read resolves to.
 // The reads themselves are tested against a real test database in core (core/src/reads/*.test.ts).
-vi.mock('../data/browserReads', () => ({
-  getPlannedDays: vi.fn(() => Promise.resolve([]))
+vi.mock('../data/fetchPlannedDays', () => ({
+  fetchPlannedDays: vi.fn(() => Promise.resolve([]))
 }))
 
 /**
@@ -15,7 +15,7 @@ vi.mock('../data/browserReads', () => ({
  * @param days - The planned days to read back.
  */
 const savePlannedDays = (days: PlannedDay[]): void => {
-  vi.mocked(getPlannedDays).mockResolvedValueOnce(days)
+  vi.mocked(fetchPlannedDays).mockResolvedValueOnce(days)
 }
 
 describe('NextWorkouts', () => {

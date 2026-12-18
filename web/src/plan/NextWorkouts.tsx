@@ -5,8 +5,8 @@ import { formatPlannedDay } from './format/formatPlannedDay'
 import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
-import { getPlannedDays } from '../data/browserReads'
 import { localDate } from '../../../core/src/dates/localDate'
+import { fetchPlannedDays } from '../data/fetchPlannedDays'
 
 function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
   if (plannedExercises.length === 0) {
@@ -31,7 +31,7 @@ function PlannedDayList(): ReactNode {
 
     async function loadData(): Promise<void> {
       try {
-        const days = await getPlannedDays(localDate())
+        const days = await fetchPlannedDays(localDate())
 
         if (isMounted) {
           setPlannedDays(days)
@@ -65,13 +65,15 @@ function PlannedDayList(): ReactNode {
     return <p>Unable to load plans.</p>
   }
 
+  const preferredUnit = readPreferredUnit()
+
   // Each workout should have a button to "Begin workout" which loads the workout logging screen with the template of the prescribed plan loaded.
   return plannedDays.length
     ? plannedDays.map(
       (plannedDay: PlannedDay): ReactNode => {
-        return <article key={plannedDay.week}>
+        return <article key={plannedDay.date}>
           <h3>{formatPlannedDay(plannedDay)}</h3>
-          <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={readPreferredUnit()} />
+          <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={preferredUnit} />
         </article>
       }
     )
