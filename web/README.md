@@ -36,3 +36,6 @@ In another terminal window:
 Move to the root directory `cd ..` if currently in web.
 If not done yet, in root run `npm install` to prepare packages and dependencies before starting the API server.
 Run `npm run serve:api` which will run the local API server. Web is already configured to connect to that local server.
+
+Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
+the logging screen. It isn't committed, so run it again after adding workouts.

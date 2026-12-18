@@ -44,8 +44,8 @@ export type Workout = {
   note?: string,
   order?: number,
   date?: DateString,
-  weight?: number,
-  unit?: string,
+  weight?: NumericString,
+  unit?: WeightUnit,
   seconds?: number,
   source?: string
 }
