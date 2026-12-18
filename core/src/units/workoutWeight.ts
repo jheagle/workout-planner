@@ -1,5 +1,5 @@
-import type { Weight, WorkoutWeight } from "./types"
-import { readWeightText } from "./readWeightText"
+import type { Weight, WorkoutWeight } from "./types.ts"
+import { readWeightText } from "./readWeightText.ts"
 
 /**
  * A workout's weight, or null when it has none: `weight` and `unit`, or the old `weight_effort` text ('180lbs',
@@ -8,7 +8,8 @@ import { readWeightText } from "./readWeightText"
  * @returns {{amount: number, unit: string}|null}
  */
 export const workoutWeight = (workout: WorkoutWeight): Weight => {
-  if (workout.weight !== undefined && workout.weight !== null) {
+  // An empty weight (a cleared input) is no weight, not 0
+  if (workout.weight !== undefined && workout.weight !== null && String(workout.weight).trim() !== '') {
     return { amount: Number(workout.weight), unit: workout.unit || 'lbs' }
   }
   return readWeightText(workout.weight_effort || '').weight

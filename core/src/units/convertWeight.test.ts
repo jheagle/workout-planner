@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { convertWeight } from './convertWeight'
+import { convertWeight } from './convertWeight.ts'
 
 describe('convertWeight', () => {
     test('converts between lbs and kg exactly, and back', () => {

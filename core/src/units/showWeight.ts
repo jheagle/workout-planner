@@ -1,6 +1,6 @@
-import { convertWeight } from './convertWeight'
-import { formatAmount } from './formatAmount'
-import type { Weight, WeightUnit } from './types'
+import { convertWeight } from './convertWeight.ts'
+import { formatAmount } from './formatAmount.ts'
+import type { Weight, WeightUnit } from './types.ts'
 
 export type ShowWeightResult = {
   text: string,

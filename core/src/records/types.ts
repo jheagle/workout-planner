@@ -1,6 +1,6 @@
-import type { DateString } from "../dates/types"
-import type { NumericString } from "../utilities/types"
-import type { WeightUnit } from "../units/types"
+import type { DateString } from "../dates/types.ts"
+import type { NumericString } from "../utilities/types.ts"
+import type { WeightUnit } from "../units/types.ts"
 
 export type UUID = ReturnType<typeof crypto.randomUUID>
 

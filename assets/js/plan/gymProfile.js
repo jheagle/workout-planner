@@ -12,7 +12,7 @@
  * @module gymProfile
  */
 
-import { convertWeight } from '../data/units.js'
+import { convertWeight } from '#core/units/convertWeight.ts'
 
 // Joshua's exercises that the profile names (ids in database/exercises)
 const PULL_UPS = '3f5817f7-a212-4269-a5d6-9086cba77589'

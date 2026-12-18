@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { defaultUnit } from './defaultUnit'
+import { defaultUnit } from './defaultUnit.ts'
 
 describe('defaultUnit', () => {
   test('defaults to lbs only where it is the everyday unit', () => {

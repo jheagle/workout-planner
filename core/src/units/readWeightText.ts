@@ -1,4 +1,4 @@
-import type { Weight } from "./types"
+import type { Weight } from "./types.ts"
 
 type WeightEffortResult = {
   weight: Weight | null,

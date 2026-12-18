@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { readWeightText } from './readWeightText'
+import { readWeightText } from './readWeightText.ts'
 
 describe('readWeightText', () => {
   test.each([

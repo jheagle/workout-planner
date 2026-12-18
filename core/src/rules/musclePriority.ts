@@ -1,6 +1,6 @@
-import { localDate } from '../dates/localDate'
-import type { DateString } from '../dates/types'
-import type { Muscle, MuscleByExercise, MusclePriorityStat, WorkoutWithMuscles } from '../records/types'
+import { localDate } from '../dates/localDate.ts'
+import type { DateString } from '../dates/types.ts'
+import type { Muscle, MuscleByExercise, MusclePriorityStat, WorkoutWithMuscles } from '../records/types.ts'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const RECOVERY_DAYS = 3 // a muscle is considered recovered 72 hours after it was last worked

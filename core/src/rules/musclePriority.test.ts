@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { musclePriority } from './musclePriority'
-import type { Muscle, MuscleByExercise, MuscleId, MusclePriorityStat, UUID, Workout, WorkoutWithMuscles } from '../records/types'
-import type { DateString } from '../dates/types'
+import { musclePriority } from './musclePriority.ts'
+import type { Muscle, MuscleByExercise, MuscleId, MusclePriorityStat, UUID, Workout, WorkoutWithMuscles } from '../records/types.ts'
+import type { DateString } from '../dates/types.ts'
 
 const makeUUID = (): UUID => crypto.randomUUID()
 

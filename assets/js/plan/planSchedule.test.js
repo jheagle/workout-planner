@@ -1,5 +1,6 @@
-import { buildSchedule, parseDate, phaseOn, planStart, reachableMax } from './planSchedule.js'
-import { localDate } from '../data/localDate.js'
+import { parseDate } from '#core/dates/parseDate.ts'
+import { buildSchedule, phaseOn, planStart, reachableMax } from './planSchedule.js'
+import { localDate } from '#core/dates/localDate.ts'
 
 const kinds = schedule => schedule.map(week => week.kind)
 

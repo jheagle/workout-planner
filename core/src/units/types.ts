@@ -1,4 +1,4 @@
-import type { NumericString } from "../utilities/types"
+import type { NumericString } from "../utilities/types.ts"
 
 export type WeightUnit = 'kg' | 'lbs'
 

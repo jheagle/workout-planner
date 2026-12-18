@@ -1,4 +1,4 @@
-import { localDate } from './localDate.js'
+import { localDate } from '#core/dates/localDate.ts'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const RECOVERY_DAYS = 3 // a muscle is considered recovered 72 hours after it was last worked

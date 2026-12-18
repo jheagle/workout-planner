@@ -11,7 +11,9 @@
     <script src="./node_modules/treeloom/browser/treeloom.min.js"></script>
     <script src="./node_modules/treeloom-components/browser/treeloomComponents.min.js"></script>
     <script src="./node_modules/json-fs-query/browser/jsonFsQuery.min.js"></script>
-    <script type="module" src="./assets/js/index.js"></script>
+    <!-- The built bundle, not assets/js/index.js: that imports core/'s TypeScript, which a browser can't run.
+         Run `npm run build` after changing the source -->
+    <script defer src="./browser/workoutPlanner.min.js"></script>
     <style>
         /*
           Generic Styling, for Desktops/Laptops
