@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { PlannedDay, PlannedExercise } from './types'
 import NextWorkouts from './NextWorkouts'
+import { axe } from 'vitest-axe'
 import { fetchPlannedDays } from '../data/fetchPlannedDays'
 
 // The database stub: the page's reads never reach the API here; each test gives the days the read resolves to.
@@ -24,6 +25,7 @@ describe('NextWorkouts', () => {
     vi.clearAllMocks()
     cleanup()
   })
+
   test('renders Loading before getting workouts', () => {
     render(<NextWorkouts />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
@@ -118,5 +120,38 @@ describe('NextWorkouts', () => {
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByText('Squat: 3x5 at 220.5 lbs (100 kg)')).toBeInTheDocument()
     expect(screen.getByText('Bench Press: 3x5 at 176.4 lbs (80 kg)')).toBeInTheDocument()
+  })
+
+  test('accessibility with axe', async () => {
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-CA')
+    const exercises: PlannedExercise[] = [
+      {
+        name: 'Squat',
+        sets: 3,
+        reps: 5,
+        weight: '100',
+        unit: 'kg'
+      },
+      {
+        name: 'Bench Press',
+        sets: 3,
+        reps: 5,
+        weight: '80',
+        unit: 'kg'
+      }
+    ]
+    const plannedDays: PlannedDay[] = [
+      {
+        date: '2024-06-01',
+        week: 1,
+        kind: 'build',
+        exercises: exercises
+      }
+    ]
+    savePlannedDays(plannedDays)
+    const { container } = render(<NextWorkouts />)
+    await screen.findByRole('heading', { level: 3 })
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
   })
 })
