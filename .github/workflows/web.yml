@@ -1,0 +1,30 @@
+# Lint, typecheck and test core/. Not required checks: the path filter skips them on other PRs.
+name: web
+
+on:
+    pull_request:
+        paths: &paths ["core/**", ".github/workflows/web.yml"]
+    push:
+        branches: ["main"]
+        paths: *paths
+
+permissions:
+    contents: read
+
+jobs:
+    core:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: ./core
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+                  cache-dependency-path: "core/package-lock.json"
+            - run: npm ci --ignore-scripts
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
