@@ -1,5 +1,7 @@
 /* global treeloomComponents */
-import { workoutWeight, showWeight, formatSeconds } from '../../data/units.js'
+import { workoutWeight } from '#core/units/workoutWeight.ts'
+import { showWeight } from '#core/units/showWeight.ts'
+import { formatSeconds } from '#core/units/formatSeconds.ts'
 
 const { div, text } = treeloomComponents
 

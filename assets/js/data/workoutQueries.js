@@ -1,6 +1,6 @@
 import { query, quote } from './index.js'
 import { createReads } from './reads.js'
-import { localDate } from './localDate.js'
+import { localDate } from '#core/dates/localDate.ts'
 
 const { quoteId, getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays } = createReads({ query, quote })
 

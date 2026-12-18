@@ -1,4 +1,4 @@
-import type { DateString } from "./types"
+import type { DateString } from "./types.ts"
 
 /**
  * A date as 'YYYY-MM-DD' in the machine's own timezone - the shape every workout's date uses. Not

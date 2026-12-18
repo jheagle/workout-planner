@@ -9,7 +9,7 @@ import {
   addExercise
 } from '../assets/js/data/workoutQueries.js'
 import { packDatabase } from '../assets/js/data/index.js'
-import { localDate } from '../assets/js/data/localDate.js'
+import { localDate } from '#core/dates/localDate.ts'
 
 /**
  * The query string of GET /api/planned-days, checked: `from` is a 'YYYY-MM-DD' day (today when left out), `days` a

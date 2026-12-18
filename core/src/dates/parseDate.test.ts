@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { localDate } from './localDate'
-import { parseDate } from './parseDate'
+import { localDate } from './localDate.ts'
+import { parseDate } from './parseDate.ts'
 
 describe('parseDate', () => {
   test('reads real YYYY-MM-DD dates only', () => {

@@ -1,4 +1,4 @@
-/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before this native ES module runs, not npm imports */
+/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before the built bundle runs, not npm imports */
 const { div, input, select, option, button } = treeloomComponents
 
 /**

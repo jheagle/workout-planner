@@ -18,7 +18,7 @@
 import fs from 'fs'
 import { configure, packDatabase, query, quote } from 'json-fs-query'
 import { parseSheet, nameKey, guessEquipment } from '../assets/js/data/sheetImport.js'
-import { readWeightText } from '../assets/js/data/units.js'
+import { readWeightText } from '#core/units/readWeightText.ts'
 
 /** Existing exercises whose stored names differ from the sheets' (stored name -> sheet name). */
 const renames = { 'bench press': 'Barbell bench press', squat: 'Barbell Squat' }

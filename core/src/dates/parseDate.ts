@@ -1,5 +1,5 @@
-import { localDate } from './localDate'
-import type { DateString } from './types'
+import { localDate } from './localDate.ts'
+import type { DateString } from './types.ts'
 
 /**
  * A 'YYYY-MM-DD' date as local midnight, or null when it isn't a real date.

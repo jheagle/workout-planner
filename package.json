@@ -3,6 +3,9 @@
   "version": "1.1.0",
   "description": "Plan daily and weekly workouts based on targeted muscle groups.",
   "type": "module",
+  "imports": {
+    "#core/*": "./core/src/*"
+  },
   "scripts": {
     "build": "gulp build",
     "dev": "gulp",

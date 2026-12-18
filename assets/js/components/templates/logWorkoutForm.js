@@ -1,6 +1,6 @@
-/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before this native ES module runs, not npm imports */
-import { localDate } from '../../data/localDate.js'
-import { readWeightText } from '../../data/units.js'
+/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before the built bundle runs, not npm imports */
+import { localDate } from '#core/dates/localDate.ts'
+import { readWeightText } from '#core/units/readWeightText.ts'
 
 const { div, input, button, select, option } = treeloomComponents
 

@@ -1,6 +1,7 @@
 /* global treeloomComponents */
-import { workoutWeight, showWeight } from '../../data/units.js'
-import { parseDate } from '../../plan/planSchedule.js'
+import { workoutWeight } from '#core/units/workoutWeight.ts'
+import { showWeight } from '#core/units/showWeight.ts'
+import { parseDate } from '#core/dates/parseDate.ts'
 
 const { element, heading, listItem, paragraph, text, unorderedList } = treeloomComponents
 

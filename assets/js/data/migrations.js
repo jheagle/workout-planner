@@ -4,7 +4,7 @@
  * the current schema even before database/ has been migrated.
  * @module migrations
  */
-import { readWeightText } from './units.js'
+import { readWeightText } from '#core/units/readWeightText.ts'
 import { uuidPrimaryKeys } from './uuidPrimaryKeys.js'
 
 /**
