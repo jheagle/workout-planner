@@ -2,13 +2,16 @@
 import { query, quote } from 'json-fs-query'
 import { setUp } from 'test-filesystem'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createTestDatabase } from '../test/testDatabase'
+import type { InsertedRows } from '../test/testDatabase'
+import { createTestDatabase, muscle } from '../test/testDatabase'
 import { makeGetMusclePriority } from './makeGetMusclePriority'
 
 const databasePath = 'muscle-priority-test-database/'
 setUp.setDefaults(databasePath)
 
-beforeEach(() => setUp.beforeEach().then(() => createTestDatabase(databasePath)))
+let inserted: InsertedRows = {}
+
+beforeEach(() => setUp.beforeEach().then(async () => { inserted = await createTestDatabase(databasePath) }))
 afterEach(setUp.afterEach)
 
 describe('getMusclePriority', () => {
@@ -18,7 +21,7 @@ describe('getMusclePriority', () => {
     // A second exercise working Pectorals at a smaller share: the old merge picked one link per muscle for every
     // exercise, so one of the two exercises got the other's rank
     const [[fly]] = await query("insert exercises values name = 'Pec Fly', description = ''") as [[{ _id: string }]]
-    await query(`insert exercise_muscle values exercise_id = ${quote(fly._id)}, muscle_id = '11', muscle_rank = 50`)
+    await query(`insert exercise_muscle values exercise_id = ${quote(fly._id)}, muscle_id = ${quote(muscle('chest')(inserted))}, muscle_rank = 50`)
     await query(`insert workouts values exercise_id = ${quote(fly._id)}, sets = 2, reps = 10, order = 3, date = '2024-06-05'`)
 
     // 3 days after the seed data's most recent workout (2024-06-05); local midnight, only the local date counts

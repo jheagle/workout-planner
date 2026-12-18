@@ -6,10 +6,10 @@ import type { DateString } from '../dates/types'
 const makeUUID = (): UUID => crypto.randomUUID()
 
 /**
- * A muscle with a new id.
+ * A muscle with a new id, keyed by its name.
  * @param name - The muscle's name.
  */
-const muscle = (name: string): Muscle => ({ _id: makeUUID(), name, alias: '', image: '' })
+const muscle = (name: string): Muscle => ({ _id: makeUUID(), key: name.toLowerCase(), name, alias: '', image: '' })
 
 /**
  * A muscle's link to an exercise: its share of the work, out of 100.

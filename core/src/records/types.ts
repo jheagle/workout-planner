@@ -8,6 +8,8 @@ export type MuscleId = UUID
 
 export type Muscle = {
   _id: MuscleId,
+  /** Never translated or shown: code and the planner name a muscle by it (WP-60). */
+  key: string,
   name: string,
   alias?: string,
   image?: string,
