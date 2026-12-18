@@ -1,0 +1,38 @@
+# workout-planner-web
+
+UI for the workout planner created in React. This is the ongoing work and start of swap to React along with all any future UI feature work. The current UI is in the root of this project until all parts are moved here.
+
+## Running the UI
+
+All UI commands run from this directory. The UI imports shared code from ../core/src, which doesn't need its own install. Saved data comes from the API server (see below).
+
+## Getting started
+
+`npm install` to build the packages and dependencies
+
+### Lint and Typecheck
+
+Code must follow quality standards and pass linting and typecheck.
+`npm run lint`
+`npm run typecheck`
+
+### Run local dev files
+
+`npm run dev` to run a server that produces a localhost url that can be used in the browser.
+
+### Run the tests
+
+`npm test` to run the available code tests.
+
+### Build the Web files
+
+`npm run build` to create the built dist files.
+
+## Using API data
+
+While we can generate and serve the React UI with the above `dev` command, any server data such as loading history or plans needs the api server running. The API runs in the project root rather than the ./web directory so an additional terminal window is needed to run the local UI with the local API data.
+
+In another terminal window:
+Move to the root directory `cd ..` if currently in web.
+If not done yet, in root run `npm install` to prepare packages and dependencies before starting the API server.
+Run `npm run serve:api` which will run the local API server. Web is already configured to connect to that local server.
