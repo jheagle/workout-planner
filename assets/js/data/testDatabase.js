@@ -25,7 +25,7 @@ export const muscle = key => inserted => inserted.muscles.find(row => row.key ==
  */
 export const seedRows = {
   muscles: [
-    { key: 'abs', name: 'Abdominal', alias: 'abs', image: '../img/abdominals.jpg' },
+    { key: 'abs', name: 'Abdominal', alias: 'abs', image: '' },
     { key: 'biceps', name: 'Biceps', alias: '', image: '' },
     { key: 'calves', name: 'Calves', alias: '', image: '' },
     { key: 'delts', name: 'Deltoids', alias: 'shoulders', image: '' },
