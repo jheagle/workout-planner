@@ -21,6 +21,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  // ignoreVary: a server that answers 'Vary: Origin' (vite preview) would otherwise hide the saved script from the page
   const wanted = request.mode === 'navigate' ? 'index.html' : request
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(wanted)).then(saved => saved ?? fetch(request)))
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(wanted, { ignoreVary: true })).then(saved => saved ?? fetch(request)))
 })
