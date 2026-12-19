@@ -1,0 +1,73 @@
+/**
+ * @jest-environment node
+ */
+import { setUp } from 'test-filesystem'
+import { entriesToText } from '#core/logging/entriesToText.ts'
+import { textToEntries } from '#core/logging/textToEntries.ts'
+import { importEntries } from './entryImport.js'
+import { query, quote } from './index.js'
+import { createTestDatabase } from './testDatabase.js'
+
+const databasePath = 'entry-import-test-database/'
+setUp.setDefaults(databasePath)
+
+let ids
+beforeEach(async () => {
+  await setUp.beforeEach()
+  const { exercises } = await createTestDatabase(databasePath)
+  ids = Object.fromEntries(exercises.map(({ name, _id }) => [name, _id]))
+})
+afterEach(setUp.afterEach)
+
+const entry = (order, values) => ({
+  _id: crypto.randomUUID(),
+  exercise_id: ids.Squat,
+  date: '2024-06-05',
+  order,
+  saved_at: `2024-06-05T15:0${order}:00.000Z`,
+  sets: 3,
+  reps: 5,
+  weight: { amount: 52.5, unit: 'kg' },
+  ...values
+})
+const storedOn = async date => (await query(`read workouts where date = ${quote(date)}`))[0].sort((a, b) => a.order - b.order)
+
+test('a copied workout is added after what the day already has, in the order it was logged', async () => {
+  const hold = entry(2, { exercise_id: ids.Deadlift, reps: undefined, sets: 1, seconds: 30, weight: null })
+  const entries = textToEntries(entriesToText([hold, entry(1)]))
+  const { added, skipped, changed } = await importEntries(query, quote, entries)
+  expect([added.length, skipped, changed.length]).toEqual([2, 0, 0])
+  const rows = await storedOn('2024-06-05')
+  expect(rows).toHaveLength(5)
+  expect(rows[3]).toEqual({ _id: expect.any(String), exercise_id: ids.Squat, date: '2024-06-05', order: 3, saved_at: '2024-06-05T15:01:00.000Z', sets: 3, reps: 5, weight: '52.5', unit: 'kg' })
+  expect(rows[4]).toEqual({ _id: expect.any(String), exercise_id: ids.Deadlift, date: '2024-06-05', order: 4, saved_at: '2024-06-05T15:02:00.000Z', sets: 1, seconds: 30 })
+})
+
+test('importing again adds only what is new', async () => {
+  const first = entry(1)
+  await importEntries(query, quote, [first])
+  const result = await importEntries(query, quote, [first, entry(2)])
+  expect([result.added.length, result.skipped]).toEqual([1, 1])
+  expect(await storedOn('2024-06-05')).toHaveLength(5)
+})
+
+test('an entry changed on the phone after it was imported is reported, not changed', async () => {
+  const first = entry(1)
+  await importEntries(query, quote, [first])
+  const { added, changed } = await importEntries(query, quote, [{ ...first, reps: 8 }])
+  expect(added).toEqual([])
+  expect(changed).toMatchObject([{ name: 'Squat', reps: 8 }])
+  expect((await storedOn('2024-06-05'))[3].reps).toBe(5)
+})
+
+test('a dry run reports the same and adds nothing', async () => {
+  const { added } = await importEntries(query, quote, [entry(1)], { dryRun: true })
+  expect(added).toMatchObject([{ name: 'Squat', order: 3 }])
+  expect(await storedOn('2024-06-05')).toHaveLength(3)
+})
+
+test('an exercise the database does not have stops the import before anything is added', async () => {
+  const entries = [entry(1), entry(2, { exercise_id: crypto.randomUUID() })]
+  await expect(importEntries(query, quote, entries)).rejects.toThrow('nothing was added')
+  expect(await storedOn('2024-06-05')).toHaveLength(3)
+})

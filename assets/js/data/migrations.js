@@ -110,6 +110,15 @@ export const migrations = [
       return !needed.every(record => records.includes(record)) || (await fieldsOf(query, 'muscles')).includes('key')
     },
     up: uuidPrimaryKeys
+  },
+  {
+    // WP-72: when an entry was logged on the phone, so a day can be split into sessions and an import isn't repeated
+    name: '2026-12-18 workout saved at',
+    applied: async query => (await fieldsOf(query, 'workouts')).includes('saved_at'),
+    up: async query => {
+      await query('alter workouts add saved_at string optional')
+      return { added: 'workouts.saved_at' }
+    }
   }
 ]
 
