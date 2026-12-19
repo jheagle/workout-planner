@@ -30,7 +30,7 @@ export type LoggedEntry = LoggedLine & {
   date: DateString
 }
 
-/** An entry kept on the phone. It keeps its _id in the database, so importing it twice is easy to spot. */
+/** An entry kept on the phone. It keeps its _id in the database, so importing it twice adds it once. */
 export type SavedEntry = LoggedEntry & {
   _id: WorkoutId,
   /** Counts up with every save, over all days. */

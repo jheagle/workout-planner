@@ -47,7 +47,9 @@ export type Workout = {
   weight?: NumericString,
   unit?: WeightUnit,
   seconds?: number,
-  source?: string
+  source?: string,
+  /** When it was logged on the phone, in UTC (ISO 8601) */
+  saved_at?: string
 }
 
 export type MuscleByExercise = {

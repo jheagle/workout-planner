@@ -7,10 +7,12 @@ Plan daily and weekly workouts based on goals and muscle groups.
 ## Data
 
 The workout history lives in `database/` (json-fs-query records). Weights are stored as entered, in the unit the
-equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the viewer's unit. Three scripts fill it:
+equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the viewer's unit. Four scripts fill it:
 
 - `node scripts/import-sheets.js upper=<csv> lower=<csv> core=<csv> [--replace] [--dry-run]` imports the history from
   the Google Sheets CSV exports. `--replace` re-imports the sheets' date range from scratch.
+- `node scripts/import-entries.js <file, or -> [--dry-run]` adds the entries copied off the phone. Ones already stored are
+  skipped, so running it twice adds nothing.
 - `node scripts/migrate.js` runs the database migrations that haven't run yet (`assets/js/data/migrations.js`).
 - `node scripts/apply-muscle-map.js` writes the muscle map (`assets/js/data/muscleMap.js`) into `database/`: the
   muscles, their regions, and each exercise's share of the work per muscle.
@@ -182,6 +184,10 @@ Each summary exercise has only totals: sets, reps, and volume (grams lifted). So
 with the reps split the way Joshua trained then (&quot;Body by Mark&quot;: 12 first, falling toward 6-8, even numbers) and
 the average weight per rep on every set. Garmin&#39;s names are its own guesses: an explicit map turns them into
 exercises, and fixes per day correct weights typed in the wrong unit.</p>
+</dd>
+<dt><a href="#module_entryImport">entryImport</a></dt>
+<dd><p>Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.</p>
 </dd>
 <dt><a href="#module_csv">csv</a></dt>
 <dd><p>A small CSV reader for exports (Strava&#39;s activities.csv): quoted fields may hold commas, quotes (&quot;&quot;) and newlines.</p>
@@ -2542,6 +2548,33 @@ Garmin summaries as review sessions, in history-review's shape.
 | options.names | <code>Object.&lt;string, string&gt;</code> | Garmin name -> exercise name, or 'skip' |
 | [options.fixes] | <code>Object.&lt;string, Object.&lt;string, (number\|Object)&gt;&gt;</code> | date -> Garmin name -> a weight factor, or   {factor, exercise, note} when that day's exercise was another one |
 | options.match | <code>function</code> | exercise name -> {exerciseId, exercise, isNew} |
+
+<a name="module_entryImport"></a>
+
+## entryImport
+Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.
+
+<a name="module_entryImport.importEntries"></a>
+
+### entryImport.importEntries ⇒ <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code>
+Add the entries that aren't stored yet, after the day's other workouts and in the order they were logged. One
+already stored is skipped; if it was changed on the phone since, it's reported and the stored row stays as it is.
+
+**Kind**: static constant of [<code>entryImport</code>](#module_entryImport)  
+**Returns**: <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code> - rows, each with its exercise's name  
+**Throws**:
+
+- when an entry's exercise isn't in the database: then nothing is added
+
+
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> |  |
+| quote | <code>function</code> |  |
+| entries | <code>Array.&lt;Object&gt;</code> | textToEntries' entries |
+| [options] | <code>Object</code> |  |
+| [options.dryRun] | <code>boolean</code> | only report, change nothing |
 
 <a name="module_csv"></a>
 
