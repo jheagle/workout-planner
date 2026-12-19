@@ -187,7 +187,7 @@ exercises, and fixes per day correct weights typed in the wrong unit.</p>
 </dd>
 <dt><a href="#module_entryImport">entryImport</a></dt>
 <dd><p>Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
-The database makes its own ids, so an entry is known again by its exercise and the moment it was saved.</p>
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.</p>
 </dd>
 <dt><a href="#module_csv">csv</a></dt>
 <dd><p>A small CSV reader for exports (Strava&#39;s activities.csv): quoted fields may hold commas, quotes (&quot;&quot;) and newlines.</p>
@@ -2553,7 +2553,7 @@ Garmin summaries as review sessions, in history-review's shape.
 
 ## entryImport
 Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
-The database makes its own ids, so an entry is known again by its exercise and the moment it was saved.
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.
 
 <a name="module_entryImport.importEntries"></a>
 

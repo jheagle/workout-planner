@@ -1,10 +1,11 @@
 /**
  * Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
- * The database makes its own ids, so an entry is known again by its exercise and the moment it was saved.
+ * A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.
  * @module entryImport
  */
 
 const fieldsOf = entry => ({
+  _id: entry._id,
   exercise_id: entry.exercise_id,
   date: entry.date,
   saved_at: entry.saved_at,
@@ -14,8 +15,6 @@ const fieldsOf = entry => ({
   weight: entry.weight ? String(entry.weight.amount) : undefined,
   unit: entry.weight ? entry.weight.unit : undefined
 })
-
-const keyOf = row => `${row.exercise_id}|${row.saved_at}`
 
 const isSame = (row, stored) => Object.entries(row).every(([field, value]) => (value ?? null) === (stored[field] ?? null))
 
@@ -36,7 +35,7 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
   const unknown = entries.filter(entry => !names.has(entry.exercise_id))
   if (unknown.length) throw new Error(`Not in the database, so nothing was added: exercise ${unknown.map(entry => entry.exercise_id).join(', ')}`)
 
-  const stored = new Map(workouts.filter(row => row.saved_at).map(row => [keyOf(row), row]))
+  const stored = new Map(workouts.map(row => [row._id, row]))
   const nextOrder = new Map()
   for (const { date, order } of workouts) nextOrder.set(date, Math.max(nextOrder.get(date) ?? 0, order + 1))
 
@@ -46,7 +45,7 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
   for (const entry of entries.toSorted((a, b) => a.order - b.order)) {
     const row = fieldsOf(entry)
     const name = names.get(row.exercise_id)
-    const known = stored.get(keyOf(row))
+    const known = stored.get(row._id)
     if (known) {
       if (isSame(row, known)) skipped++
       else changed.push({ ...row, name })
@@ -54,7 +53,7 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
     }
     const order = nextOrder.get(row.date) ?? 0
     nextOrder.set(row.date, order + 1)
-    stored.set(keyOf(row), row)
+    stored.set(row._id, row)
     added.push({ ...row, order, name })
   }
   if (added.length && !dryRun) {
