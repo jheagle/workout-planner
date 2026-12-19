@@ -1,5 +1,5 @@
 # Build web/ from main and publish it to GitHub Pages (Settings > Pages > Source: GitHub Actions), at
-# joshuaheagle.com/workout-planner/. There's no server: the page keeps its own data on the device.
+# jheagle.github.io/workout-planner/. There's no server: the page keeps its own data on the device.
 name: deploy
 
 on:

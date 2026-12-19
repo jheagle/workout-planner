@@ -35,7 +35,7 @@ server has no service worker.
 
 ### Online
 
-Every merge to main that changes the app or the workouts publishes it to https://joshuaheagle.com/workout-planner/
+Every merge to main that changes the app or the workouts publishes it to https://jheagle.github.io/workout-planner/
 (`.github/workflows/deploy.yml`). There is no API there, so anything that needs it (the planned workouts) can't load.
 
 ## Using API data
