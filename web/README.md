@@ -33,6 +33,11 @@ app opens with no connection after one visit. It needs HTTPS or localhost; `npm 
 build, the old version stays until all its tabs are closed, so a page is never reloaded while you're logging. The dev
 server has no service worker.
 
+### Online
+
+Every merge to main that changes the app or the workouts publishes it to https://joshuaheagle.com/workout-planner/
+(`.github/workflows/deploy.yml`). There is no API there, so anything that needs it (the planned workouts) can't load.
+
 ## Using API data
 
 While we can generate and serve the React UI with the above `dev` command, any server data such as loading history or plans needs the api server running. The API runs in the project root rather than the ./web directory so an additional terminal window is needed to run the local UI with the local API data.
