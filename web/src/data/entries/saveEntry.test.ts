@@ -13,6 +13,12 @@ test('keeps the entry on the device, with an _id of its own', async () => {
   expect(await listEntries('2026-12-19')).toEqual([saved])
 })
 
+test('keeps the time it was saved, so a day can be split into sessions later', async () => {
+  const before = new Date().toISOString()
+  const { saved_at } = await saveEntry(testEntry())
+  expect(saved_at >= before && saved_at <= new Date().toISOString()).toBe(true)
+})
+
 test('the same line twice is two entries', async () => {
   const [first, second] = await Promise.all([saveEntry(testEntry()), saveEntry(testEntry())])
   expect(first._id).not.toBe(second._id)

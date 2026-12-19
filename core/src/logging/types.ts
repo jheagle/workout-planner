@@ -34,5 +34,7 @@ export type LoggedEntry = LoggedLine & {
 export type SavedEntry = LoggedEntry & {
   _id: WorkoutId,
   /** Counts up with every save, over all days. */
-  order: number
+  order: number,
+  /** When it was first saved, in UTC (ISO 8601). A day can hold several sessions, and only the time tells them apart. */
+  saved_at: string
 }

@@ -7,12 +7,12 @@ import { updateEntry } from './updateEntry'
 
 beforeEach(() => { vi.stubGlobal('indexedDB', new IDBFactory()) })
 
-test('replaces the entry and keeps its _id and place', async () => {
+test('replaces the entry and keeps its _id, place and saved time', async () => {
   const first = await saveEntry(testEntry())
   const second = await saveEntry(testEntry({ reps: 8 }))
   const hold = { exercise_id: first.exercise_id, date: first.date, seconds: 30, weight: null }
   const updated = await updateEntry(first._id, hold)
-  expect(updated).toEqual({ ...hold, _id: first._id, order: first.order })
+  expect(updated).toEqual({ ...hold, _id: first._id, order: first.order, saved_at: first.saved_at })
   expect(await listEntries('2026-12-19')).toEqual([updated, second])
 })
 
