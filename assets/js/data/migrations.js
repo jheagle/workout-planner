@@ -112,7 +112,7 @@ export const migrations = [
     up: uuidPrimaryKeys
   },
   {
-    // WP-72: when an entry was logged on the phone, so a day can be split into sessions and an import isn't repeated
+    // WP-72: when an entry was logged on the phone, so a day can be split into sessions later
     name: '2026-12-18 workout saved at',
     applied: async query => (await fieldsOf(query, 'workouts')).includes('saved_at'),
     up: async query => {
