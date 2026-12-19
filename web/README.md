@@ -39,3 +39,9 @@ Run `npm run serve:api` which will run the local API server. Web is already conf
 
 Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
 the logging screen. It isn't committed, so run it again after adding workouts.
+
+## Entries on the phone
+
+The logging screen saves on the device (IndexedDB), so it needs no server or connection. The functions are in
+`src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
+a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
