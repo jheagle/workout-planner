@@ -49,6 +49,7 @@ Run `npm run serve:api` which will run the local API server. Web is already conf
 
 Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
 the logging screen. It isn't committed, so run it again after adding workouts.
+`fetchLoggingExercises()` in `src/data/exercises/` loads it.
 
 ## Entries on the phone
 

@@ -1,12 +1,11 @@
 import type { PlannedDay } from '../../../core/src/records/types'
+import { isRecord } from './isRecord'
 
 /** fetch, or a stand-in for it in tests. */
 export type Fetch = typeof fetch
 
 /** The error the API answers with: `{ error: message }` and a 4xx status. */
 type ApiError = { error?: unknown }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 /**
  * Whether a value from the API has a planned day's shape. Checked once here, at the boundary, so the page can trust
