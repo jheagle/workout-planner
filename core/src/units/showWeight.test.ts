@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest'
-<<<<<<< HEAD
-import { showWeight } from './showWeight'
-=======
 import { showWeight } from './showWeight.ts'
->>>>>>> main
 
 describe('showWeight', () => {
   test('shows a weight in the preferred unit, with the entered one alongside when they differ', () => {

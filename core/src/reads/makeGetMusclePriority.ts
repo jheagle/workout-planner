@@ -1,7 +1,7 @@
-import type { doQuery } from './createReads'
-import type { ExerciseMuscle, Muscle, MuscleByExercise, MusclePriorityStat, Workout, WorkoutWithMuscles } from '../records/types'
-import { musclePriority } from '../rules/musclePriority'
-import { readRows } from './readRows'
+import type { doQuery } from './createReads.ts'
+import type { ExerciseMuscle, Muscle, MuscleByExercise, MusclePriorityStat, Workout, WorkoutWithMuscles } from '../records/types.ts'
+import { musclePriority } from '../rules/musclePriority.ts'
+import { readRows } from './readRows.ts'
 
 /**
  * Rank every muscle by how much it needs attention right now, from a real read of the database.

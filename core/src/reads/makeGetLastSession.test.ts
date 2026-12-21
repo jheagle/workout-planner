@@ -2,8 +2,8 @@
 import { query, quote } from 'json-fs-query'
 import { setUp } from 'test-filesystem'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createTestDatabase, exercise } from '../test/testDatabase'
-import { makeGetLastSession } from './makeGetLastSession'
+import { createTestDatabase, exercise } from '../test/testDatabase.ts'
+import { makeGetLastSession } from './makeGetLastSession.ts'
 
 const databasePath = 'last-session-test-database/'
 setUp.setDefaults(databasePath)

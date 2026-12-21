@@ -2,8 +2,8 @@
 import { query, quote } from 'json-fs-query'
 import { setUp } from 'test-filesystem'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { createTestDatabase, exercise, idOf, seedRows, type SeedRows } from '../test/testDatabase'
-import { makeGetPlannedDays } from './makeGetPlannedDays'
+import { createTestDatabase, exercise, idOf, seedRows, type SeedRows } from '../test/testDatabase.ts'
+import { makeGetPlannedDays } from './makeGetPlannedDays.ts'
 
 const databasePath = 'planned-days-test-database/'
 setUp.setDefaults(databasePath)

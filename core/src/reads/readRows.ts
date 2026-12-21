@@ -1,4 +1,4 @@
-import type { doQuery } from './createReads'
+import type { doQuery } from './createReads.ts'
 
 /**
  * Run one read and give its rows typed: json-fs-query resolves to one result per query, untyped. The caller names

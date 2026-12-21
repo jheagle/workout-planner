@@ -1,8 +1,8 @@
-import type { DateString } from '../dates/types'
-import type { Exercise, ExerciseId, PlannedDay, PlannedExercise } from '../records/types'
-import type { doQuery } from './createReads'
-import { makeQuoteId, type applyQuote } from './makeQuoteId'
-import { readRows } from './readRows'
+import type { DateString } from '../dates/types.ts'
+import type { Exercise, ExerciseId, PlannedDay, PlannedExercise } from '../records/types.ts'
+import type { doQuery } from './createReads.ts'
+import { makeQuoteId, type applyQuote } from './makeQuoteId.ts'
+import { readRows } from './readRows.ts'
 
 /** A planned_workouts row, as read. */
 type PlannedWorkout = PlannedExercise & Pick<PlannedDay, 'date' | 'week' | 'kind'> & {

@@ -1,10 +1,9 @@
-import { makeGetExercisesForMuscle } from './makeGetExercisesForMuscle'
-import { makeGetLastSession } from './makeGetLastSession'
-import { makeGetMusclePriority } from './makeGetMusclePriority'
-import { makeGetPlannedDays } from './makeGetPlannedDays'
+import { makeGetExercisesForMuscle } from './makeGetExercisesForMuscle.ts'
+import { makeGetLastSession } from './makeGetLastSession.ts'
+import { makeGetMusclePriority } from './makeGetMusclePriority.ts'
+import { makeGetPlannedDays } from './makeGetPlannedDays.ts'
 import type { query } from 'json-fs-query'
-
-import type { applyQuote } from './makeQuoteId'
+import type { applyQuote } from './makeQuoteId.ts'
 
 /** json-fs-query's query: Node's build or the browser's, both run the same queries. */
 export type doQuery = typeof query

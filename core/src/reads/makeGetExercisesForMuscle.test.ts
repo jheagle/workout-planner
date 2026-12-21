@@ -2,9 +2,9 @@
 import { query, quote } from 'json-fs-query'
 import { setUp } from 'test-filesystem'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import type { InsertedRows } from '../test/testDatabase'
-import { createTestDatabase, exercise, muscle, seedRows } from '../test/testDatabase'
-import { makeGetExercisesForMuscle } from './makeGetExercisesForMuscle'
+import type { InsertedRows } from '../test/testDatabase.ts'
+import { createTestDatabase, exercise, muscle, seedRows } from '../test/testDatabase.ts'
+import { makeGetExercisesForMuscle } from './makeGetExercisesForMuscle.ts'
 
 const databasePath = 'exercises-for-muscle-test-database/'
 setUp.setDefaults(databasePath)

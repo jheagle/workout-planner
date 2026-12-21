@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { readRows } from './readRows'
+import { readRows } from './readRows.ts'
 
 describe('readRows', () => {
   test('gives the first result\'s rows', async () => {

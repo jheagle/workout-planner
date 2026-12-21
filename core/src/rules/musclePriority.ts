@@ -1,12 +1,6 @@
-<<<<<<< HEAD
-import { localDate } from '../dates/localDate'
-import type { DateString } from '../dates/types'
-import type { Muscle, MuscleByExercise, MusclePriorityStat, WorkoutWithMuscles } from '../records/types'
-=======
 import { localDate } from '../dates/localDate.ts'
 import type { DateString } from '../dates/types.ts'
 import type { Muscle, MuscleByExercise, MusclePriorityStat, WorkoutWithMuscles } from '../records/types.ts'
->>>>>>> main
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const RECOVERY_DAYS = 3 // a muscle is considered recovered 72 hours after it was last worked
@@ -44,11 +38,7 @@ type MuscleStat = {
  * muscle's name, for grouping).
  * @param muscles - every row from `read muscles`
  * @param workoutsWithMuscles - workout rows, each with `sets` (a row without it counts as 1 set) and a `.muscles`
-<<<<<<< HEAD
- * array: each muscle's `_id` and `rank` (0-100; a muscle without a rank counts as 100)
-=======
  * array: each muscle's `_id` and `rank` (0-100)
->>>>>>> main
  * @param today - injectable for testing; defaults to the real current time (only its local date counts). Workouts
  * dated after it are ignored
  * @param {{weeklyTarget: number}} [options] - weeklyTarget: weighted sets per muscle per week (default 10)

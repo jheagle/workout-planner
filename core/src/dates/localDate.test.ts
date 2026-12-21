@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest'
-<<<<<<< HEAD
-import { localDate } from './localDate'
-=======
 import { localDate } from './localDate.ts'
->>>>>>> main
 
 describe('localDate', () => {
   // Dates built from local parts, so these hold in any timezone; off UTC, the UTC date

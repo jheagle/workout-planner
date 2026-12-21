@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { makeQuoteId, type applyQuote } from './makeQuoteId'
-import type { UUID } from '../records/types'
+import { makeQuoteId, type applyQuote } from './makeQuoteId.ts'
+import type { UUID } from '../records/types.ts'
 
 describe('makeQuoteId', () => {
     test('returns quoteId function and applys callback', () => {

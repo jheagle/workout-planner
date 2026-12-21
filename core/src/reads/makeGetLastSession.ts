@@ -1,7 +1,7 @@
-import type { Workout } from "../records/types"
-import type { doQuery } from "./createReads"
-import { makeQuoteId, type applyQuote } from "./makeQuoteId"
-import { readRows } from "./readRows"
+import type { Workout } from "../records/types.ts"
+import type { doQuery } from "./createReads.ts"
+import { makeQuoteId, type applyQuote } from "./makeQuoteId.ts"
+import { readRows } from "./readRows.ts"
 
 /**
  * The most recently logged workout for a given exercise, or null if it's never been logged.

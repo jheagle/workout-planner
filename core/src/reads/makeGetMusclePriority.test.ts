@@ -2,9 +2,9 @@
 import { query, quote } from 'json-fs-query'
 import { setUp } from 'test-filesystem'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import type { InsertedRows } from '../test/testDatabase'
-import { createTestDatabase, muscle } from '../test/testDatabase'
-import { makeGetMusclePriority } from './makeGetMusclePriority'
+import type { InsertedRows } from '../test/testDatabase.ts'
+import { createTestDatabase, muscle } from '../test/testDatabase.ts'
+import { makeGetMusclePriority } from './makeGetMusclePriority.ts'
 
 const databasePath = 'muscle-priority-test-database/'
 setUp.setDefaults(databasePath)

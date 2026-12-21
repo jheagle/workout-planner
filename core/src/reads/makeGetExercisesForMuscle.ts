@@ -1,6 +1,6 @@
-import type { Exercise, ExerciseMuscle } from "../records/types"
-import type { doQuery } from "./createReads"
-import { makeQuoteId, type applyQuote } from "./makeQuoteId"
+import type { Exercise, ExerciseMuscle } from "../records/types.ts"
+import type { doQuery } from "./createReads.ts"
+import { makeQuoteId, type applyQuote } from "./makeQuoteId.ts"
 
 /** An exercise_muscle row joined to its exercise. */
 type LinkWithExercise = ExerciseMuscle & { exercises: Exercise[] }

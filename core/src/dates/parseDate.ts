@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-import { localDate } from './localDate'
-import type { DateString } from './types'
-=======
 import { localDate } from './localDate.ts'
 import type { DateString } from './types.ts'
->>>>>>> main
 
 /**
  * A 'YYYY-MM-DD' date as local midnight, or null when it isn't a real date.

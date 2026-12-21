@@ -1,12 +1,6 @@
-<<<<<<< HEAD
-import type { DateString } from "../dates/types"
-import type { NumericString } from "../utilities/types"
-import type { WeightUnit } from "../units/types"
-=======
 import type { DateString } from "../dates/types.ts"
 import type { NumericString } from "../utilities/types.ts"
 import type { WeightUnit } from "../units/types.ts"
->>>>>>> main
 
 export type UUID = ReturnType<typeof crypto.randomUUID>
 
@@ -50,19 +44,12 @@ export type Workout = {
   note?: string,
   order?: number,
   date?: DateString,
-<<<<<<< HEAD
-  weight?: number,
-  unit?: string,
-  seconds?: number,
-  source?: string
-=======
   weight?: NumericString,
   unit?: WeightUnit,
   seconds?: number,
   source?: string,
   /** When it was logged on the phone, in UTC (ISO 8601) */
   saved_at?: string
->>>>>>> main
 }
 
 export type MuscleByExercise = {
