@@ -1,9 +1,12 @@
+import { workoutTypes } from '../records/workoutTypes.ts'
 import { ENTRIES_VERSION } from './entriesToText.ts'
 import type { SavedEntry } from './types.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 const isCount = (value: unknown): boolean => value === undefined || (Number.isInteger(value) && Number(value) >= 0)
+
+const isWorkoutType = (value: unknown): boolean => workoutTypes.some(type => type === value)
 
 const isWeight = (value: unknown): boolean => value === null ||
   (isRecord(value) && typeof value.amount === 'number' && (value.unit === 'kg' || value.unit === 'lbs'))
@@ -13,6 +16,7 @@ const isSavedEntry = (value: unknown): value is SavedEntry =>
   typeof value._id === 'string' &&
   typeof value.exercise_id === 'string' &&
   typeof value.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
+  isWorkoutType(value.type) &&
   typeof value.saved_at === 'string' && !Number.isNaN(Date.parse(value.saved_at)) &&
   Number.isInteger(value.order) &&
   isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) &&

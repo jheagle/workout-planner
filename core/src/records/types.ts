@@ -1,6 +1,7 @@
 import type { DateString } from "../dates/types.ts"
 import type { NumericString } from "../utilities/types.ts"
 import type { WeightUnit } from "../units/types.ts"
+import type { WorkoutType } from "./workoutTypes.ts"
 
 export type UUID = ReturnType<typeof crypto.randomUUID>
 
@@ -49,7 +50,9 @@ export type Workout = {
   seconds?: number,
   source?: string,
   /** When it was logged on the phone, in UTC (ISO 8601) */
-  saved_at?: string
+  saved_at?: string,
+  /** None on workouts stored before there were types: those are strength */
+  type?: WorkoutType
 }
 
 export type MuscleByExercise = {
