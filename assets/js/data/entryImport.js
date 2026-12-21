@@ -8,6 +8,7 @@ const fieldsOf = entry => ({
   _id: entry._id,
   exercise_id: entry.exercise_id,
   date: entry.date,
+  type: entry.type,
   saved_at: entry.saved_at,
   sets: entry.sets,
   reps: entry.reps,

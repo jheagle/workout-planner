@@ -1,5 +1,6 @@
 import type { DateString } from '../dates/types.ts'
 import type { ExerciseId, WorkoutId } from '../records/types.ts'
+import type { WorkoutType } from '../records/workoutTypes.ts'
 import type { Weight } from '../units/types.ts'
 
 /** One line of a workout: '3 x 10 at 50 lbs', or a timed hold. */
@@ -27,7 +28,8 @@ export type LoggingExercise = {
 /** One line as the form logs it: what was done, of which exercise, on which day. */
 export type LoggedEntry = LoggedLine & {
   exercise_id: ExerciseId,
-  date: DateString
+  date: DateString,
+  type: WorkoutType
 }
 
 /** An entry kept on the phone. It keeps its _id in the database, so importing it twice adds it once. */

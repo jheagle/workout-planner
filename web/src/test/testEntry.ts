@@ -7,6 +7,7 @@ import type { LoggedEntry } from '../../../core/src/logging/types'
 export const testEntry = (values: Partial<LoggedEntry> = {}): LoggedEntry => ({
   exercise_id: '11111111-1111-4111-8111-111111111111',
   date: '2026-12-19',
+  type: 'strength',
   sets: 3,
   reps: 10,
   weight: { amount: 50, unit: 'lbs' },
