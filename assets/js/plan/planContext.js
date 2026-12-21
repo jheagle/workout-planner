@@ -6,8 +6,9 @@
  * @module planContext
  */
 
-import { convertWeight, workoutWeight } from '../data/units.js'
-import { localDate } from '../data/localDate.js'
+import { convertWeight } from '#core/units/convertWeight.ts'
+import { workoutWeight } from '#core/units/workoutWeight.ts'
+import { localDate } from '#core/dates/localDate.ts'
 import { musclePriority } from '../data/musclePriority.js'
 import { isAssisted, loadFor, roundToEquipment } from './gymProfile.js'
 import { buildSchedule } from './planSchedule.js'

@@ -9,9 +9,11 @@
  * @module planChecks
  */
 
-import { convertWeight, formatAmount } from '../data/units.js'
+import { convertWeight } from '#core/units/convertWeight.ts'
+import { formatAmount } from '#core/units/formatAmount.ts'
 import { canMake, isAssisted, roundToEquipment } from './gymProfile.js'
-import { PHASE_PACE, parseDate, reachableMax } from './planSchedule.js'
+import { parseDate } from '#core/dates/parseDate.ts'
+import { PHASE_PACE, reachableMax } from './planSchedule.js'
 
 export const LIMITS = {
   minWeeks: 4,

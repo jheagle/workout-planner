@@ -1,4 +1,4 @@
-/* global jsonFsQuery -- json-fs-query's browser build, loaded as a plain script in muscles.html before this module */
+/* global jsonFsQuery -- json-fs-query's browser build, loaded as a plain script in muscles.html before the built bundle */
 import { createReads } from './reads.js'
 
 // The page reads database/ from its own origin: no server needed to read. A local server writes those files while the

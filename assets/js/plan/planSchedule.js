@@ -15,7 +15,8 @@
  * @module planSchedule
  */
 
-import { localDate } from '../data/localDate.js'
+import { localDate } from '#core/dates/localDate.ts'
+import { parseDate } from '#core/dates/parseDate.ts'
 
 /**
  * How fast strength can climb in each phase: `gainPerWeek` is how much the estimated max can grow a week (for
@@ -33,18 +34,6 @@ export const PHASES = Object.keys(PHASE_PACE)
 export const DEFAULT_DELOAD_EVERY = 4
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
-
-/**
- * A 'YYYY-MM-DD' date as local midnight, or null when it isn't a real date.
- * @param {string} text
- * @returns {(Date|null)}
- */
-export const parseDate = text => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text))
-  if (!match) return null
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-  return localDate(date) === text ? date : null
-}
 
 /**
  * The first day of a plan. With a start date (travel, a vacation), the Monday on or after it; without one, the

@@ -1,0 +1,55 @@
+# Build web/ from main and publish it to GitHub Pages (Settings > Pages > Source: GitHub Actions), at
+# jheagle.github.io/workout-planner/. There's no server: the page keeps its own data on the device.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    # database/ too: the page's exercise list and last sessions are made from it
+    paths: ["web/**", "core/**", "database/**", "assets/js/data/**", "scripts/write-logging-data.js", "package-lock.json", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# Two jobs, so a failed deploy can be re-run on its own: in one job, a re-run uploads a second build and fails on that
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      # Write web/public/data/logging.json, which isn't committed
+      - run: npm ci --ignore-scripts
+      - run: npm run data:logging
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      # The site is served from a folder named after the repo
+      - run: npm run build -- --base=/workout-planner/
+        working-directory: web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,6 +1,9 @@
 "use strict";
 var workoutPlanner = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __esm = (fn, res, err) => function __init() {
     if (err) throw err[0];
     try {
@@ -16,6 +19,19 @@ var workoutPlanner = (() => {
       throw mod = 0, e;
     }
   };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
   // js-build-tools-inject:process
   var init_process = __esm({
@@ -1900,80 +1916,123 @@ var workoutPlanner = (() => {
     }
   });
 
-  // js-build-tools-cjs:dist/data/units.js
-  var require_units = __commonJS({
-    "js-build-tools-cjs:dist/data/units.js"(exports) {
+  // core/src/units/readWeightText.ts
+  var readWeightText_exports = {};
+  __export(readWeightText_exports, {
+    readWeightText: () => readWeightText
+  });
+  var readWeightText;
+  var init_readWeightText = __esm({
+    "core/src/units/readWeightText.ts"() {
       "use strict";
       init_process();
-      Object.defineProperty(exports, "__esModule", {
-        value: true
-      });
-      exports.workoutWeight = exports.showWeight = exports.readWeightText = exports.formatSeconds = exports.formatAmount = exports.defaultUnit = exports.convertWeight = exports.WEIGHT_UNITS = exports.KG_PER_LB = void 0;
-      var KG_PER_LB = exports.KG_PER_LB = 0.45359237;
-      var WEIGHT_UNITS = exports.WEIGHT_UNITS = ["kg", "lbs"];
-      var convertWeight = (amount, from, to) => {
-        if (from === to) return amount;
-        return from === "lbs" ? amount * KG_PER_LB : amount / KG_PER_LB;
-      };
-      exports.convertWeight = convertWeight;
-      var formatAmount = (amount) => String(Math.round(amount * 10) / 10);
-      exports.formatAmount = formatAmount;
-      var workoutWeight = (workout) => {
-        if (workout.weight !== void 0 && workout.weight !== null && workout.weight !== "") {
-          return {
-            amount: Number(workout.weight),
-            unit: workout.unit || "lbs"
-          };
-        }
-        return readWeightText(workout.weight_effort || "").weight;
-      };
-      exports.workoutWeight = workoutWeight;
-      var readWeightText = (text2) => {
+      readWeightText = (text2) => {
         const value = text2.trim();
         const weight = value.match(/^(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(lbs?|kgs?)$/i);
         if (weight) {
-          const unit = /^kg/i.test(weight[3]) ? "kg" : "lbs";
-          return {
-            weight: {
-              amount: Number(weight[2]) * Number(weight[1] || 1),
-              unit
-            },
-            seconds: null
-          };
+          const unit = /^kg/i.test(weight[3] ?? "") ? "kg" : "lbs";
+          return { weight: { amount: Number(weight[2]) * Number(weight[1] || 1), unit }, seconds: null };
         }
         const clock = value.match(/^(\d+):(\d{2})$/);
-        if (clock) return {
-          weight: null,
-          seconds: Number(clock[1]) * 60 + Number(clock[2])
-        };
+        if (clock) {
+          return { weight: null, seconds: Number(clock[1]) * 60 + Number(clock[2]) };
+        }
         const seconds = value.match(/^(\d+)\s*(?:seconds?|secs?|s)$/i);
-        if (seconds) return {
-          weight: null,
-          seconds: Number(seconds[1])
-        };
-        return {
-          weight: null,
-          seconds: null
-        };
+        if (seconds) {
+          return { weight: null, seconds: Number(seconds[1]) };
+        }
+        return { weight: null, seconds: null };
       };
-      exports.readWeightText = readWeightText;
-      var showWeight = (weight, preferredUnit2) => {
-        if (!weight) return null;
+    }
+  });
+
+  // core/src/units/workoutWeight.ts
+  var workoutWeight_exports = {};
+  __export(workoutWeight_exports, {
+    workoutWeight: () => workoutWeight
+  });
+  var workoutWeight;
+  var init_workoutWeight = __esm({
+    "core/src/units/workoutWeight.ts"() {
+      "use strict";
+      init_process();
+      init_readWeightText();
+      workoutWeight = (workout) => {
+        if (workout.weight !== void 0 && workout.weight !== null && String(workout.weight).trim() !== "") {
+          return { amount: Number(workout.weight), unit: workout.unit || "lbs" };
+        }
+        return readWeightText(workout.weight_effort || "").weight;
+      };
+    }
+  });
+
+  // core/src/units/convertWeight.ts
+  var convertWeight_exports = {};
+  __export(convertWeight_exports, {
+    KG_PER_LB: () => KG_PER_LB,
+    WEIGHT_UNITS: () => WEIGHT_UNITS,
+    convertWeight: () => convertWeight
+  });
+  var KG_PER_LB, WEIGHT_UNITS, convertWeight;
+  var init_convertWeight = __esm({
+    "core/src/units/convertWeight.ts"() {
+      "use strict";
+      init_process();
+      KG_PER_LB = 0.45359237;
+      WEIGHT_UNITS = ["kg", "lbs"];
+      convertWeight = (amount, from, to) => {
+        if (from === to) return amount;
+        return from === "lbs" ? amount * KG_PER_LB : amount / KG_PER_LB;
+      };
+    }
+  });
+
+  // core/src/units/formatAmount.ts
+  var formatAmount;
+  var init_formatAmount = __esm({
+    "core/src/units/formatAmount.ts"() {
+      "use strict";
+      init_process();
+      formatAmount = (amount) => String(Math.round(amount * 10) / 10);
+    }
+  });
+
+  // core/src/units/showWeight.ts
+  var showWeight_exports = {};
+  __export(showWeight_exports, {
+    showWeight: () => showWeight
+  });
+  var showWeight;
+  var init_showWeight = __esm({
+    "core/src/units/showWeight.ts"() {
+      "use strict";
+      init_process();
+      init_convertWeight();
+      init_formatAmount();
+      showWeight = (weight, preferredUnit2) => {
+        if (!weight) {
+          return null;
+        }
         const entered = `${formatAmount(weight.amount)} ${weight.unit}`;
-        if (weight.unit === preferredUnit2) return {
-          text: entered,
-          entered: null
-        };
-        return {
-          text: `${formatAmount(convertWeight(weight.amount, weight.unit, preferredUnit2))} ${preferredUnit2}`,
-          entered
-        };
+        if (weight.unit === preferredUnit2) {
+          return { text: entered, entered: null };
+        }
+        return { text: `${formatAmount(convertWeight(weight.amount, weight.unit, preferredUnit2))} ${preferredUnit2}`, entered };
       };
-      exports.showWeight = showWeight;
-      var formatSeconds = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-      exports.formatSeconds = formatSeconds;
-      var defaultUnit = (locale = "") => /-(US|LR|MM)\b/i.test(locale) ? "lbs" : "kg";
-      exports.defaultUnit = defaultUnit;
+    }
+  });
+
+  // core/src/units/formatSeconds.ts
+  var formatSeconds_exports = {};
+  __export(formatSeconds_exports, {
+    formatSeconds: () => formatSeconds
+  });
+  var formatSeconds;
+  var init_formatSeconds = __esm({
+    "core/src/units/formatSeconds.ts"() {
+      "use strict";
+      init_process();
+      formatSeconds = (seconds) => `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
     }
   });
 
@@ -1986,15 +2045,17 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.lastSessionDisplay = exports.formatLastSession = void 0;
-      var _units2 = require_units();
+      var _workoutWeight2 = (init_workoutWeight(), __toCommonJS(workoutWeight_exports));
+      var _showWeight = (init_showWeight(), __toCommonJS(showWeight_exports));
+      var _formatSeconds2 = (init_formatSeconds(), __toCommonJS(formatSeconds_exports));
       var {
         div,
         text: text2
       } = treeloomComponents;
       var formatLastSession = (session, preferredUnit2 = "kg") => {
         if (!session) return "No previous session for this exercise yet.";
-        const shown = (0, _units2.showWeight)((0, _units2.workoutWeight)(session), preferredUnit2);
-        const effort = shown ? shown.entered ? `${shown.text} (${shown.entered})` : shown.text : session.seconds ? `held ${(0, _units2.formatSeconds)(session.seconds)}` : "no weight recorded";
+        const shown = (0, _showWeight.showWeight)((0, _workoutWeight2.workoutWeight)(session), preferredUnit2);
+        const effort = shown ? shown.entered ? `${shown.text} (${shown.entered})` : shown.text : session.seconds ? `held ${(0, _formatSeconds2.formatSeconds)(session.seconds)}` : "no weight recorded";
         const work = session.reps ? `${session.sets}x${session.reps}` : `${session.sets} sets`;
         return `Last time: ${effort}, ${work} on ${session.date}`;
       };
@@ -2004,17 +2065,26 @@ var workoutPlanner = (() => {
     }
   });
 
-  // js-build-tools-cjs:dist/data/localDate.js
-  var require_localDate = __commonJS({
-    "js-build-tools-cjs:dist/data/localDate.js"(exports) {
+  // core/src/dates/localDate.ts
+  var localDate_exports = {};
+  __export(localDate_exports, {
+    localDate: () => localDate
+  });
+  var localDate;
+  var init_localDate = __esm({
+    "core/src/dates/localDate.ts"() {
       "use strict";
       init_process();
-      Object.defineProperty(exports, "__esModule", {
-        value: true
-      });
-      exports.localDate = void 0;
-      var localDate = (date = /* @__PURE__ */ new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-      exports.localDate = localDate;
+      localDate = (date = /* @__PURE__ */ new Date()) => {
+        if (!date) {
+          date = /* @__PURE__ */ new Date();
+        }
+        return [
+          date.getFullYear(),
+          String(date.getMonth() + 1).padStart(2, "0"),
+          String(date.getDate()).padStart(2, "0")
+        ].join("-");
+      };
     }
   });
 
@@ -2027,8 +2097,8 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.wireLogWorkoutFormEvents = exports.readFormValues = exports.logWorkoutForm = void 0;
-      var _localDate2 = require_localDate();
-      var _units2 = require_units();
+      var _localDate2 = (init_localDate(), __toCommonJS(localDate_exports));
+      var _readWeightText = (init_readWeightText(), __toCommonJS(readWeightText_exports));
       var {
         div,
         input,
@@ -2079,7 +2149,7 @@ var workoutPlanner = (() => {
       var readFormValues = (form) => ({
         weight: form.weightInput.element.value,
         unit: form.unitSelect.element.value,
-        seconds: (0, _units2.readWeightText)(form.secondsInput.element.value).seconds ?? "",
+        seconds: (0, _readWeightText.readWeightText)(form.secondsInput.element.value).seconds ?? "",
         sets: form.setsInput.element.value,
         reps: form.repsInput.element.value,
         note: form.noteInput.element.value,
@@ -2156,88 +2226,23 @@ var workoutPlanner = (() => {
     }
   });
 
-  // js-build-tools-cjs:dist/plan/planSchedule.js
-  var require_planSchedule = __commonJS({
-    "js-build-tools-cjs:dist/plan/planSchedule.js"(exports) {
+  // core/src/dates/parseDate.ts
+  var parseDate_exports = {};
+  __export(parseDate_exports, {
+    parseDate: () => parseDate
+  });
+  var parseDate;
+  var init_parseDate = __esm({
+    "core/src/dates/parseDate.ts"() {
       "use strict";
       init_process();
-      Object.defineProperty(exports, "__esModule", {
-        value: true
-      });
-      exports.reachableMax = exports.planStart = exports.phaseOn = exports.parseDate = exports.buildSchedule = exports.PHASE_PACE = exports.PHASES = exports.DEFAULT_DELOAD_EVERY = void 0;
-      var _localDate2 = require_localDate();
-      var PHASE_PACE = exports.PHASE_PACE = {
-        bulk: {
-          gainPerWeek: 0.025,
-          maxJump: 0.1
-        },
-        maintain: {
-          gainPerWeek: 0.02,
-          maxJump: 0.1
-        },
-        cut: {
-          gainPerWeek: 5e-3,
-          maxJump: 0.05
-        }
-      };
-      var PHASES = exports.PHASES = Object.keys(PHASE_PACE);
-      var DEFAULT_DELOAD_EVERY = exports.DEFAULT_DELOAD_EVERY = 4;
-      var MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1e3;
-      var parseDate = (text2) => {
-        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text2));
+      init_localDate();
+      parseDate = (text2) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text2);
         if (!match) return null;
         const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-        return (0, _localDate2.localDate)(date) === text2 ? date : null;
+        return localDate(date) === text2 ? date : null;
       };
-      exports.parseDate = parseDate;
-      var planStart = (today, startDate) => {
-        const chosen = startDate ? parseDate(startDate) : null;
-        const start = chosen || new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const daysToMonday = chosen ? (8 - start.getDay()) % 7 : (8 - start.getDay()) % 7 || 7;
-        start.setDate(start.getDate() + daysToMonday);
-        return start;
-      };
-      exports.planStart = planStart;
-      var phaseOn = (phases, date) => {
-        const found = (phases || []).find(({
-          from,
-          to
-        }) => from <= date && (!to || date <= to));
-        return found && PHASE_PACE[found.phase] ? found.phase : "maintain";
-      };
-      exports.phaseOn = phaseOn;
-      var isLighter = (week, weeks, deloadEvery) => Number.isInteger(deloadEvery) && deloadEvery >= 2 && week % deloadEvery === 0 && week <= weeks - 3;
-      var buildSchedule = ({
-        weeks,
-        profile,
-        today,
-        startDate
-      }) => {
-        const count = Number.isInteger(weeks) && weeks > 0 ? weeks : 0;
-        const deloadEvery = profile.deloadEvery === void 0 ? DEFAULT_DELOAD_EVERY : profile.deloadEvery;
-        const start = planStart(today, startDate);
-        return Array.from({
-          length: count
-        }, (_, index) => {
-          const week = index + 1;
-          const monday = (0, _localDate2.localDate)(new Date(start.getTime() + index * 7 * MILLISECONDS_PER_DAY + MILLISECONDS_PER_DAY / 2));
-          let kind = "build";
-          if (week === count) kind = "test";
-          else if (week === count - 1) kind = "taper";
-          else if (isLighter(week, count, deloadEvery)) kind = "lighter";
-          return {
-            week,
-            startDate: monday,
-            phase: phaseOn(profile.phases, monday),
-            kind
-          };
-        });
-      };
-      exports.buildSchedule = buildSchedule;
-      var reachableMax = (estimatedMax, schedule) => estimatedMax * (1 + schedule.reduce((total, {
-        phase
-      }) => total + PHASE_PACE[phase].gainPerWeek, 0));
-      exports.reachableMax = reachableMax;
     }
   });
 
@@ -2250,8 +2255,9 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.plannedDays = exports.formatPlannedExercise = exports.formatPlannedDay = void 0;
-      var _units2 = require_units();
-      var _planSchedule = require_planSchedule();
+      var _workoutWeight2 = (init_workoutWeight(), __toCommonJS(workoutWeight_exports));
+      var _showWeight = (init_showWeight(), __toCommonJS(showWeight_exports));
+      var _parseDate = (init_parseDate(), __toCommonJS(parseDate_exports));
       var {
         element,
         heading: heading2,
@@ -2266,13 +2272,13 @@ var workoutPlanner = (() => {
         week,
         kind
       }) => {
-        const parsed = (0, _planSchedule.parseDate)(date);
+        const parsed = (0, _parseDate.parseDate)(date);
         const weekday = parsed ? `${WEEKDAYS[parsed.getDay()]} ` : "";
         return `${weekday}${date}, week ${week} (${kind})`;
       };
       exports.formatPlannedDay = formatPlannedDay;
       var formatPlannedExercise = (exercise, preferredUnit2 = "kg") => {
-        const shown = (0, _units2.showWeight)((0, _units2.workoutWeight)(exercise), preferredUnit2);
+        const shown = (0, _showWeight.showWeight)((0, _workoutWeight2.workoutWeight)(exercise), preferredUnit2);
         const load = shown ? ` at ${shown.entered ? `${shown.text} (${shown.entered})` : shown.text}` : "";
         return `${exercise.name}: ${exercise.sets}x${exercise.reps}${load}`;
       };
@@ -2293,7 +2299,7 @@ var workoutPlanner = (() => {
         value: true
       });
       exports.musclePriority = void 0;
-      var _localDate2 = require_localDate();
+      var _localDate2 = (init_localDate(), __toCommonJS(localDate_exports));
       var MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1e3;
       var RECOVERY_DAYS = 3;
       var WEEKLY_SET_TARGET = 10;
@@ -2468,6 +2474,20 @@ var workoutPlanner = (() => {
     }
   });
 
+  // core/src/units/defaultUnit.ts
+  var defaultUnit_exports = {};
+  __export(defaultUnit_exports, {
+    defaultUnit: () => defaultUnit
+  });
+  var defaultUnit;
+  var init_defaultUnit = __esm({
+    "core/src/units/defaultUnit.ts"() {
+      "use strict";
+      init_process();
+      defaultUnit = (locale = "") => /-(US|LR|MM)\b/i.test(locale) ? "lbs" : "kg";
+    }
+  });
+
   // js-build-tools-cjs:dist/index.js
   init_process();
   require_es_array_includes();
@@ -2479,8 +2499,11 @@ var workoutPlanner = (() => {
   var _addExerciseForm = require_addExerciseForm();
   var _plannedDays = require_plannedDays();
   var _browserReads = require_browserReads();
-  var _localDate = require_localDate();
-  var _units = require_units();
+  var _localDate = (init_localDate(), __toCommonJS(localDate_exports));
+  var _convertWeight = (init_convertWeight(), __toCommonJS(convertWeight_exports));
+  var _defaultUnit = (init_defaultUnit(), __toCommonJS(defaultUnit_exports));
+  var _formatSeconds = (init_formatSeconds(), __toCommonJS(formatSeconds_exports));
+  var _workoutWeight = (init_workoutWeight(), __toCommonJS(workoutWeight_exports));
   window.treeloom = treeloom;
   var {
     option,
@@ -2504,10 +2527,10 @@ var workoutPlanner = (() => {
   var readPreferredUnit = () => {
     try {
       const stored = window.localStorage.getItem(UNIT_KEY);
-      if (_units.WEIGHT_UNITS.includes(stored)) return stored;
+      if (_convertWeight.WEIGHT_UNITS.includes(stored)) return stored;
     } catch (error) {
     }
-    return (0, _units.defaultUnit)(navigator.language);
+    return (0, _defaultUnit.defaultUnit)(navigator.language);
   };
   var preferredUnit = readPreferredUnit();
   var savePreferredUnit = (unit) => {
@@ -2518,10 +2541,10 @@ var workoutPlanner = (() => {
     }
   };
   var fillFormFrom = (session) => {
-    const weight = session ? (0, _units.workoutWeight)(session) : null;
+    const weight = session ? (0, _workoutWeight.workoutWeight)(session) : null;
     logForm.weightInput.element.value = weight ? String(weight.amount) : "";
     logForm.unitSelect.element.value = weight ? weight.unit : preferredUnit;
-    logForm.secondsInput.element.value = session && session.seconds ? (0, _units.formatSeconds)(session.seconds) : "";
+    logForm.secondsInput.element.value = session && session.seconds ? (0, _formatSeconds.formatSeconds)(session.seconds) : "";
     logForm.setsInput.element.value = session ? session.sets : "";
     logForm.repsInput.element.value = session ? session.reps : "";
     logForm.noteInput.element.value = session ? session.note || "" : "";

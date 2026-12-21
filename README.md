@@ -7,10 +7,12 @@ Plan daily and weekly workouts based on goals and muscle groups.
 ## Data
 
 The workout history lives in `database/` (json-fs-query records). Weights are stored as entered, in the unit the
-equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the viewer's unit. Three scripts fill it:
+equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the viewer's unit. Four scripts fill it:
 
 - `node scripts/import-sheets.js upper=<csv> lower=<csv> core=<csv> [--replace] [--dry-run]` imports the history from
   the Google Sheets CSV exports. `--replace` re-imports the sheets' date range from scratch.
+- `node scripts/import-entries.js <file, or -> [--dry-run]` adds the entries copied off the phone. Ones already stored are
+  skipped, so running it twice adds nothing.
 - `node scripts/migrate.js` runs the database migrations that haven't run yet (`assets/js/data/migrations.js`).
 - `node scripts/apply-muscle-map.js` writes the muscle map (`assets/js/data/muscleMap.js`) into `database/`: the
   muscles, their regions, and each exercise's share of the work per muscle.
@@ -127,12 +129,6 @@ one at a time. Plans and planned workouts keep their records; only their links a
 <p>Not all or nothing across records: run it on a database that&#39;s in git (database/ is), so a failure can be undone
 with <code>git checkout database/</code>.</p>
 </dd>
-<dt><a href="#module_units">units</a></dt>
-<dd><p>Weights in kg or lbs, and timed holds. A workout stores its weight as entered, in the unit the equipment shows
-(<code>weight</code> as decimal text, since json-fs-query has no decimal type, and <code>unit</code>), and every weight is shown in the
-viewer&#39;s preferred unit, with the entered value kept alongside. Holds are whole <code>seconds</code>. WP-8, 2026-11-26: most
-gym equipment here is in lbs, while Joshua thinks in kg.</p>
-</dd>
 <dt><a href="#module_sheetImport">sheetImport</a></dt>
 <dd><p>Importing Joshua&#39;s workout history from his Google Sheets (&quot;Workout Progress - Upper Body / Lower Body / Core&quot;,
 exported as CSV). Each sheet is a grid: the first row is session dates (newest first), each later row an exercise,
@@ -188,6 +184,10 @@ Each summary exercise has only totals: sets, reps, and volume (grams lifted). So
 with the reps split the way Joshua trained then (&quot;Body by Mark&quot;: 12 first, falling toward 6-8, even numbers) and
 the average weight per rep on every set. Garmin&#39;s names are its own guesses: an explicit map turns them into
 exercises, and fixes per day correct weights typed in the wrong unit.</p>
+</dd>
+<dt><a href="#module_entryImport">entryImport</a></dt>
+<dd><p>Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.</p>
 </dd>
 <dt><a href="#module_csv">csv</a></dt>
 <dd><p>A small CSV reader for exports (Strava&#39;s activities.csv): quoted fields may hold commas, quotes (&quot;&quot;) and newlines.</p>
@@ -260,11 +260,6 @@ sort first, the biggest shortfall first, then the longest since worked.</p>
 <p>A muscle split into regions (Pectorals: upper chest, mid and lower chest) is ranked by its regions, since exercises
 link to those: the muscle itself isn&#39;t listed, and each region&#39;s name starts with the muscle&#39;s (<code>group</code> is the
 muscle&#39;s name, for grouping).</p>
-</dd>
-<dt><a href="#localDate">localDate</a></dt>
-<dd><p>A date as &#39;YYYY-MM-DD&#39; in the machine&#39;s own timezone - the shape every workout&#39;s date uses. Not
-toISOString().slice(0, 10): that&#39;s the UTC date, which is already tomorrow in the evening anywhere
-west of UTC (21:30 in Toronto is 01:30 UTC).</p>
 </dd>
 <dt><a href="#toBase64Url">toBase64Url</a> ⇒ <code>string</code></dt>
 <dd><p>Bytes as base64url text with no padding (RFC 4648 section 5), safe in JSON and URLs.</p>
@@ -532,7 +527,6 @@ a week outside every phase is `maintain`.
 * [planSchedule](#module_planSchedule)
     * _static_
         * [.PHASE_PACE](#module_planSchedule.PHASE_PACE)
-        * [.parseDate](#module_planSchedule.parseDate) ⇒ <code>Date</code> \| <code>null</code>
         * [.planStart](#module_planSchedule.planStart) ⇒ <code>Date</code>
         * [.phaseOn](#module_planSchedule.phaseOn) ⇒ <code>string</code>
         * [.buildSchedule](#module_planSchedule.buildSchedule) ⇒ <code>Array.&lt;ScheduleWeek&gt;</code>
@@ -549,17 +543,6 @@ judging a goal), `maxJump` how much a lift's top weight may rise from one week t
 tune from real history (WP-12).
 
 **Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-<a name="module_planSchedule.parseDate"></a>
-
-### planSchedule.parseDate ⇒ <code>Date</code> \| <code>null</code>
-A 'YYYY-MM-DD' date as local midnight, or null when it isn't a real date.
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-
-| Param | Type |
-| --- | --- |
-| text | <code>string</code> | 
-
 <a name="module_planSchedule.planStart"></a>
 
 ### planSchedule.planStart ⇒ <code>Date</code>
@@ -2100,122 +2083,6 @@ The new id for an old one, failing on an id the record doesn't have (a link to a
 | old | <code>\*</code> |  |
 | what | <code>string</code> | for the error |
 
-<a name="module_units"></a>
-
-## units
-Weights in kg or lbs, and timed holds. A workout stores its weight as entered, in the unit the equipment shows
-(`weight` as decimal text, since json-fs-query has no decimal type, and `unit`), and every weight is shown in the
-viewer's preferred unit, with the entered value kept alongside. Holds are whole `seconds`. WP-8, 2026-11-26: most
-gym equipment here is in lbs, while Joshua thinks in kg.
-
-
-* [units](#module_units)
-    * [.KG_PER_LB](#module_units.KG_PER_LB)
-    * [.WEIGHT_UNITS](#module_units.WEIGHT_UNITS)
-    * [.convertWeight](#module_units.convertWeight) ⇒ <code>number</code>
-    * [.formatAmount](#module_units.formatAmount) ⇒ <code>string</code>
-    * [.workoutWeight](#module_units.workoutWeight) ⇒ <code>Object</code> \| <code>null</code>
-    * [.readWeightText](#module_units.readWeightText) ⇒ <code>Object</code>
-    * [.showWeight](#module_units.showWeight) ⇒ <code>Object</code> \| <code>null</code>
-    * [.formatSeconds](#module_units.formatSeconds) ⇒ <code>string</code>
-    * [.defaultUnit](#module_units.defaultUnit) ⇒ <code>string</code>
-
-<a name="module_units.KG_PER_LB"></a>
-
-### units.KG\_PER\_LB
-One pound in kilograms (exact, by definition).
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-<a name="module_units.WEIGHT_UNITS"></a>
-
-### units.WEIGHT\_UNITS
-The units a weight can be in.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-<a name="module_units.convertWeight"></a>
-
-### units.convertWeight ⇒ <code>number</code>
-A weight in another unit, unrounded.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| amount | <code>number</code> |  |
-| from | <code>string</code> | 'kg' or 'lbs' |
-| to | <code>string</code> | 'kg' or 'lbs' |
-
-<a name="module_units.formatAmount"></a>
-
-### units.formatAmount ⇒ <code>string</code>
-A number for people: at most one decimal, none when it's whole (67.5, 30.6, 225).
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type |
-| --- | --- |
-| amount | <code>number</code> | 
-
-<a name="module_units.workoutWeight"></a>
-
-### units.workoutWeight ⇒ <code>Object</code> \| <code>null</code>
-A workout's weight, or null when it has none: `weight` and `unit`, or the old `weight_effort` text ('180lbs',
-'2x40lbs', which is 80 lbs), so rows from before the change still read.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type |
-| --- | --- |
-| workout | <code>Object</code> | 
-
-<a name="module_units.readWeightText"></a>
-
-### units.readWeightText ⇒ <code>Object</code>
-The old `weight_effort` text read as a weight or a hold: '180lbs', '2x40lbs' (two 40s: 80 lbs), '0:30', '2:00',
-'30 seconds'. Anything else reads as neither.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type |
-| --- | --- |
-| text | <code>string</code> | 
-
-<a name="module_units.showWeight"></a>
-
-### units.showWeight ⇒ <code>Object</code> \| <code>null</code>
-A weight shown in the viewer's unit: '81.6 kg'. When that isn't the unit it was entered in, `entered` is the
-original ('180 lbs'), to show alongside.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| weight | <code>Object</code> \| <code>null</code> |  |
-| preferredUnit | <code>string</code> | 'kg' or 'lbs' |
-
-<a name="module_units.formatSeconds"></a>
-
-### units.formatSeconds ⇒ <code>string</code>
-Seconds as a clock: 30 is '0:30', 125 is '2:05'.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type |
-| --- | --- |
-| seconds | <code>number</code> | 
-
-<a name="module_units.defaultUnit"></a>
-
-### units.defaultUnit ⇒ <code>string</code>
-A starting unit for someone who hasn't chosen one: lbs where it's the everyday unit (the US, Liberia, Myanmar),
-kg everywhere else.
-
-**Kind**: static constant of [<code>units</code>](#module_units)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| [locale] | <code>string</code> | e.g. 'en-US' |
-
 <a name="module_sheetImport"></a>
 
 ## sheetImport
@@ -2682,6 +2549,33 @@ Garmin summaries as review sessions, in history-review's shape.
 | [options.fixes] | <code>Object.&lt;string, Object.&lt;string, (number\|Object)&gt;&gt;</code> | date -> Garmin name -> a weight factor, or   {factor, exercise, note} when that day's exercise was another one |
 | options.match | <code>function</code> | exercise name -> {exerciseId, exercise, isNew} |
 
+<a name="module_entryImport"></a>
+
+## entryImport
+Importing the entries copied off the phone (scripts/import-entries.js, WP-72): one workouts row per entry.
+A row keeps the _id the phone gave the entry, so an import knows which ones are stored already.
+
+<a name="module_entryImport.importEntries"></a>
+
+### entryImport.importEntries ⇒ <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code>
+Add the entries that aren't stored yet, after the day's other workouts and in the order they were logged. One
+already stored is skipped; if it was changed on the phone since, it's reported and the stored row stays as it is.
+
+**Kind**: static constant of [<code>entryImport</code>](#module_entryImport)  
+**Returns**: <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code> - rows, each with its exercise's name  
+**Throws**:
+
+- when an entry's exercise isn't in the database: then nothing is added
+
+
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> |  |
+| quote | <code>function</code> |  |
+| entries | <code>Array.&lt;Object&gt;</code> | textToEntries' entries |
+| [options] | <code>Object</code> |  |
+| [options.dryRun] | <code>boolean</code> | only report, change nothing |
+
 <a name="module_csv"></a>
 
 ## csv
@@ -2960,19 +2854,6 @@ muscle's name, for grouping).
 | workoutsWithMuscles |  | workout rows, each with `sets` (a row without it counts as 1 set) and a `.muscles` array: each muscle's `_id` and `rank` (0-100; a muscle without a rank counts as 100) |
 | today |  | injectable for testing; defaults to the real current time (only its local date counts). Workouts dated after it are ignored |
 | [options] | <code>Object</code> | weeklyTarget: weighted sets per muscle per week (default 10) |
-
-<a name="localDate"></a>
-
-## localDate
-A date as 'YYYY-MM-DD' in the machine's own timezone - the shape every workout's date uses. Not
-toISOString().slice(0, 10): that's the UTC date, which is already tomorrow in the evening anywhere
-west of UTC (21:30 in Toronto is 01:30 UTC).
-
-**Kind**: global constant  
-
-| Param | Description |
-| --- | --- |
-| date | defaults to now |
 
 <a name="toBase64Url"></a>
 

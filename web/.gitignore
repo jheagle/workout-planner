@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+<<<<<<< HEAD
+=======
+
+# Written from database/ by npm run data:logging in the repo root
+/public/data/
+>>>>>>> main

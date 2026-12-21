@@ -18,5 +18,12 @@ export default defineConfig([
       },
       globals: globals.browser,
     },
+<<<<<<< HEAD
+=======
+    rules: {
+      // Node runs these files as they are, and it needs the file ending
+      'no-restricted-imports': ['error', { patterns: [{ regex: '^\\.{1,2}/.*(?<!\\.ts)$', message: 'End the import in .ts' }] }],
+    },
+>>>>>>> main
   },
 ])

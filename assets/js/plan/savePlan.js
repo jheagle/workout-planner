@@ -4,8 +4,8 @@
  * one, so the page always shows a single plan.
  * @module savePlan
  */
-import { localDate } from '../data/localDate.js'
-import { parseDate } from './planSchedule.js'
+import { localDate } from '#core/dates/localDate.ts'
+import { parseDate } from '#core/dates/parseDate.ts'
 
 /**
  * The date of a plan day: its week's Monday plus the day of the week (1 is Monday).

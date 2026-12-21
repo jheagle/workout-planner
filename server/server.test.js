@@ -4,7 +4,7 @@
 import { setUp } from 'test-filesystem'
 import { configure, query, quote } from '../assets/js/data/index.js'
 import { createTestDatabase, muscle } from '../assets/js/data/testDatabase.js'
-import { localDate } from '../assets/js/data/localDate.js'
+import { localDate } from '#core/dates/localDate.ts'
 import { savePlan } from '../assets/js/plan/savePlan.js'
 import { createApp, plannedDaysParams } from './server.js'
 import { checkPacked } from 'json-fs-query'

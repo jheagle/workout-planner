@@ -28,6 +28,19 @@ Code must follow quality standards and pass linting and typecheck.
 
 `npm run build` to create the built dist files.
 
+<<<<<<< HEAD
+=======
+The build also writes `dist/sw.js` (from `offline/`), a service worker that keeps every built file on the device, so the
+app opens with no connection after one visit. It needs HTTPS or localhost; `npm run preview` shows it. After a new
+build, the old version stays until all its tabs are closed, so a page is never reloaded while you're logging. The dev
+server has no service worker.
+
+### Online
+
+Every merge to main that changes the app or the workouts publishes it to https://jheagle.github.io/workout-planner/
+(`.github/workflows/deploy.yml`). There is no API there, so anything that needs it (the planned workouts) can't load.
+
+>>>>>>> main
 ## Using API data
 
 While we can generate and serve the React UI with the above `dev` command, any server data such as loading history or plans needs the api server running. The API runs in the project root rather than the ./web directory so an additional terminal window is needed to run the local UI with the local API data.
@@ -36,3 +49,16 @@ In another terminal window:
 Move to the root directory `cd ..` if currently in web.
 If not done yet, in root run `npm install` to prepare packages and dependencies before starting the API server.
 Run `npm run serve:api` which will run the local API server. Web is already configured to connect to that local server.
+<<<<<<< HEAD
+=======
+
+Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
+the logging screen. It isn't committed, so run it again after adding workouts.
+`fetchLoggingExercises()` in `src/data/exercises/` loads it.
+
+## Entries on the phone
+
+The logging screen saves on the device (IndexedDB), so it needs no server or connection. The functions are in
+`src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
+a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
+>>>>>>> main

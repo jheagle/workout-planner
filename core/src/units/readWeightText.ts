@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import type { Weight } from "./types"
+=======
+import type { Weight } from "./types.ts"
+>>>>>>> main
 
 type WeightEffortResult = {
   weight: Weight | null,

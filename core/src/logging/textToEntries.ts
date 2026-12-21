@@ -1,0 +1,43 @@
+import { ENTRIES_VERSION } from './entriesToText.ts'
+import type { SavedEntry } from './types.ts'
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+
+const isCount = (value: unknown): boolean => value === undefined || (Number.isInteger(value) && Number(value) >= 0)
+
+const isWeight = (value: unknown): boolean => value === null ||
+  (isRecord(value) && typeof value.amount === 'number' && (value.unit === 'kg' || value.unit === 'lbs'))
+
+const isSavedEntry = (value: unknown): value is SavedEntry =>
+  isRecord(value) &&
+  typeof value._id === 'string' &&
+  typeof value.exercise_id === 'string' &&
+  typeof value.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
+  typeof value.saved_at === 'string' && !Number.isNaN(Date.parse(value.saved_at)) &&
+  Number.isInteger(value.order) &&
+  isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) &&
+  isWeight(value.weight)
+
+const parse = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new Error("This isn't the whole text copied from the app: copy it again")
+  }
+}
+
+/**
+ * Read the entries back from the text copied off the phone. It's all or nothing: a damaged text gives no entries.
+ * @param text - What entriesToText wrote; spaces around it are fine.
+ * @returns The entries.
+ * @throws When the text is cut off, isn't from the app, or holds an entry that can't be right.
+ */
+export const textToEntries = (text: string): SavedEntry[] => {
+  const copied = parse(text.trim())
+  if (!isRecord(copied) || !Array.isArray(copied.entries)) throw new Error("This text isn't from the workout planner")
+  if (copied.workoutPlanner !== ENTRIES_VERSION) throw new Error(`Can't read version ${String(copied.workoutPlanner)} of the copied text`)
+  return copied.entries.map((entry: unknown, index) => {
+    if (!isSavedEntry(entry)) throw new Error(`Entry ${String(index + 1)} can't be read: ${JSON.stringify(entry)}`)
+    return entry
+  })
+}

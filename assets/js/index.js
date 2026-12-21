@@ -5,10 +5,13 @@ import { logWorkoutForm, wireLogWorkoutFormEvents } from './components/templates
 import { addExerciseForm, wireAddExerciseFormEvents } from './components/templates/addExerciseForm.js'
 import { plannedDays } from './components/templates/plannedDays.js'
 import { getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDays } from './data/browserReads.js'
-import { localDate } from './data/localDate.js'
-import { WEIGHT_UNITS, defaultUnit, formatSeconds, workoutWeight } from './data/units.js'
+import { localDate } from '#core/dates/localDate.ts'
+import { WEIGHT_UNITS } from '#core/units/convertWeight.ts'
+import { defaultUnit } from '#core/units/defaultUnit.ts'
+import { formatSeconds } from '#core/units/formatSeconds.ts'
+import { workoutWeight } from '#core/units/workoutWeight.ts'
 
-/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before this native ES module runs, not npm imports */
+/* global treeloom, treeloomComponents -- both loaded as plain scripts in muscles.html before the built bundle runs, not npm imports */
 window.treeloom = treeloom
 const { option, select, text, main, header, heading } = treeloomComponents
 

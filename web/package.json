@@ -32,6 +32,10 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "eslint-plugin-react-x": "^5.30.8",
+<<<<<<< HEAD
+=======
+    "fake-indexeddb": "^6.2.9",
+>>>>>>> main
     "globals": "^17.14.0",
     "jsdom": "^31.1.0",
     "tailwindcss": "^4.3.5",
