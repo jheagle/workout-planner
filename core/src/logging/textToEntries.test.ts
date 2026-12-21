@@ -7,6 +7,7 @@ const entry = (order: number, values: Partial<SavedEntry> = {}): SavedEntry => (
   _id: crypto.randomUUID(),
   exercise_id: crypto.randomUUID(),
   date: '2026-12-19',
+  type: 'strength',
   order,
   saved_at: `2026-12-19T15:0${String(order)}:00.000Z`,
   sets: 3,
@@ -44,7 +45,7 @@ describe('textToEntries', () => {
   })
 
   test.each([
-    { date: '19/12/2026' }, { saved_at: 'yesterday' }, { saved_at: undefined }, { reps: '10' }, { sets: -1 }, { weight: undefined }, { weight: { amount: 50, unit: 'stone' } }
+    { date: '19/12/2026' }, { type: undefined }, { type: 'knitting' }, { saved_at: 'yesterday' }, { saved_at: undefined }, { reps: '10' }, { sets: -1 }, { weight: undefined }, { weight: { amount: 50, unit: 'stone' } }
   ])('refuses an entry with %o', values => {
     const text = JSON.stringify({ workoutPlanner: 1, entries: [entry(1), { ...entry(2), ...values }] })
     expect(() => textToEntries(text)).toThrow("Entry 2 can't be read")

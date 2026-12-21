@@ -119,6 +119,15 @@ export const migrations = [
       await query('alter workouts add saved_at string optional')
       return { added: 'workouts.saved_at' }
     }
+  },
+  {
+    // WP-78: the kind of workout, so a day can be shown in groups. A row with none is strength.
+    name: '2026-12-21 workout type',
+    applied: async query => (await fieldsOf(query, 'workouts')).includes('type'),
+    up: async query => {
+      await query('alter workouts add type string optional')
+      return { added: 'workouts.type' }
+    }
   }
 ]
 
