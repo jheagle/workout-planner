@@ -19,5 +19,11 @@ export type WeightPhase = { kind: 'bulk' | 'cut', from: DateString, to: DateStri
 /** One lift over time: its best estimated one-rep max of each day. */
 export type LiftSeries = { _id: ExerciseId, name: string, points: ProgressPoint[] }
 
+/** The days with lifting, and with anything else, each in date order. */
+export type ActiveDays = { lifting: DateString[], other: DateString[] }
+
+/** How many days of a week, by its Monday, had lifting, and how many had only something else. */
+export type TrainingWeek = { week: DateString, lifting: number, otherOnly: number }
+
 /** What the progress charts show, all in one unit. */
-export type ProgressData = { unit: WeightUnit, bodyWeight: ProgressPoint[], lifts: LiftSeries[] }
+export type ProgressData = { unit: WeightUnit, bodyWeight: ProgressPoint[], lifts: LiftSeries[], activeDays: ActiveDays }

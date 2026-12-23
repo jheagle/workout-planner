@@ -96,7 +96,7 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
           <text x={EDGE.left - 6} y={y(tick) + 4} textAnchor="end" fontSize={12} className="tabular-nums" fill="var(--chart-ink-quiet)">{tick}</text>
         </g>)}
         {monthTicks(first.date, last.date, Math.max(1, Math.floor((right - EDGE.left) / PIXELS_PER_MONTH_LABEL)))
-          .filter(date => x(date) <= right - 16)
+          .filter(date => x(date) <= right - 20)
           .map(date => <text key={date} x={x(date)} y={HEIGHT - 6} textAnchor="middle" fontSize={12} fill="var(--chart-ink-quiet)">{formatMonth(date)}</text>)}
         {points.map(({ date, amount }) => points.length > MANY_POINTS
           ? <circle key={date} cx={x(date)} cy={y(amount)} r={2} fill="var(--chart-series)" fillOpacity={0.35} />
