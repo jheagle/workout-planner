@@ -15,7 +15,7 @@ describe('data', () => {
   test('describe() lists every record the real database/ defines', async () => {
     const entities = await describeEntities()
     // In any order: a migration that rebuilds a record lists it again at the end (WP-60)
-    expect([...entities].sort()).toEqual(['body_weights.json', 'categories.json', 'equipment.json', 'exercise_category.json',
+    expect([...entities].sort()).toEqual(['activities.json', 'body_weights.json', 'categories.json', 'equipment.json', 'exercise_category.json',
       'exercise_equipment.json', 'exercise_muscle.json', 'exercises.json', 'muscles.json', 'planned_workouts.json', 'plans.json',
       'workouts.json'])
   })
