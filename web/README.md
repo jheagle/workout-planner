@@ -30,7 +30,8 @@ Code must follow quality standards and pass linting and typecheck.
 
 The build also writes `dist/sw.js` (from `offline/`), a service worker that keeps every built file on the device, so the
 app opens with no connection after one visit. It needs HTTPS or localhost; `npm run preview` shows it. After a new
-build, the old version stays until all its tabs are closed, so a page is never reloaded while you're logging. The dev
+build, the old version stays until you press Update in the notice, or all its tabs are closed, so a page is never
+reloaded while you're logging. It looks for a new build when it's opened and when you come back to it. The dev
 server has no service worker.
 
 ### Online
@@ -50,6 +51,8 @@ Run `npm run serve:api` which will run the local API server. Web is already conf
 Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
 the logging screen. It isn't committed, so run it again after adding workouts.
 `fetchLoggingExercises()` in `src/data/exercises/` loads it.
+It also writes `public/data/progress.json` for the progress charts (`npm run data:progress` writes only that one).
+`fetchProgress()` in `src/data/progress/` loads it.
 
 ## Entries on the phone
 

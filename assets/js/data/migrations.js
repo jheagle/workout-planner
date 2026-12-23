@@ -128,6 +128,19 @@ export const migrations = [
       await query('alter workouts add type string optional')
       return { added: 'workouts.type' }
     }
+  },
+  {
+    // WP-81: runs, swims, rides and the like, one row an outing. Apart from workouts, where a row is a set of an
+    // exercise and the last session, muscle priority and estimated max all read it as one
+    name: '2026-12-22 activities',
+    applied: async query => (await query('show records'))[0].includes('activities'),
+    up: async query => {
+      await query('create if not exists activities (_id string auto, date string, type string, setting string optional, ' +
+        'meters int optional, seconds int, total_seconds int optional, climb_meters int optional, ' +
+        'average_heart_rate int optional, max_heart_rate int optional, calories int optional, training_load int optional, ' +
+        'pool_meters int optional, lengths int optional, source string optional, primary key (_id), index (date))')
+      return { created: 'activities' }
+    }
   }
 ]
 
