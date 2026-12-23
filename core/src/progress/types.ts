@@ -1,0 +1,15 @@
+import type { DateString } from '../dates/types.ts'
+
+/** One point of a chart: an amount on a day, in the unit the series was asked for. */
+export type ProgressPoint = { date: DateString, amount: number }
+
+/**
+ * What a logged weight means for a lift:
+ * - weight: it is the whole load (a bench press)
+ * - body: it is added to the body's weight, or there is none (pull-ups, dips)
+ * - assisted: it is a counterweight that helps, so less is harder (an assisted pull-up machine)
+ */
+export type LoadKind = 'weight' | 'body' | 'assisted'
+
+/** A stretch of days with body weight going one way. */
+export type WeightPhase = { kind: 'bulk' | 'cut', from: DateString, to: DateString }

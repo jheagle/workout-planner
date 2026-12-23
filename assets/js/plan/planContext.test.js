@@ -1,4 +1,4 @@
-import { assistedStart, buildPlanContext, currentBodyweight, estimateMax } from './planContext.js'
+import { assistedStart, buildPlanContext, currentBodyweight } from './planContext.js'
 import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from './planFixture.js'
 
 const build = (overrides = {}) => buildPlanContext({
@@ -7,13 +7,6 @@ const build = (overrides = {}) => buildPlanContext({
   rows: fixtureRows(),
   today: fixtureToday(),
   ...overrides
-})
-
-describe('estimateMax', () => {
-  test('Epley: weight x (1 + reps / 30); one rep is the weight', () => {
-    expect(estimateMax(150, 10)).toBe(200)
-    expect(estimateMax(200, 1)).toBe(200)
-  })
 })
 
 describe('buildPlanContext', () => {

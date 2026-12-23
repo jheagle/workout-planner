@@ -1090,7 +1090,6 @@ only gets the fields in planRequest. LJS-2, 2026-11-26.
 * [planContext](#module_planContext)
     * _static_
         * [.ASSISTED_START_REPS](#module_planContext.ASSISTED_START_REPS)
-        * [.estimateMax](#module_planContext.estimateMax) ⇒ <code>number</code>
         * [.readPlanRows](#module_planContext.readPlanRows) ⇒ <code>Promise.&lt;PlanRows&gt;</code>
         * [.currentBodyweight](#module_planContext.currentBodyweight) ⇒ <code>Object</code> \| <code>null</code>
         * [.assistedStart](#module_planContext.assistedStart) ⇒ <code>Object</code> \| <code>null</code>
@@ -1104,18 +1103,6 @@ only gets the fields in planRequest. LJS-2, 2026-11-26.
 The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8.
 
 **Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-<a name="module_planContext.estimateMax"></a>
-
-### planContext.estimateMax ⇒ <code>number</code>
-A one-rep max estimated from a set (Epley): weight x (1 + reps / 30); one rep is the weight itself.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type |
-| --- | --- |
-| amount | <code>number</code> | 
-| reps | <code>number</code> | 
-
 <a name="module_planContext.readPlanRows"></a>
 
 ### planContext.readPlanRows ⇒ <code>Promise.&lt;PlanRows&gt;</code>
