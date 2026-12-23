@@ -1,10 +1,13 @@
 import { localDate } from '../dates/localDate.ts'
 import type { DateString } from '../dates/types.ts'
 import type { Muscle, MuscleByExercise, MusclePriorityStat, WorkoutWithMuscles } from '../records/types.ts'
+import { rankedMuscles } from './rankedMuscles.ts'
+import type { RankedMuscle } from './rankedMuscles.ts'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const RECOVERY_DAYS = 3 // a muscle is considered recovered 72 hours after it was last worked
-const WEEKLY_SET_TARGET = 10 // weighted sets per muscle per week (a common guideline for growth is 10-20)
+/** Weighted sets per muscle per week (a common guideline for growth is 10-20). */
+export const WEEKLY_SET_TARGET = 10
 const WORKED_DAY_SETS = 1 // weighted sets on a day for the muscle to count as worked that day (recovery, days since)
 
 /**
@@ -18,8 +21,7 @@ const dayNumber = (date: DateString): number => {
   return Date.UTC(year, month - 1, day) / MILLISECONDS_PER_DAY
 }
 
-type MuscleStat = {
-  muscle: Muscle,
+type MuscleStat = RankedMuscle & {
   setsByDay: Map<number, number>
 }
 
@@ -45,11 +47,8 @@ type MuscleStat = {
  */
 export const musclePriority = (muscles: Muscle[] = [], workoutsWithMuscles: WorkoutWithMuscles[] = [], today: Date = new Date(), { weeklyTarget = WEEKLY_SET_TARGET } = {}): MusclePriorityStat[] => {
   const stats: Record<string, MuscleStat> = {}
-  const parentIds = new Set(muscles.filter((muscle: Muscle) => muscle.parent_id).map((muscle: Muscle) => String(muscle.parent_id)))
-  const byId = new Map(muscles.map((muscle: Muscle) => [muscle._id, muscle]))
-  muscles.forEach((muscle: Muscle) => {
-    if (parentIds.has(muscle._id)) return
-    stats[muscle._id] = { muscle, setsByDay: new Map() }
+  rankedMuscles(muscles).forEach(ranked => {
+    stats[ranked.muscle._id] = { ...ranked, setsByDay: new Map() }
   })
 
   const todayNumber = dayNumber(localDate(today))
@@ -77,18 +76,17 @@ export const musclePriority = (muscles: Muscle[] = [], workoutsWithMuscles: Work
   })
 
   return Object.values(stats)
-    .map(({ muscle, setsByDay }): MusclePriorityStat => {
+    .map(({ muscle, name, group, setsByDay }): MusclePriorityStat => {
       const workedDays = [...setsByDay].filter(([, sets]) => sets >= WORKED_DAY_SETS).map(([day]) => day)
       const lastWorkedDate = workedDays.length ? Math.max(...workedDays) : null
       const daysSinceLastWorked = lastWorkedDate !== null
         ? todayNumber - lastWorkedDate
         : Infinity
       const weeklySets = [...setsByDay].filter(([day]) => day >= weekAgo).reduce((total, [, sets]) => total + sets, 0)
-      const parent = muscle.parent_id ? byId.get(muscle.parent_id) : null
       return {
         muscleId: muscle._id,
-        name: parent ? `${parent.name}: ${muscle.name}` : muscle.name,
-        group: parent ? parent.name : muscle.name,
+        name,
+        group,
         daysSinceLastWorked,
         timesWorkedThisWeek: workedDays.filter(day => day >= weekAgo).length,
         weeklySets: Math.round(weeklySets * 10) / 10,

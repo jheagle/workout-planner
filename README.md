@@ -13,6 +13,10 @@ equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the
   the Google Sheets CSV exports. `--replace` re-imports the sheets' date range from scratch.
 - `node scripts/import-entries.js <file, or -> [--dry-run]` adds the entries copied off the phone. Ones already stored are
   skipped, so running it twice adds nothing.
+- `node scripts/import-garmin-activities.js [--garmin <export folder>] [--dry-run]` adds the runs, swims, rides and other
+  activities from a Garmin Connect export. Ones already stored are skipped, and no places, names, start times or ids are kept.
+- `node scripts/import-strava-activities.js [--strava <export folder>] [--dry-run]` does the same for a Strava export, for the
+  time before the first Garmin activity.
 - `node scripts/migrate.js` runs the database migrations that haven't run yet (`assets/js/data/migrations.js`).
 - `node scripts/apply-muscle-map.js` writes the muscle map (`assets/js/data/muscleMap.js`) into `database/`: the
   muscles, their regions, and each exercise's share of the work per muscle.
@@ -260,6 +264,9 @@ sort first, the biggest shortfall first, then the longest since worked.</p>
 <p>A muscle split into regions (Pectorals: upper chest, mid and lower chest) is ranked by its regions, since exercises
 link to those: the muscle itself isn&#39;t listed, and each region&#39;s name starts with the muscle&#39;s (<code>group</code> is the
 muscle&#39;s name, for grouping).</p>
+</dd>
+<dt><a href="#addActivities">addActivities</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
+<dd><p>Store the activities that aren&#39;t stored yet, then repack the database (WP-81). Used by the import scripts.</p>
 </dd>
 <dt><a href="#toBase64Url">toBase64Url</a> ⇒ <code>string</code></dt>
 <dd><p>Bytes as base64url text with no padding (RFC 4648 section 5), safe in JSON and URLs.</p>
@@ -1090,7 +1097,6 @@ only gets the fields in planRequest. LJS-2, 2026-11-26.
 * [planContext](#module_planContext)
     * _static_
         * [.ASSISTED_START_REPS](#module_planContext.ASSISTED_START_REPS)
-        * [.estimateMax](#module_planContext.estimateMax) ⇒ <code>number</code>
         * [.readPlanRows](#module_planContext.readPlanRows) ⇒ <code>Promise.&lt;PlanRows&gt;</code>
         * [.currentBodyweight](#module_planContext.currentBodyweight) ⇒ <code>Object</code> \| <code>null</code>
         * [.assistedStart](#module_planContext.assistedStart) ⇒ <code>Object</code> \| <code>null</code>
@@ -1104,18 +1110,6 @@ only gets the fields in planRequest. LJS-2, 2026-11-26.
 The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8.
 
 **Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-<a name="module_planContext.estimateMax"></a>
-
-### planContext.estimateMax ⇒ <code>number</code>
-A one-rep max estimated from a set (Epley): weight x (1 + reps / 30); one rep is the weight itself.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type |
-| --- | --- |
-| amount | <code>number</code> | 
-| reps | <code>number</code> | 
-
 <a name="module_planContext.readPlanRows"></a>
 
 ### planContext.readPlanRows ⇒ <code>Promise.&lt;PlanRows&gt;</code>
@@ -2854,6 +2848,20 @@ muscle's name, for grouping).
 | workoutsWithMuscles |  | workout rows, each with `sets` (a row without it counts as 1 set) and a `.muscles` array: each muscle's `_id` and `rank` (0-100; a muscle without a rank counts as 100) |
 | today |  | injectable for testing; defaults to the real current time (only its local date counts). Workouts dated after it are ignored |
 | [options] | <code>Object</code> | weeklyTarget: weighted sets per muscle per week (default 10) |
+
+<a name="addActivities"></a>
+
+## addActivities ⇒ <code>Promise.&lt;string&gt;</code>
+Store the activities that aren't stored yet, then repack the database (WP-81). Used by the import scripts.
+
+**Kind**: global constant  
+**Returns**: <code>Promise.&lt;string&gt;</code> - what was added, for people  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| activities | <code>Array.&lt;Object&gt;</code> |  | from an export's reader in core/src/activities |
+| [options] | <code>Object</code> |  |  |
+| [options.dryRun] | <code>boolean</code> | <code>false</code> | change nothing, only tell what would be added |
 
 <a name="toBase64Url"></a>
 

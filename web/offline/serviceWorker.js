@@ -12,7 +12,12 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file => new Request(file, { cache: 'reload' })))))
 })
 
-// A new version waits until every open page of the old one is closed, so a half-filled form is never reloaded
+// A new version waits until every open page of the old one is closed, so a half-filled form is never reloaded; or until
+// the person asks for it (applyUpdate.ts)
+self.addEventListener('message', event => {
+  if (event.data === 'use this version') self.skipWaiting()
+})
+
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(names =>
     Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE).map(name => caches.delete(name)))))

@@ -1,0 +1,26 @@
+/* The charts' colours, by role. Light only: the page has no dark mode yet. */
+.progress-chart {
+  --chart-surface: #ffffff;
+  --chart-ink: #191919;
+  --chart-ink-quiet: #666666;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-series: #257de0;
+  --chart-cut: #f47230;
+  --chart-bulk: #00b894;
+  --chart-other: #f2a600;
+}
+
+/* Sets a week: one blue, darker nearer the target. The number is in every cell, so the colour isn't needed to read it. */
+.progress-chart .sets-some {
+  background: #cce3fd;
+}
+
+.progress-chart .sets-half {
+  background: #84b9f3;
+}
+
+.progress-chart .sets-target {
+  background: #1b64be;
+  color: #ffffff;
+}
