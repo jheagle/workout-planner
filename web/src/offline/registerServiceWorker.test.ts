@@ -2,8 +2,9 @@ import { expect, test, vi } from 'vitest'
 import { registerServiceWorker } from './registerServiceWorker'
 
 test("registers the service worker from the app's own folder", async () => {
-  const register = vi.fn<ServiceWorkerContainer['register']>()
-  await registerServiceWorker('/workout-planner/', { register })
+  const registration = {} as ServiceWorkerRegistration
+  const register = vi.fn<ServiceWorkerContainer['register']>().mockResolvedValue(registration)
+  expect(await registerServiceWorker('/workout-planner/', { register })).toBe(registration)
   expect(register).toHaveBeenCalledWith('/workout-planner/sw.js')
 })
 
