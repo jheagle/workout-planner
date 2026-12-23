@@ -12,7 +12,7 @@ vi.mock('./data/fetchPlannedDays', () => ({
 }))
 
 vi.mock('./data/progress/fetchProgress', () => ({
-  fetchProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [] }))
+  fetchProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] } }))
 }))
 
 /**

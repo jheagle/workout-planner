@@ -22,7 +22,8 @@ const progress: ProgressData = {
   lifts: [
     { _id: '11111111-1111-4111-8111-111111111111', name: 'Bench press', points: [{ date: '2026-01-05', amount: 60 }] },
     { _id: '22222222-2222-4222-8222-222222222222', name: 'Squat', points: [{ date: '2026-01-05', amount: 100 }, { date: '2026-04-06', amount: 110 }] }
-  ]
+  ],
+  activeDays: { lifting: ['2026-04-06', '2026-04-08'], other: ['2026-04-07', '2026-04-08'] }
 }
 
 beforeEach(() => {
@@ -43,6 +44,7 @@ describe('ProgressCharts', () => {
     // The latest day, with the phase it was in
     expect(within(lift).getByText(/on 2026-04-06, trend 110 kg, cut/)).toHaveTextContent('110 kg on 2026-04-06')
     expect(screen.getByRole('figure', { name: 'Body weight' })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'Training days a week' })).toBeInTheDocument()
   })
 
   test('shows another lift', async () => {
@@ -78,7 +80,7 @@ describe('ProgressCharts', () => {
   })
 
   test('says so when there is nothing yet, or it cannot be loaded', async () => {
-    vi.mocked(fetchProgress).mockResolvedValueOnce({ unit: 'kg', bodyWeight: [], lifts: [] })
+    vi.mocked(fetchProgress).mockResolvedValueOnce({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] } })
     render(<ProgressCharts />)
     expect(await screen.findByText('Nothing logged yet')).toBeInTheDocument()
     cleanup()

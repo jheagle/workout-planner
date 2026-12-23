@@ -1,6 +1,8 @@
 import type { ProgressData, ProgressPoint } from '../../../../core/src/progress/types'
 import { isRecord } from '../isRecord'
 
+const isDates = (value: unknown): boolean => Array.isArray(value) && value.every(date => typeof date === 'string')
+
 const isPoint = (value: unknown): value is ProgressPoint =>
   isRecord(value) && typeof value.date === 'string' && typeof value.amount === 'number'
 
@@ -15,5 +17,6 @@ export const isProgressData = (value: unknown): value is ProgressData =>
   isRecord(value) &&
   (value.unit === 'kg' || value.unit === 'lbs') &&
   isSeries(value.bodyWeight) &&
+  isRecord(value.activeDays) && isDates(value.activeDays.lifting) && isDates(value.activeDays.other) &&
   Array.isArray(value.lifts) &&
   value.lifts.every(lift => isRecord(lift) && typeof lift._id === 'string' && typeof lift.name === 'string' && isSeries(lift.points))
