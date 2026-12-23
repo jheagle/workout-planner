@@ -11,6 +11,10 @@ vi.mock('./data/fetchPlannedDays', () => ({
   fetchPlannedDays: vi.fn(() => Promise.resolve([]))
 }))
 
+vi.mock('./data/progress/fetchProgress', () => ({
+  fetchProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [] }))
+}))
+
 /**
  * The days the next read of the saved plan gives.
  * @param days - The planned days to read back.
