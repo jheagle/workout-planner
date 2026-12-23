@@ -1,0 +1,11 @@
+/* The charts' colours, by role. Light only: the page has no dark mode yet. */
+.progress-chart {
+  --chart-surface: #ffffff;
+  --chart-ink: #191919;
+  --chart-ink-quiet: #666666;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-series: #257de0;
+  --chart-cut: #f47230;
+  --chart-bulk: #00b894;
+}

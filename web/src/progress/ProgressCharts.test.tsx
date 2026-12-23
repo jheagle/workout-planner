@@ -1,0 +1,95 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import type { ProgressData } from '../../../core/src/progress/types'
+import { fetchProgress } from '../data/progress/fetchProgress'
+import { savePreferredUnit } from '../data/units/savePreferredUnit'
+import ProgressCharts from './ProgressCharts'
+
+vi.mock('../data/progress/fetchProgress', () => ({ fetchProgress: vi.fn() }))
+
+const progress: ProgressData = {
+  unit: 'kg',
+  // Up, then down: a bulk to March and a cut after it
+  bodyWeight: [
+    { date: '2026-01-01', amount: 70 },
+    { date: '2026-02-01', amount: 73 },
+    { date: '2026-03-01', amount: 76 },
+    { date: '2026-04-01', amount: 73 },
+    { date: '2026-05-01', amount: 70 }
+  ],
+  lifts: [
+    { _id: '11111111-1111-4111-8111-111111111111', name: 'Bench press', points: [{ date: '2026-01-05', amount: 60 }] },
+    { _id: '22222222-2222-4222-8222-222222222222', name: 'Squat', points: [{ date: '2026-01-05', amount: 100 }, { date: '2026-04-06', amount: 110 }] }
+  ]
+}
+
+beforeEach(() => {
+  savePreferredUnit('kg')
+  vi.mocked(fetchProgress).mockResolvedValue(progress)
+})
+
+afterEach(() => {
+  localStorage.clear()
+  cleanup()
+})
+
+describe('ProgressCharts', () => {
+  test('starts with the lift that has the most days, and body weight', async () => {
+    render(<ProgressCharts />)
+    expect(screen.getByText('Loading progress...')).toBeInTheDocument()
+    const lift = await screen.findByRole('figure', { name: 'Squat: estimated one-rep max' })
+    // The latest day, with the phase it was in
+    expect(within(lift).getByText(/on 2026-04-06, trend 110 kg, cut/)).toHaveTextContent('110 kg on 2026-04-06')
+    expect(screen.getByRole('figure', { name: 'Body weight' })).toBeInTheDocument()
+  })
+
+  test('shows another lift', async () => {
+    render(<ProgressCharts />)
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Exercise' }), 'Bench press')
+    expect(screen.getByRole('figure', { name: 'Bench press: estimated one-rep max' })).toHaveTextContent('60 kg on 2026-01-05')
+    expect(screen.queryByRole('figure', { name: /Squat/ })).not.toBeInTheDocument()
+  })
+
+  test('shows the weights in the preferred unit', async () => {
+    savePreferredUnit('lbs')
+    render(<ProgressCharts />)
+    expect(await screen.findByRole('figure', { name: 'Body weight' })).toHaveTextContent('154.3 lbs on 2026-05-01')
+  })
+
+  test('moves to another day from the keyboard', async () => {
+    render(<ProgressCharts />)
+    const slider = await screen.findByRole('slider', { name: 'Day in Body weight' })
+    expect(slider).toHaveAttribute('aria-valuetext', '2026-05-01: 70 kg, trend 70 kg, cut')
+    fireEvent.change(slider, { target: { value: '1' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '2026-02-01: 73 kg, trend 73 kg, bulk')
+    expect(screen.getByRole('figure', { name: 'Body weight' })).toHaveTextContent('73 kg on 2026-02-01')
+  })
+
+  test('has every number in a table, the latest first', async () => {
+    render(<ProgressCharts />)
+    const weight = await screen.findByRole('figure', { name: 'Body weight' })
+    await userEvent.click(within(weight).getByText('Show as a table'))
+    const rows = within(weight).getAllByRole('row').map(row => [...row.children].map(cell => cell.textContent))
+    expect(rows).toHaveLength(6)
+    expect(rows[1]).toEqual(['2026-05-01', '70', '70', 'Cut'])
+    expect(rows[5]).toEqual(['2026-01-01', '70', '70', 'Bulk'])
+  })
+
+  test('says so when there is nothing yet, or it cannot be loaded', async () => {
+    vi.mocked(fetchProgress).mockResolvedValueOnce({ unit: 'kg', bodyWeight: [], lifts: [] })
+    render(<ProgressCharts />)
+    expect(await screen.findByText('Nothing logged yet')).toBeInTheDocument()
+    cleanup()
+    vi.mocked(fetchProgress).mockRejectedValueOnce(new Error('offline'))
+    render(<ProgressCharts />)
+    expect(await screen.findByText('Unable to load progress.')).toBeInTheDocument()
+  })
+
+  test('accessibility with axe', async () => {
+    const { container } = render(<ProgressCharts />)
+    await screen.findByRole('figure', { name: 'Body weight' })
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
