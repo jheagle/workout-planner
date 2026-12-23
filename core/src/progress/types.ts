@@ -16,8 +16,11 @@ export type LoadKind = 'weight' | 'body' | 'assisted'
 /** A stretch of days with body weight going one way. */
 export type WeightPhase = { kind: 'bulk' | 'cut', from: DateString, to: DateString }
 
-/** One lift over time: its best estimated one-rep max of each day. */
-export type LiftSeries = { _id: ExerciseId, name: string, points: ProgressPoint[] }
+/**
+ * One lift over time: its best estimated one-rep max of each day. newMachine has the days it was first done on another
+ * machine, if any: the same number means something else there, so the points before and after don't compare.
+ */
+export type LiftSeries = { _id: ExerciseId, name: string, points: ProgressPoint[], newMachine?: DateString[] }
 
 /** The days with lifting, and with anything else, each in date order. */
 export type ActiveDays = { lifting: DateString[], other: DateString[] }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import { smoothPoints } from '../../../core/src/progress/smoothPoints'
+import { splitPoints } from '../../../core/src/progress/splitPoints'
 import type { ProgressData, ProgressPoint } from '../../../core/src/progress/types'
 import { trainingWeeks } from '../../../core/src/progress/trainingWeeks'
 import { weightPhases } from '../../../core/src/progress/weightPhases'
@@ -37,6 +38,8 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
   const hasTraining = lifting.length > 0 || other.length > 0
   const weeks = trainingWeeks(progress.activeDays, localDate(), WEEKS_SHOWN)
   const liftPoints = shown(lift?.points ?? [])
+  // Each machine has its own trend: its numbers don't compare with the last one's
+  const liftTrend = splitPoints(liftPoints, lift?.newMachine ?? []).flatMap(piece => smoothPoints(piece, LIFT_TREND_DAYS))
 
   return <>
     {lift && <>
@@ -44,7 +47,7 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
       <select id={selectId} value={lift._id} onChange={event => { setLiftId(progress.lifts.find(({ _id }) => _id === event.target.value)?._id) }}>
         {progress.lifts.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
       </select>
-      <ProgressChart key={lift._id} title={`${lift.name}: estimated one-rep max`} points={liftPoints} trend={smoothPoints(liftPoints, LIFT_TREND_DAYS)} phases={phases} unit={unit} />
+      <ProgressChart key={lift._id} title={`${lift.name}: estimated one-rep max`} points={liftPoints} trend={liftTrend} phases={phases} newMachine={lift.newMachine} unit={unit} />
     </>}
     <ProgressChart title="Body weight" points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
     {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}

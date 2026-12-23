@@ -1,6 +1,8 @@
 import type { PointerEvent, ReactNode } from 'react'
 import { useId, useState } from 'react'
+import type { DateString } from '../../../core/src/dates/types'
 import { daysBetween } from '../../../core/src/progress/daysBetween'
+import { splitPoints } from '../../../core/src/progress/splitPoints'
 import type { ProgressPoint, WeightPhase } from '../../../core/src/progress/types'
 import { formatAmount } from '../../../core/src/units/formatAmount'
 import type { WeightUnit } from '../../../core/src/units/types'
@@ -25,14 +27,17 @@ type Props = {
   /** The same days, smoothed. */
   trend: ProgressPoint[],
   phases: WeightPhase[],
+  /** The first day of each change to another machine: the trend starts again there. */
+  newMachine?: DateString[] | undefined,
   unit: WeightUnit
 }
 
 /**
  * One series over time: a dot for each day, a line for the trend, and the cuts and bulks shaded behind. Pointing at a
- * day, or moving to it with the arrow keys, shows its numbers above the chart; the table has them all.
+ * day, or moving to it with the arrow keys, shows its numbers above the chart; the table has them all. A dashed line
+ * marks a new machine.
  */
-export default function ProgressChart({ title, points, trend, phases, unit }: Props): ReactNode {
+export default function ProgressChart({ title, points, trend, phases, newMachine = [], unit }: Props): ReactNode {
   const [ref, width] = useWidth<HTMLDivElement>(360)
   const [picked, setPicked] = useState<number | null>(null)
   const titleId = useId()
@@ -61,6 +66,9 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
   const withUnit = (amount: number | undefined): string => amount === undefined ? '' : `${formatAmount(amount)} ${unit}`
   const trendOn = withUnit(trend[index]?.amount)
   const phaseName = phaseOn(shown.date)
+  // A change before the first point has nothing on its other side
+  const machineDays = newMachine.filter(date => first.date < date && date <= last.date)
+  const notes = [phaseName.toLowerCase(), machineDays.includes(shown.date) ? 'new machine' : ''].filter(Boolean).map(note => `, ${note}`).join('')
 
   const pickNearest = (event: PointerEvent<SVGSVGElement>): void => {
     const pointer = event.clientX - event.currentTarget.getBoundingClientRect().left
@@ -74,7 +82,7 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
   return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
     <figcaption id={titleId} className="font-semibold">{title}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
-      <strong className="text-base text-(--chart-ink)">{withUnit(shown.amount)}</strong> on {shown.date}, trend {trendOn}{phaseName && `, ${phaseName.toLowerCase()}`}
+      <strong className="text-base text-(--chart-ink)">{withUnit(shown.amount)}</strong> on {shown.date}, trend {trendOn}{notes}
     </p>
     <div ref={ref} className="relative focus-within:outline-2 focus-within:outline-(--chart-series)">
       {/* The numbers are in the slider's text and in the table, so the drawing itself is skipped by screen readers */}
@@ -98,10 +106,13 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
         {monthTicks(first.date, last.date, Math.max(1, Math.floor((right - EDGE.left) / PIXELS_PER_MONTH_LABEL)))
           .filter(date => x(date) <= right - 20)
           .map(date => <text key={date} x={x(date)} y={HEIGHT - 6} textAnchor="middle" fontSize={12} fill="var(--chart-ink-quiet)">{formatMonth(date)}</text>)}
+        {machineDays.map(date => <line key={date} data-testid="new-machine" x1={x(date)} x2={x(date)} y1={EDGE.top} y2={bottom} stroke="var(--chart-ink-quiet)" strokeDasharray="4 4" />)}
         {points.map(({ date, amount }) => points.length > MANY_POINTS
           ? <circle key={date} cx={x(date)} cy={y(amount)} r={2} fill="var(--chart-series)" fillOpacity={0.35} />
           : <circle key={date} cx={x(date)} cy={y(amount)} r={4} fill="var(--chart-series)" fillOpacity={0.45} stroke="var(--chart-surface)" />)}
-        <polyline points={trend.map(({ date, amount }) => `${x(date).toFixed(1)},${y(amount).toFixed(1)}`).join(' ')} fill="none" stroke="var(--chart-series)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {splitPoints(trend, machineDays)
+          .map(piece => piece.map(({ date, amount }) => `${x(date).toFixed(1)},${y(amount).toFixed(1)}`).join(' '))
+          .map(line => <polyline key={line} points={line} fill="none" stroke="var(--chart-series)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
         {picked !== null && <line x1={x(shown.date)} x2={x(shown.date)} y1={EDGE.top} y2={bottom} stroke="var(--chart-ink-quiet)" />}
         <circle cx={x(shown.date)} cy={y(shown.amount)} r={5} fill="var(--chart-series)" stroke="var(--chart-surface)" strokeWidth={2} />
       </svg>
@@ -109,7 +120,7 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
         type="range"
         className="sr-only"
         aria-label={`Day in ${title}`}
-        aria-valuetext={`${shown.date}: ${withUnit(shown.amount)}, trend ${trendOn}${phaseName && `, ${phaseName.toLowerCase()}`}`}
+        aria-valuetext={`${shown.date}: ${withUnit(shown.amount)}, trend ${trendOn}${notes}`}
         min={0}
         max={points.length - 1}
         value={index}
@@ -122,6 +133,7 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
       {(['bulk', 'cut'] as const).filter(kind => bands.some(band => band.kind === kind)).map(kind => <li key={kind}>
         <span aria-hidden="true" className={`mr-1 inline-block size-3 align-middle ${kind === 'bulk' ? 'bg-(--chart-bulk)/25' : 'bg-(--chart-cut)/25'}`} />{PHASE_NAMES[kind]}
       </li>)}
+      {machineDays.length > 0 && <li><span aria-hidden="true" className="mr-1 inline-block h-4 border-l border-dashed border-(--chart-ink-quiet) align-middle" />New machine</li>}
     </ul>
     <details className="text-sm">
       <summary>Show as a table</summary>
@@ -129,7 +141,7 @@ export default function ProgressChart({ title, points, trend, phases, unit }: Pr
         <thead><tr><th scope="col">Date</th><th scope="col">{unit}</th><th scope="col">Trend</th><th scope="col">Phase</th></tr></thead>
         <tbody>
           {points.map(({ date, amount }, at) => <tr key={date}>
-            <th scope="row" className="pr-4 font-normal">{date}</th>
+            <th scope="row" className="pr-4 font-normal">{date}{machineDays.includes(date) && ' (new machine)'}</th>
             <td className="pr-4">{formatAmount(amount)}</td>
             <td className="pr-4">{formatAmount(trend[at]?.amount ?? amount)}</td>
             <td>{phaseOn(date)}</td>

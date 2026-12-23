@@ -23,6 +23,11 @@ test("loads the progress from the app's folder", async () => {
   expect(fetchFn).toHaveBeenCalledWith('/data/progress.json')
 })
 
+test('takes a lift with a new machine', async () => {
+  const changed = { ...progress, lifts: progress.lifts.map(lift => ({ ...lift, newMachine: ['2026-01-05'] })) }
+  expect(await fetchProgress(answering(JSON.stringify(changed)))).toEqual(changed)
+})
+
 test('throws when the file is missing', async () => {
   await expect(fetchProgress(answering('', { status: 404, statusText: 'Not Found' }))).rejects.toThrow("Couldn't load the progress: Not Found")
   // The dev server answers a missing file with the page itself
@@ -34,7 +39,8 @@ test.each([
   ['a weigh-in', { ...progress, bodyWeight: [{ date: '2026-01-01', amount: '74' }] }],
   ['the days', { ...progress, activeDays: { lifting: ['2026-01-05'] } }],
   ['a muscle', { ...progress, muscles: [{ name: 'Quadriceps', weeks: [{ week: '2026-01-05' }] }] }],
-  ['a lift', { ...progress, lifts: [{ name: 'Squat', points: [] }] }]
+  ['a lift', { ...progress, lifts: [{ name: 'Squat', points: [] }] }],
+  ['a new machine', { ...progress, lifts: progress.lifts.map(lift => ({ ...lift, newMachine: '2026-01-05' })) }]
 ])('throws when %s is wrong', async (_, wrong) => {
   await expect(fetchProgress(answering(JSON.stringify(wrong)))).rejects.toThrow("isn't progress data")
 })
