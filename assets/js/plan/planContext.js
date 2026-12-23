@@ -6,6 +6,7 @@
  * @module planContext
  */
 
+import { estimateMax } from '#core/progress/estimateMax.ts'
 import { convertWeight } from '#core/units/convertWeight.ts'
 import { workoutWeight } from '#core/units/workoutWeight.ts'
 import { localDate } from '#core/dates/localDate.ts'
@@ -17,14 +18,6 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const HISTORY_DAYS = 90 // the estimated max comes from the last 90 days of a lift
 /** The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8. */
 export const ASSISTED_START_REPS = 8
-
-/**
- * A one-rep max estimated from a set (Epley): weight x (1 + reps / 30); one rep is the weight itself.
- * @param {number} amount
- * @param {number} reps
- * @returns {number}
- */
-export const estimateMax = (amount, reps) => reps <= 1 ? amount : amount * (1 + reps / 30)
 
 const round1 = amount => Math.round(amount * 10) / 10
 

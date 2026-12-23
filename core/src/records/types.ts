@@ -55,6 +55,15 @@ export type Workout = {
   type?: WorkoutType
 }
 
+/** One weigh-in, as it was entered. */
+export type BodyWeight = {
+  _id: UUID,
+  date: DateString,
+  weight: NumericString,
+  unit: WeightUnit,
+  source?: string
+}
+
 export type MuscleByExercise = {
   _id: MuscleId,
   rank: number
