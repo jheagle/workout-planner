@@ -8,6 +8,7 @@ import { weightPhases } from '../../../core/src/progress/weightPhases'
 import { convertWeight } from '../../../core/src/units/convertWeight'
 import { fetchProgress } from '../data/progress/fetchProgress'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
+import MuscleSetsTable from './MuscleSetsTable'
 import ProgressChart from './ProgressChart'
 import TrainingDaysChart from './TrainingDaysChart'
 
@@ -18,6 +19,8 @@ const WEIGHT_TREND_DAYS = 14
 const PHASE_CHANGE = 0.015
 /** Half a year: the bars stay wide enough to tell apart on a phone. */
 const WEEKS_SHOWN = 26
+/** As many columns as a phone has room for. */
+const MUSCLE_WEEKS_SHOWN = 12
 
 function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
   const selectId = useId()
@@ -32,6 +35,7 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
   const phases = weightPhases(weightTrend, PHASE_CHANGE)
   const { lifting, other } = progress.activeDays
   const hasTraining = lifting.length > 0 || other.length > 0
+  const weeks = trainingWeeks(progress.activeDays, localDate(), WEEKS_SHOWN)
   const liftPoints = shown(lift?.points ?? [])
 
   return <>
@@ -43,12 +47,14 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
       <ProgressChart key={lift._id} title={`${lift.name}: estimated one-rep max`} points={liftPoints} trend={smoothPoints(liftPoints, LIFT_TREND_DAYS)} phases={phases} unit={unit} />
     </>}
     <ProgressChart title="Body weight" points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
-    {hasTraining && <TrainingDaysChart weeks={trainingWeeks(progress.activeDays, localDate(), WEEKS_SHOWN)} lastOther={other.at(-1)} />}
+    {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}
+    {lifting.length > 0 && progress.muscles.length > 0 && <MuscleSetsTable muscles={progress.muscles} weeks={weeks.slice(-MUSCLE_WEEKS_SHOWN).map(({ week }) => week)} />}
     {!lift && !bodyWeight.length && !hasTraining && <p>Nothing logged yet</p>}
   </>
 }
 
-/** Strength on each lift and body weight over time, with the cuts and bulks shaded (WP-13), and the days trained (WP-82). */
+/** Strength on each lift and body weight over time, with the cuts and bulks shaded (WP-13), the days trained,
+ * and each muscle's sets (WP-82). */
 export default function ProgressCharts(): ReactNode {
   const [progress, setProgress] = useState<ProgressData | null>(null)
   const [failed, setFailed] = useState(false)

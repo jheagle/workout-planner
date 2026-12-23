@@ -6,7 +6,8 @@ const progress: ProgressData = {
   unit: 'kg',
   bodyWeight: [{ date: '2026-01-01', amount: 74 }],
   lifts: [{ _id: '11111111-1111-4111-8111-111111111111', name: 'Squat', points: [{ date: '2026-01-05', amount: 100 }] }],
-  activeDays: { lifting: ['2026-01-05'], other: [] }
+  activeDays: { lifting: ['2026-01-05'], other: [] },
+  muscles: [{ name: 'Quadriceps', weeks: [{ week: '2026-01-05', sets: 3 }] }]
 }
 
 /**
@@ -32,6 +33,7 @@ test.each([
   ['the unit', { ...progress, unit: 'stone' }],
   ['a weigh-in', { ...progress, bodyWeight: [{ date: '2026-01-01', amount: '74' }] }],
   ['the days', { ...progress, activeDays: { lifting: ['2026-01-05'] } }],
+  ['a muscle', { ...progress, muscles: [{ name: 'Quadriceps', weeks: [{ week: '2026-01-05' }] }] }],
   ['a lift', { ...progress, lifts: [{ name: 'Squat', points: [] }] }]
 ])('throws when %s is wrong', async (_, wrong) => {
   await expect(fetchProgress(answering(JSON.stringify(wrong)))).rejects.toThrow("isn't progress data")
