@@ -10,10 +10,9 @@
 import { glob, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { configure, packDatabase, query, quote } from 'json-fs-query'
-import { newActivities } from '#core/activities/newActivities.ts'
+import { configure } from 'json-fs-query'
 import { readGarminActivities } from '#core/activities/readGarminActivities.ts'
-import { migrate } from '../assets/js/data/migrations.js'
+import { addActivities } from '../assets/js/data/addActivities.js'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -30,20 +29,8 @@ const main = async () => {
     exported.push(...JSON.parse(await readFile(file, 'utf8'))[0].summarizedActivitiesExport)
   }
   if (!exported.length) throw new Error(`No activities found in ${files}`)
-  const read = readGarminActivities(exported)
-  // A dry run changes nothing, so the record may not be there yet
-  if (!dryRun) await migrate(query, quote)
-  const [records] = await query('show records')
-  const [stored] = records.includes('activities') ? await query('read activities') : [[]]
-  const added = newActivities(read, stored)
-  if (added.length && !dryRun) {
-    const values = added.map(row => `(${Object.entries(row).map(([field, value]) => `${field} = ${typeof value === 'number' ? value : quote(value)}`).join(', ')})`)
-    await query(`insert activities values ${values.join(', ')}`)
-    await packDatabase()
-  }
-  const counts = Object.entries(Object.groupBy(added, ({ type }) => type)).map(([type, rows]) => `${type} ${rows.length}`)
-  console.log(`${dryRun ? 'Would add' : 'Added'} ${added.length} of ${read.length} activities (${exported.length} in the export)`)
-  if (added.length) console.log(`${added[0].date} to ${added.at(-1).date}: ${counts.join(', ')}`)
+  console.log(`${exported.length} activities in the export`)
+  console.log(await addActivities(readGarminActivities(exported), { dryRun }))
 }
 
 main().catch(error => {
