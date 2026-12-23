@@ -1,4 +1,6 @@
 import type { DateString } from '../dates/types.ts'
+import type { ExerciseId } from '../records/types.ts'
+import type { WeightUnit } from '../units/types.ts'
 
 /** One point of a chart: an amount on a day, in the unit the series was asked for. */
 export type ProgressPoint = { date: DateString, amount: number }
@@ -13,3 +15,9 @@ export type LoadKind = 'weight' | 'body' | 'assisted'
 
 /** A stretch of days with body weight going one way. */
 export type WeightPhase = { kind: 'bulk' | 'cut', from: DateString, to: DateString }
+
+/** One lift over time: its best estimated one-rep max of each day. */
+export type LiftSeries = { _id: ExerciseId, name: string, points: ProgressPoint[] }
+
+/** What the progress charts show, all in one unit. */
+export type ProgressData = { unit: WeightUnit, bodyWeight: ProgressPoint[], lifts: LiftSeries[] }

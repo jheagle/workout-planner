@@ -23,5 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# Written from database/ by npm run data:logging in the repo root
+# Written from database/ by npm run data:logging (and data:progress, which it runs) in the repo root
 /public/data/
