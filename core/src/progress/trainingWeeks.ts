@@ -1,14 +1,7 @@
+import { addDays } from '../dates/addDays.ts'
+import { mondayOf } from '../dates/mondayOf.ts'
 import type { DateString } from '../dates/types.ts'
 import type { ActiveDays, TrainingWeek } from './types.ts'
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
-
-/** A date some days later, or earlier. In UTC, where every day has 24 hours. */
-const addDays = (date: DateString, days: number): DateString =>
-  new Date(Date.parse(date) + days * MILLISECONDS_PER_DAY).toISOString().slice(0, 10) as DateString
-
-/** The Monday of a date's week. */
-const mondayOf = (date: DateString): DateString => addDays(date, -((new Date(date).getUTCDay() + 6) % 7))
 
 /**
  * How many days of each week had training, up to this week. Weeks with none are there too: they are the point.

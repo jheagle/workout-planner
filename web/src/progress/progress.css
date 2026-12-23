@@ -10,3 +10,17 @@
   --chart-bulk: #00b894;
   --chart-other: #f2a600;
 }
+
+/* Sets a week: one blue, darker nearer the target. The number is in every cell, so the colour isn't needed to read it. */
+.progress-chart .sets-some {
+  background: #cce3fd;
+}
+
+.progress-chart .sets-half {
+  background: #84b9f3;
+}
+
+.progress-chart .sets-target {
+  background: #1b64be;
+  color: #ffffff;
+}

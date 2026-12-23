@@ -25,5 +25,8 @@ export type ActiveDays = { lifting: DateString[], other: DateString[] }
 /** How many days of a week, by its Monday, had lifting, and how many had only something else. */
 export type TrainingWeek = { week: DateString, lifting: number, otherOnly: number }
 
+/** A muscle's weighted sets in the weeks it was worked, each week by its Monday. */
+export type MuscleWeeks = { name: string, weeks: Array<{ week: DateString, sets: number }> }
+
 /** What the progress charts show, all in one unit. */
-export type ProgressData = { unit: WeightUnit, bodyWeight: ProgressPoint[], lifts: LiftSeries[], activeDays: ActiveDays }
+export type ProgressData = { unit: WeightUnit, bodyWeight: ProgressPoint[], lifts: LiftSeries[], activeDays: ActiveDays, muscles: MuscleWeeks[] }

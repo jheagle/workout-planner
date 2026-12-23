@@ -18,6 +18,8 @@ test('gives the weigh-ins and each lift by name, rounded, without lifts that wer
     workouts: [...onEachDay(squat, '100'), ...onEachDay(pullUps), ...onEachDay(once, '50').slice(0, 2)],
     bodyWeights,
     activities: [{ date: '2026-01-06', type: 'run', seconds: 1800 }],
+    muscles: [{ _id: id(6), key: 'quads', name: 'Quadriceps' }],
+    exerciseMuscle: [{ _id: id(7), exercise_id: squat._id, muscle_id: id(6), muscle_rank: 100 }],
     loadKinds: new Map([[pullUps._id, 'body']])
   })
   expect(data).toEqual({
@@ -27,6 +29,7 @@ test('gives the weigh-ins and each lift by name, rounded, without lifts that wer
       { _id: pullUps._id, name: 'Pull-ups', points: days.map(date => ({ date, amount: 98.83 })) },
       { _id: squat._id, name: 'Squat', points: days.map(date => ({ date, amount: 133.33 })) }
     ],
-    activeDays: { lifting: [...days], other: ['2026-01-06'] }
+    activeDays: { lifting: [...days], other: ['2026-01-06'] },
+    muscles: [{ name: 'Quadriceps', weeks: days.map(week => ({ week, sets: 1 })) }]
   })
 })
