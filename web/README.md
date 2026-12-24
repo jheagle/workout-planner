@@ -83,3 +83,6 @@ a promise, which rejects when the browser couldn't store the change. The types a
 The Backup section saves every table to a JSON file, and puts one back (`src/data/backup/`, with the format in
 `core/src/backup/`). Putting one back only adds what's missing: what's on the device stays as it is. The CSV file is for
 reading in a spreadsheet and can't be put back. Neither file is encrypted.
+
+To put the whole history from `database/` on a phone, run `npm run data:backup` in the repo root, move
+`workouts-history-backup.json` to the phone, and put it back there. Doing it again later only adds what's new.

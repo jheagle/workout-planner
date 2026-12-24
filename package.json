@@ -18,6 +18,7 @@
     "data:logging": "node scripts/write-logging-data.js",
     "postdata:logging": "npm run data:progress",
     "data:progress": "node scripts/write-progress-data.js",
+    "data:backup": "node scripts/write-backup.js",
     "serve:api": "node server/server.js",
     "plan": "node --env-file-if-exists=$HOME/.config/anthropic/env scripts/generate-plan.js",
     "evals": "node --env-file-if-exists=$HOME/.config/anthropic/env scripts/run-evals.js",
