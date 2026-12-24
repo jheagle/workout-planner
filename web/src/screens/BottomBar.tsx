@@ -4,7 +4,7 @@ import { MAIN_SCREENS, SCREEN_NAMES } from './screens'
 
 /** The way to each main screen, always in reach of a thumb. */
 export default function BottomBar({ current }: { current: Screen }): ReactNode {
-  return <nav aria-label="Screens" className="border-t border-neutral-300 pb-[env(safe-area-inset-bottom)]">
+  return <nav aria-label="Screens" data-tour="screens" className="border-t border-neutral-300 pb-[env(safe-area-inset-bottom)]">
     <ul className="mx-auto grid max-w-3xl grid-cols-3">
       {MAIN_SCREENS.map(screen => <li key={screen}>
         <a
