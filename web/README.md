@@ -84,6 +84,8 @@ a promise, which rejects when the browser couldn't store the change. The types a
 - The data key is itself locked by a key the browser uses but never gives out. There's no question to answer when the app
   opens, so it doesn't protect against someone using your unlocked phone. A passkey can take that key's place later
   (WP-52) without encrypting the data again.
+- "Delete all my data" in Settings (`src/yourData/`) removes all of it, with the keys and the app's settings. A new database or
+  storage name has to be added to `deleteAllData.ts`.
 - Clearing the site's data removes the keys with it. Only a backup can bring it back.
 - After 500 changes, the next opening replaces them with one snapshot.
 - Several tabs can save at once. A tab sees another's changes when it saves, or when it's opened again.

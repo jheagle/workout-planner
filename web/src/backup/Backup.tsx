@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
 import { daysBetween } from '../../../core/src/progress/daysBetween'
 import { localDate } from '../../../core/src/dates/localDate'
-import { exportBackup } from '../data/backup/exportBackup'
 import { exportCsv } from '../data/backup/exportCsv'
 import { importBackup } from '../data/backup/importBackup'
-import { readLastBackup, saveLastBackup } from '../data/backup/lastBackup'
+import { readLastBackup } from '../data/backup/lastBackup'
 import { downloadText } from './downloadText'
+import { saveBackupFile } from './saveBackupFile'
 
 /** After this long, it's time for a new one. */
 const REMIND_AFTER_DAYS = 14
@@ -14,7 +14,7 @@ const REMIND_AFTER_DAYS = 14
 /** Save everything on this phone to a file, and put it back. Until there's sync, it's the only copy. */
 export default function Backup({ onRestored }: { onRestored: () => void }): ReactNode {
   const fileId = useId()
-  const [last, setLast] = useState(readLastBackup)
+  const last = readLastBackup()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const today = localDate()
@@ -31,9 +31,7 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
   }
 
   const save = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-backup-${today}.json`, 'application/json', await exportBackup())
-    saveLastBackup(today)
-    setLast(today)
+    await saveBackupFile()
     return 'Backup made. Keep the file somewhere other than this phone.'
   }, "Couldn't make the backup.")
 

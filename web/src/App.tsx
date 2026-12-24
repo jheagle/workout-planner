@@ -16,6 +16,7 @@ import { HOME_SCREEN } from './screens/screens'
 import SwipeScreens from './screens/SwipeScreens'
 import TopBar from './screens/TopBar'
 import { useScreen } from './screens/useScreen'
+import YourData from './yourData/YourData'
 
 const goTo = (screen: MainScreen): void => { window.location.hash = screen }
 
@@ -72,6 +73,11 @@ export default function App() {
             goTo(HOME_SCREEN)
             setIsIntro(true)
           }}>Show the tour</button>
+          <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
+            // Start over as a new person, with nothing of the old data left in memory
+            window.history.replaceState(null, '', window.location.pathname)
+            window.location.reload()
+          }} />
         </div>
       </section>}
     </main>

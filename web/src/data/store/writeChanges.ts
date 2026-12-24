@@ -8,6 +8,7 @@ import type { StoredChange, StoredDevice, Unlocked } from './types'
 /**
  * Encrypt and store this device's next changes, all or none.
  * @param changes - The changes, in order.
+ * @throws When the data was deleted since it was opened, or the browser can't store it.
  * @returns False when another tab has saved something since: nothing is stored, and the changes have to be made again.
  */
 export const writeChanges = async ({ key }: Unlocked, changes: readonly Change[]): Promise<boolean> => {
@@ -20,7 +21,9 @@ export const writeChanges = async ({ key }: Unlocked, changes: readonly Change[]
   return withStore('readwrite', async transaction => {
     const devices = transaction.objectStore('device')
     const stored = await requestResult(devices.get('this') as IDBRequest<StoredDevice | undefined>)
-    if (stored?.last !== first.number - 1) return false
+    // Another tab deleted everything, and maybe started over with a new key. What this one writes couldn't be read there
+    if (stored?.device !== first.device) throw new Error('The data on this device was deleted. Load the page again')
+    if (stored.last !== first.number - 1) return false
     const store = transaction.objectStore('changes')
     await Promise.all([
       ...sealed.map(change => requestResult(store.add(change))),
