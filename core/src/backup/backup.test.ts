@@ -1,0 +1,36 @@
+import { expect, test } from 'vitest'
+import type { Row } from '../changes/types.ts'
+import type { Workout } from '../records/types.ts'
+import { makeBackup } from './makeBackup.ts'
+import { readBackup } from './readBackup.ts'
+import { workoutsToCsv } from './workoutsToCsv.ts'
+
+const id = (digit: string) => `${digit.repeat(8)}-1111-4111-8111-111111111111` as Workout['_id']
+const squat: Workout = { _id: id('1'), exercise_id: id('a'), date: '2026-12-24', type: 'strength', sets: 3, reps: 5, weight: '100', unit: 'kg', order: 2, saved_at: '2026-12-24T15:00:00.000Z' }
+const plank: Workout = { _id: id('2'), exercise_id: id('b'), date: '2026-12-24', sets: 1, seconds: 45, order: 1 }
+const now = new Date('2026-12-24T20:00:00Z')
+
+test('a backup reads back the same, tables this app has never heard of too', () => {
+  const tables = { workouts: [squat, plank], later: [{ _id: id('3'), anything: [1] } as Row] }
+  expect(readBackup(makeBackup(tables, now))).toEqual(tables)
+})
+
+test('refuses what is not a whole, sound backup, and says why', () => {
+  const text = makeBackup({ workouts: [squat] }, now)
+  expect(() => readBackup(text.slice(0, -20))).toThrow("isn't a whole backup")
+  for (const other of ['[]', '{"workoutPlanner":1,"entries":[]}', 'null']) expect(() => readBackup(other)).toThrow("isn't a backup")
+  expect(() => readBackup(text.replace('"workoutPlannerBackup": 1', '"workoutPlannerBackup": 2'))).toThrow('Update the app')
+  for (const wrong of [{ _id: 'x' }, { date: 'today' }, { reps: -1 }, { weight: 'heavy' }, { unit: 'stone' }, { exercise_id: 5 }, { type: 'nap' }]) {
+    expect(() => readBackup(makeBackup({ workouts: [plank, { ...squat, ...wrong } as Workout] }, now))).toThrow('record 2 of workouts')
+  }
+})
+
+test('the spreadsheet has names, in the order it was done, and nothing in it runs', () => {
+  const names = new Map([[id('a'), 'Squat, "low bar"'], [id('b'), '=1+1']])
+  expect(workoutsToCsv([squat, { ...plank, note: 'two\nlines' }], names)).toBe([
+    'date,type,exercise,sets,reps,seconds,weight,unit,note,saved_at',
+    '2026-12-24,strength,\'=1+1,1,,45,,,"two\nlines",',
+    '2026-12-24,strength,"Squat, ""low bar""",3,5,,100,kg,,2026-12-24T15:00:00.000Z',
+    ''
+  ].join('\r\n'))
+})

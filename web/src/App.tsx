@@ -1,4 +1,5 @@
 import UnitSelector from "./components/UnitSelector"
+import Backup from "./backup/Backup"
 import CopyEntries from "./logging/CopyEntries"
 import WorkoutGroups from "./logging/WorkoutGroups"
 import NextWorkouts from "./plan/NextWorkouts"
@@ -14,6 +15,7 @@ export default function App() {
       <WorkoutGroups />
       <NextWorkouts />
       <ProgressCharts />
+      <Backup />
       <CopyEntries />
     </main>
   )
