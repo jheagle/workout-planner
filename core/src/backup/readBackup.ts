@@ -26,6 +26,7 @@ const isUnit = (value: unknown): boolean => value === 'kg' || value === 'lbs'
 /** What the app reads from each table's records. A table that isn't here is kept as it is. */
 const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
   workouts: isWorkout,
+  exercises: row => typeof row.name === 'string' && row.name.trim() !== '',
   body_weights: row => isDate(row.date) && isUnit(row.unit) && row.weight !== undefined && isAmount(row.weight),
   activities: row => isDate(row.date) && row.seconds !== undefined && isCount(row.seconds) && isCount(row.total_seconds),
   plans: row => typeof row.created === 'string' && typeof row.status === 'string',

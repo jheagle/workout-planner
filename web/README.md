@@ -74,6 +74,12 @@ The logging screen saves on the device, encrypted (see the next section), so it 
 `src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
 a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
 
+### Exercises of your own
+
+"Add your own exercise", under the list in the log, saves one on the phone (the `exercises` table, `custom: true`).
+Anything that shows exercises has to read them through `withOwnExercises()`, or these are missing. The copied text carries
+the ones it uses, and `scripts/import-entries.js` adds them to `database/` with the same `_id`. They work no muscles yet.
+
 ## Your data, encrypted
 
 `src/data/store/` keeps the change log (`core/src/changes/`) on the device, encrypted, in its own IndexedDB database.

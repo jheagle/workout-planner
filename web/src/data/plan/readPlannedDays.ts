@@ -1,6 +1,7 @@
 import type { DateString } from '../../../../core/src/dates/types'
 import { plannedDays } from '../../../../core/src/plan/plannedDays'
 import type { Plan, PlannedDay, PlannedWorkout } from '../../../../core/src/records/types'
+import { withOwnExercises } from '../exercises/withOwnExercises'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
@@ -12,5 +13,5 @@ import { userStore } from '../store/userStore'
  */
 export const readPlannedDays = async (from: DateString): Promise<PlannedDay[]> => {
   const [{ exercises }, store] = await Promise.all([fetchSharedData(), userStore()])
-  return plannedDays(store.read('plans') as Plan[], store.read('planned_workouts') as PlannedWorkout[], exercises, from)
+  return plannedDays(store.read('plans') as Plan[], store.read('planned_workouts') as PlannedWorkout[], withOwnExercises(exercises, store), from)
 }

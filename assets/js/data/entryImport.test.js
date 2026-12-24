@@ -36,7 +36,7 @@ const storedOn = async date => (await query(`read workouts where date = ${quote(
 test('a copied workout is added after what the day already has, in the order it was logged', async () => {
   const hold = entry(2, { exercise_id: ids.Deadlift, reps: undefined, sets: 1, seconds: 30, weight: null })
   const squat = entry(1)
-  const entries = textToEntries(entriesToText([hold, squat]))
+  const { entries } = textToEntries(entriesToText([hold, squat]))
   const { added, skipped, changed } = await importEntries(query, quote, entries)
   expect([added.length, skipped, changed.length]).toEqual([2, 0, 0])
   const rows = await storedOn('2024-06-05')
@@ -71,5 +71,25 @@ test('a dry run reports the same and adds nothing', async () => {
 test('an exercise the database does not have stops the import before anything is added', async () => {
   const entries = [entry(1), entry(2, { exercise_id: crypto.randomUUID() })]
   await expect(importEntries(query, quote, entries)).rejects.toThrow('nothing was added')
+  expect(await storedOn('2024-06-05')).toHaveLength(3)
+})
+
+test('an exercise added on the phone comes with its entries, once', async () => {
+  const own = { _id: crypto.randomUUID(), name: "Farmer's walk" }
+  const copied = textToEntries(entriesToText([entry(1, { exercise_id: own._id })], [own]))
+  const importCopied = options => importEntries(query, quote, copied.entries, { exercises: copied.exercises, ...options })
+  const stored = async () => (await query(`read exercises where _id = ${quote(own._id)}`))[0]
+
+  expect((await importCopied({ dryRun: true })).newExercises).toEqual([own])
+  expect(await stored()).toEqual([])
+  const { added, newExercises } = await importCopied()
+  expect([added[0].name, newExercises]).toEqual([own.name, [own]])
+  expect(await stored()).toEqual([{ ...own, custom: true }])
+  expect(await importCopied()).toMatchObject({ added: [], skipped: 1, newExercises: [] })
+})
+
+test('a new exercise with the name of another stops the import', async () => {
+  const own = { _id: crypto.randomUUID(), name: 'squat' }
+  await expect(importEntries(query, quote, [entry(1, { exercise_id: own._id })], { exercises: [own] })).rejects.toThrow('another exercise named squat')
   expect(await storedOn('2024-06-05')).toHaveLength(3)
 })

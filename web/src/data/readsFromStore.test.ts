@@ -4,7 +4,9 @@ import type { Row } from '../../../core/src/changes/types'
 import { testEntry } from '../test/testEntry'
 import { testShared } from '../test/testShared'
 import { saveEntry } from './entries/saveEntry'
+import { exportCsv } from './backup/exportCsv'
 import { readLoggingExercises } from './exercises/readLoggingExercises'
+import { saveExercise } from './exercises/saveExercise'
 import { readMusclePriority } from './plan/readMusclePriority'
 import { readPlannedDays } from './plan/readPlannedDays'
 import { readProgress } from './progress/readProgress'
@@ -61,4 +63,18 @@ test('a muscle rests after it was trained, and is ready again three days later',
   await saveEntry(testEntry({ date: '2026-12-21' }))
   expect(await readMusclePriority(new Date(2026, 11, 22))).toMatchObject([{ name: 'Chest', daysSinceLastWorked: 1, weeklySets: 3, needsPriority: false }])
   expect(await readMusclePriority(new Date(2026, 11, 24))).toMatchObject([{ needsPriority: true }])
+})
+
+test("the user's own exercise has its name everywhere", async () => {
+  const { _id, name } = await saveExercise('Cable row')
+  for (const date of ['2026-12-07', '2026-12-14', '2026-12-21'] as const) await saveEntry(testEntry({ exercise_id: _id, date }))
+  expect(await readLoggingExercises('2026-12-24')).toContainEqual(expect.objectContaining({ _id, name, lastSession: expect.anything() as unknown }))
+  expect((await readProgress()).lifts).toMatchObject([{ name }])
+  expect(await exportCsv()).toContain(`2026-12-21,strength,${name},`)
+})
+
+test('one that has joined the shared list since is there once', async () => {
+  const own = await saveExercise('Cable row')
+  vi.mocked(fetchSharedData).mockResolvedValue({ ...testShared, exercises: [{ _id: own._id, name: 'Seated cable row' }] })
+  expect(await readLoggingExercises('2026-12-24')).toEqual([{ _id: own._id, name: 'Seated cable row' }])
 })

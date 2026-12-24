@@ -7,6 +7,7 @@ import DeleteDialog from './DeleteDialog'
 /** One and more of each. A table this app doesn't know, from a newer version's backup, is an "other record". */
 const NAMES: Record<string, readonly [string, string]> = {
   workouts: ['logged line', 'logged lines'],
+  exercises: ['exercise you added', 'exercises you added'],
   body_weights: ['weigh-in', 'weigh-ins'],
   activities: ['other activity', 'other activities'],
   plans: ['plan', 'plans'],

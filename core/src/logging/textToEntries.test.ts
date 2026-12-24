@@ -21,8 +21,8 @@ describe('entriesToText and textToEntries', () => {
     const { reps, ...hold } = entry(3, { seconds: 30, weight: null })
     expect(reps).toBe(10)
     const entries = [entry(1), entry(2, { weight: { amount: 20, unit: 'kg' } }), hold]
-    expect(textToEntries(entriesToText(entries))).toEqual(entries)
-    expect(textToEntries(`\n ${entriesToText(entries)} \n`)).toEqual(entries)
+    expect(textToEntries(entriesToText(entries))).toEqual({ entries, exercises: [] })
+    expect(textToEntries(`\n ${entriesToText(entries)} \n`)).toEqual({ entries, exercises: [] })
   })
 
   test('one entry per line', () => {
@@ -30,7 +30,14 @@ describe('entriesToText and textToEntries', () => {
   })
 
   test('no entries is fine', () => {
-    expect(textToEntries(entriesToText([]))).toEqual([])
+    expect(textToEntries(entriesToText([]))).toEqual({ entries: [], exercises: [] })
+  })
+
+  test("the user's own exercises go with the entries that use them", () => {
+    const own = { _id: crypto.randomUUID(), name: 'Zercher squat' }
+    const entries = [entry(1, { exercise_id: own._id }), entry(2)]
+    const text = entriesToText(entries, [{ ...own, custom: true }, { _id: crypto.randomUUID(), name: 'Not logged' }])
+    expect(textToEntries(text)).toEqual({ entries, exercises: [own] })
   })
 })
 
@@ -42,6 +49,11 @@ describe('textToEntries', () => {
   test('refuses other text, and a version it does not know', () => {
     expect(() => textToEntries('[]')).toThrow("isn't from the workout planner")
     expect(() => textToEntries('{"workoutPlanner":2,"entries":[]}')).toThrow("Can't read version 2")
+  })
+
+  test('refuses an exercise with no name', () => {
+    const text = JSON.stringify({ workoutPlanner: 1, exercises: [{ _id: crypto.randomUUID(), name: ' ' }], entries: [] })
+    expect(() => textToEntries(text)).toThrow("exercises in this text can't be read")
   })
 
   test.each([

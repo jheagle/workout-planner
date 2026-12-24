@@ -21,6 +21,8 @@ type WorkoutGroupProps = {
   entries: SavedEntry[],
   onSaved: (entry: SavedEntry) => void,
   onRemoved: (entry: SavedEntry) => void,
+  /** Stores a new exercise of the user's own. */
+  onAddExercise: (name: string) => Promise<LoggingExercise>,
   /** The planned day being done, if any. */
   startedDay: DateString | undefined,
   /** Do a planned day, or stop doing one. */
@@ -28,7 +30,7 @@ type WorkoutGroupProps = {
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemoved, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const [problem, setProblem] = useState('')
   const today = localDate()
@@ -77,6 +79,7 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
       exercises={exercises}
       entries={entries}
       onSave={(exercise, line) => log(exercise._id, line)}
+      onAddExercise={onAddExercise}
     />
   </section>
 }

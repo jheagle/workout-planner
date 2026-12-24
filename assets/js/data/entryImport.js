@@ -26,13 +26,23 @@ const isSame = (row, stored) => Object.entries(row).every(([field, value]) => (v
  * @param {function(*): string} quote
  * @param {Array<Object>} entries - textToEntries' entries
  * @param {Object} [options]
+ * @param {Array<Object>} [options.exercises] - the ones the user added on the phone, from textToEntries. Those the entries
+ *   use are added too, with the _id they have on the phone
  * @param {boolean} [options.dryRun] - only report, change nothing
- * @returns {Promise<{added: Array<Object>, skipped: number, changed: Array<Object>}>} rows, each with its exercise's name
- * @throws when an entry's exercise isn't in the database: then nothing is added
+ * @returns {Promise<{added: Array<Object>, skipped: number, changed: Array<Object>, newExercises: Array<Object>}>} rows, each with its
+ *   exercise's name, and the exercises added
+ * @throws when an entry's exercise isn't in the database or the text, or a new one has the name of another: then nothing
+ *   is added
  */
-export const importEntries = async (query, quote, entries, { dryRun = false } = {}) => {
-  const [[exercises], [workouts]] = await Promise.all([query('read exercises'), query('read workouts')])
-  const names = new Map(exercises.map(exercise => [exercise._id, exercise.name]))
+export const importEntries = async (query, quote, entries, { exercises = [], dryRun = false } = {}) => {
+  const [[known], [workouts]] = await Promise.all([query('read exercises'), query('read workouts')])
+  const names = new Map(known.map(exercise => [exercise._id, exercise.name]))
+  const used = new Set(entries.map(entry => entry.exercise_id))
+  const newExercises = exercises.filter(({ _id }) => used.has(_id) && !names.has(_id))
+  const taken = new Set(known.map(({ name }) => name.toLowerCase()))
+  const doubles = newExercises.filter(({ name }) => taken.has(name.toLowerCase()))
+  if (doubles.length) throw new Error(`Nothing was added: the database has another exercise named ${doubles.map(({ name }) => name).join(', ')}`)
+  for (const { _id, name } of newExercises) names.set(_id, name)
   const unknown = entries.filter(entry => !names.has(entry.exercise_id))
   if (unknown.length) throw new Error(`Not in the database, so nothing was added: exercise ${unknown.map(entry => entry.exercise_id).join(', ')}`)
 
@@ -46,9 +56,9 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
   for (const entry of entries.toSorted((a, b) => a.order - b.order)) {
     const row = fieldsOf(entry)
     const name = names.get(row.exercise_id)
-    const known = stored.get(row._id)
-    if (known) {
-      if (isSame(row, known)) skipped++
+    const before = stored.get(row._id)
+    if (before) {
+      if (isSame(row, before)) skipped++
       else changed.push({ ...row, name })
       continue
     }
@@ -57,6 +67,10 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
     stored.set(row._id, row)
     added.push({ ...row, order, name })
   }
+  // First, so a workout never points at an exercise that isn't there
+  if (newExercises.length && !dryRun) {
+    await query(`insert exercises values ${newExercises.map(({ _id, name }) => `(_id = ${quote(_id)}, name = ${quote(name)}, custom = true)`).join(', ')}`)
+  }
   if (added.length && !dryRun) {
     const values = added.map(({ name, ...row }) => `(${Object.entries(row)
       .filter(([, value]) => value !== undefined)
@@ -64,5 +78,5 @@ export const importEntries = async (query, quote, entries, { dryRun = false } = 
       .join(', ')})`)
     await query(`insert workouts values ${values.join(', ')}`)
   }
-  return { added, skipped, changed }
+  return { added, skipped, changed, newExercises }
 }

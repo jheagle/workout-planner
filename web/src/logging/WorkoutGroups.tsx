@@ -6,13 +6,14 @@ import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/type
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
+import { saveExercise } from '../data/exercises/saveExercise'
 import WorkoutGroup from './WorkoutGroup'
 
 type Loaded = { exercises: LoggingExercise[], entries: SavedEntry[] }
 
 /**
  * Today's workout by type, and the form to log it.
- * @param props.onChanged - Called after a line is saved or removed.
+ * @param props.onChanged - Called after a line is saved or removed, or an exercise is added.
  * @param props.startedDay - The planned day being done, if any.
  * @param props.onStartDay - Do a planned day, or stop doing one.
  */
@@ -40,6 +41,13 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
     setLoaded(current => current && { ...current, entries: change(current.entries) })
     onChanged?.()
   }
+  const addExercise = async (name: string): Promise<LoggingExercise> => {
+    const { _id } = await saveExercise(name)
+    const added: LoggingExercise = { _id, name }
+    setLoaded(current => current && { ...current, exercises: [...current.exercises, added].toSorted((a, b) => a.name.localeCompare(b.name, 'en')) })
+    onChanged?.()
+    return added
+  }
   const entriesByType = Object.groupBy(loaded.entries, entry => entry.type)
   // With more types, this will show the ones the user picks and offer the rest
   return workoutTypes.map(type => <WorkoutGroup
@@ -50,6 +58,7 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
     onStartDay={onStartDay}
     entries={entriesByType[type] ?? []}
     onSaved={entry => { changeEntries(entries => [...entries, entry]) }}
+    onAddExercise={addExercise}
     onRemoved={removed => { changeEntries(entries => entries.filter(({ _id }) => _id !== removed._id)) }}
   />)
 }
