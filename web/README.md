@@ -59,7 +59,7 @@ Plan, Today and Progress sit side by side, and Settings opens over them (`src/sc
   `public/data/shared.json` from `database/`; it isn't committed. `fetchSharedData()` in `src/data/shared/` loads it.
 - **The user's own:** workouts, weigh-ins, activities and plans are only on their device, in the encrypted store below.
   The last sessions, the charts and the planned days are worked out from it: `readLoggingExercises()`,
-  `readProgress()` and `readPlannedDays()`.
+  `readProgress()`, `readPlannedDays()` and `readMusclePriority()`.
 
 The app doesn't use the API server. A new browser starts empty: put a backup back in Settings to have workouts to look at.
 

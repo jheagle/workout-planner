@@ -5,6 +5,7 @@ import { testEntry } from '../test/testEntry'
 import { testShared } from '../test/testShared'
 import { saveEntry } from './entries/saveEntry'
 import { readLoggingExercises } from './exercises/readLoggingExercises'
+import { readMusclePriority } from './plan/readMusclePriority'
 import { readPlannedDays } from './plan/readPlannedDays'
 import { readProgress } from './progress/readProgress'
 import { fetchSharedData } from './shared/fetchSharedData'
@@ -25,6 +26,7 @@ beforeEach(() => {
 test('a new user has every exercise, and nothing of anyone else', async () => {
   expect(await readLoggingExercises('2026-12-24')).toEqual(testShared.exercises)
   expect(await readPlannedDays('2026-12-24')).toEqual([])
+  expect(await readMusclePriority(new Date(2026, 11, 24))).toEqual([])
   expect(await readProgress()).toEqual({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [{ name: 'Chest', weeks: [] }] })
 })
 
@@ -53,4 +55,10 @@ test("gives the active plan's next days", async () => {
   await (await userStore()).save([{ table: 'plans', put: { _id: plan, created: '2026-12-08', status: 'active' } as Row }])
   await put('planned_workouts', { plan_id: plan, date: '2026-12-28', week: 3, kind: 'build', exercise_id: BENCH, sets: 3, reps: 5, order: 1 })
   expect(await readPlannedDays('2026-12-24')).toEqual([{ date: '2026-12-28', week: 3, kind: 'build', exercises: [{ name: 'Bench Press', sets: 3, reps: 5 }] }])
+})
+
+test('a muscle rests after it was trained, and is ready again three days later', async () => {
+  await saveEntry(testEntry({ date: '2026-12-21' }))
+  expect(await readMusclePriority(new Date(2026, 11, 22))).toMatchObject([{ name: 'Chest', daysSinceLastWorked: 1, weeklySets: 3, needsPriority: false }])
+  expect(await readMusclePriority(new Date(2026, 11, 24))).toMatchObject([{ needsPriority: true }])
 })

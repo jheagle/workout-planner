@@ -71,8 +71,8 @@ function PlannedDayList({ version }: { version: number }): ReactNode {
   return plannedDays.length
     ? plannedDays.map(
       (plannedDay: PlannedDay): ReactNode => {
-        return <article key={plannedDay.date}>
-          <h3>{formatPlannedDay(plannedDay)}</h3>
+        return <article key={plannedDay.date} className="grid gap-1 pb-4">
+          <h3 className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
           <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={preferredUnit} />
         </article>
       }
@@ -86,7 +86,7 @@ function PlannedDayList({ version }: { version: number }): ReactNode {
  */
 export default function NextWorkouts({ version = 0 }: { version?: number }): ReactNode {
   // Consider flag for subscribed (canUsePlans)
-  return <section>
+  return <section className="grid gap-2">
     <h2 className="text-xl font-semibold">Next planned workouts</h2>
     <PlannedDayList version={version} />
   </section>
