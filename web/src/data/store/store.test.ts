@@ -127,6 +127,20 @@ test('altered, moved or missing changes are noticed, the newest too', async () =
   await expect(openStore()).rejects.toThrow('newest changes on this device are missing')
 })
 
+test('edits made from the data as it is now stay right when another tab saves first', async () => {
+  const [one, two] = await Promise.all([openStore(), openStore()])
+  const addNext = (store: typeof one) => store.save(now => [put(now.read('workouts').length + 1)])
+  await Promise.all([addNext(one), addNext(two), addNext(one), addNext(two)])
+  expect((await openStore()).read('workouts')).toEqual([row(1), row(2), row(3), row(4)])
+})
+
+test('remembers a removed record', async () => {
+  const store = await openStore()
+  await store.save([put(1)])
+  await store.save([{ table: 'workouts', remove: id(1) }])
+  expect([store.read('workouts'), store.knows('workouts', id(1)), store.knows('workouts', id(2))]).toEqual([[], true, false])
+})
+
 test('never starts again over data it has no key for', async () => {
   await (await openStore()).save([put(1)])
   await withStore('readwrite', transaction => requestResult(transaction.objectStore('device').clear()))

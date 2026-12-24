@@ -60,15 +60,15 @@ It also writes `public/data/progress.json` for the progress charts (`npm run dat
 
 ## Entries on the phone
 
-The logging screen saves on the device (IndexedDB), so it needs no server or connection. The functions are in
+The logging screen saves on the device, encrypted (see the next section), so it needs no server or connection. The functions are in
 `src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
 a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
 
 ## Your data, encrypted
 
-`src/data/store/` keeps the change log (`core/src/changes/`) on the device, encrypted, in its own IndexedDB database. The
-app doesn't use it yet: the logging screen moves to it in WP-48. `openStore()` unlocks it and reads it into memory; then
-`read(table)` gives the records and `save(edits)` stores one or more edits, all or none. Open it once and share it.
+`src/data/store/` keeps the change log (`core/src/changes/`) on the device, encrypted, in its own IndexedDB database.
+`userStore()` unlocks it once for the whole page and reads it into memory; then `read(table)` gives the records and
+`save(edits)` stores one or more edits, all or none. Entries saved before it existed move into it the first time.
 
 - Each change is encrypted on its own with a random data key (AES-GCM). An altered, moved or missing one is noticed.
 - The data key is itself locked by a key the browser uses but never gives out. There's no question to answer when the app
