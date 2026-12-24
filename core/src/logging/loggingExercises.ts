@@ -1,4 +1,4 @@
-import type { Exercise, Workout } from '../records/types.ts'
+import type { Exercise, ExerciseId, ExerciseMuscle, MuscleByExercise, Workout } from '../records/types.ts'
 import { lastSessions } from './lastSessions.ts'
 import type { LoggingExercise } from './types.ts'
 
@@ -7,14 +7,20 @@ import type { LoggingExercise } from './types.ts'
  * Notes and descriptions are left out: the screen doesn't show them.
  * @param exercises - every exercise
  * @param workouts - every logged workout
+ * @param links - which muscles each exercise works, and how much
  * @returns the exercises in name order
  */
-export const loggingExercises = (exercises: Exercise[], workouts: Workout[]): LoggingExercise[] => {
+export const loggingExercises = (exercises: Exercise[], workouts: Workout[], links: ExerciseMuscle[] = []): LoggingExercise[] => {
   const sessions = lastSessions(workouts)
+  const muscles = new Map<ExerciseId, MuscleByExercise[]>()
+  for (const { exercise_id, muscle_id, muscle_rank } of links) {
+    muscles.set(exercise_id, [...muscles.get(exercise_id) ?? [], { _id: muscle_id, rank: muscle_rank }])
+  }
   return exercises
     .map(({ _id, name }) => {
       const lastSession = sessions.get(_id)
-      return lastSession ? { _id, name, lastSession } : { _id, name }
+      const works = muscles.get(_id)
+      return { _id, name, ...(works ? { muscles: works } : {}), ...(lastSession ? { lastSession } : {}) }
     })
     .toSorted((a, b) => a.name.localeCompare(b.name, 'en'))
 }

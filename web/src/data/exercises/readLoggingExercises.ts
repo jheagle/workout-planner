@@ -12,6 +12,6 @@ import { withOwnExercises } from './withOwnExercises'
  * @throws When the exercises or the user's data can't be read.
  */
 export const readLoggingExercises = async (today: DateString): Promise<LoggingExercise[]> => {
-  const [{ exercises }, store] = await Promise.all([fetchSharedData(), userStore()])
-  return loggingExercises(withOwnExercises(exercises, store), (store.read('workouts') as Workout[]).filter(({ date }) => date && date < today))
+  const [{ exercises, exerciseMuscle }, store] = await Promise.all([fetchSharedData(), userStore()])
+  return loggingExercises(withOwnExercises(exercises, store), (store.read('workouts') as Workout[]).filter(({ date }) => date && date < today), exerciseMuscle)
 }

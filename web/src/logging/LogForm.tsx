@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
+import { similarExercises } from '../../../core/src/exercises/similarExercises'
 import { latestSession } from '../../../core/src/logging/latestSession'
 import { lineFields } from '../../../core/src/logging/lineFields'
 import { readLine } from '../../../core/src/logging/readLine'
@@ -17,8 +18,11 @@ const WEIGHT_STEP: Record<WeightUnit, number> = { kg: 2.5, lbs: 5 }
 const SECONDS_STEP = 5
 
 type LogFormProps = {
-  /** Log only this exercise, starting from this line. Without it, there's a list to pick from. */
-  only?: { exercise: LoggingExercise, line: LoggedLine },
+  /**
+   * Log this planned exercise, starting from the planned line, or another in its place: the list has the similar ones
+   * first. Without it, the list has every exercise and nothing is picked.
+   */
+  only?: { exercise: LoggingExercise, line: LoggedLine, instead?: LoggingExercise | undefined },
   exercises: LoggingExercise[],
   /** Every entry on this phone, for the last session and today's lines. */
   entries: SavedEntry[],
@@ -31,8 +35,14 @@ type LogFormProps = {
 /** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
 export default function LogForm({ only, exercises, entries, onSave, onAddExercise }: LogFormProps): ReactNode {
   const id = useId()
-  const [exercise, setExercise] = useState(only?.exercise)
-  const [fields, setFields] = useState<LineFields>(() => lineFields(only?.line, readPreferredUnit()))
+  const today = localDate()
+  const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
+  /** What the form starts from: the planned line, else what was done last. One never done has the plan's sets and reps. */
+  const lineFor = (chosen: LoggingExercise): LoggedLine | undefined => chosen._id === only?.exercise._id
+    ? only.line
+    : startingLine(latestSession(chosen, entries, today), todayLines(chosen)) ?? (only && { ...only.line, weight: null })
+  const [exercise, setExercise] = useState(only?.instead ?? only?.exercise)
+  const [fields, setFields] = useState<LineFields>(() => lineFields(only?.instead ? lineFor(only.instead) : only?.line, readPreferredUnit()))
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [problem, setProblem] = useState('')
@@ -42,7 +52,6 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
   const form = useRef<HTMLFormElement>(null)
   const picker = useRef<HTMLSelectElement>(null)
   const wasAdding = useRef(false)
-  const today = localDate()
 
   // Opened by a button: Tab goes on from here. Not in a field, or the phone's keyboard would cover the form
   const isOnly = only !== undefined
@@ -59,14 +68,13 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
   }, [isAdding])
 
   const lastSession = exercise && latestSession(exercise, entries, today)
-  const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
   const update = (change: Partial<LineFields>): void => { setFields(current => ({ ...current, ...change })) }
 
   const choose = (chosen: LoggingExercise | undefined): void => {
     setExercise(chosen)
     setSaved('')
     setProblem('')
-    if (chosen) setFields(lineFields(startingLine(latestSession(chosen, entries, today), todayLines(chosen)), readPreferredUnit()))
+    if (chosen) setFields(lineFields(lineFor(chosen), readPreferredUnit()))
   }
 
   const save = async (): Promise<void> => {
@@ -90,6 +98,9 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
     }
   }
 
+  const similar = only ? similarExercises(only.exercise, exercises) : []
+  const asOption = ({ _id, name }: LoggingExercise): ReactNode => <option key={_id} value={_id}>{name}</option>
+
   if (isAdding && onAddExercise) {
     return <AddExercise
       exercises={exercises}
@@ -104,14 +115,22 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
   }
 
   return <form ref={form} tabIndex={-1} aria-label={only && `Log ${only.exercise.name}`} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
-    {!only && <div data-tour="log">
+    <div data-tour={only ? undefined : 'log'}>
       <label htmlFor={`${id}-exercise`}>Exercise</label>
       <select ref={picker} id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(exercises.find(({ _id }) => _id === event.target.value)) }}>
-        <option value="" disabled>Choose an exercise</option>
-        {exercises.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
+        {only
+          ? <>
+            <option value={only.exercise._id}>{only.exercise.name} (planned)</option>
+            {similar.length > 0 && <optgroup label="Similar">{similar.map(asOption)}</optgroup>}
+            <optgroup label="All the others">{exercises.filter(each => each._id !== only.exercise._id && !similar.includes(each)).map(asOption)}</optgroup>
+          </>
+          : <>
+            <option value="" disabled>Choose an exercise</option>
+            {exercises.map(asOption)}
+          </>}
       </select>
       {onAddExercise && <button type="button" className="mt-2 w-full" onClick={() => { setIsAdding(true) }}>Add your own exercise</button>}
-    </div>}
+    </div>
     {exercise && <>
       <p>
         {lastSession

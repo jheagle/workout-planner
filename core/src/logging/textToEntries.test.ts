@@ -63,3 +63,10 @@ describe('textToEntries', () => {
     expect(() => textToEntries(text)).toThrow("Entry 2 can't be read")
   })
 })
+
+test('what an entry was done in place of is kept', () => {
+  const swapped = entry(1, { instead_of: crypto.randomUUID() })
+  expect(textToEntries(entriesToText([swapped])).entries).toEqual([swapped])
+  const damaged = JSON.stringify({ workoutPlanner: 1, entries: [{ ...swapped, instead_of: 5 }] })
+  expect(() => textToEntries(damaged)).toThrow("Entry 1 can't be read")
+})

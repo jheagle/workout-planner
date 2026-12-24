@@ -51,6 +51,8 @@ export type Workout = {
   source?: string,
   /** When it was logged on the phone, in UTC (ISO 8601) */
   saved_at?: string,
+  /** The planned exercise this was done in place of. Only on the phone: the import leaves it out */
+  instead_of?: ExerciseId,
   /** None on workouts stored before there were types: those are strength */
   type?: WorkoutType
 }

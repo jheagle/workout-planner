@@ -12,13 +12,13 @@ import type { PlannedDay, PlannedExercise } from './types'
 type PlannedWorkoutProps = {
   /** The planned day being done; without one, it only offers today's. */
   startedDay: DateString | undefined,
-  /** The exercises logged today. */
-  logged: ReadonlySet<ExerciseId>,
+  /** The exercises done today, each with the name of what was done: its own, or another's done in its place. */
+  logged: ReadonlyMap<ExerciseId, string>,
   onStart: (day: DateString) => void,
   onStop: () => void,
   /** Log it as planned. */
   onDone: (exercise: PlannedExercise) => Promise<void>,
-  /** The form to log one exercise another way. It calls close once that's saved. */
+  /** The form to log one exercise another way, or another one in its place. It calls close once that's saved. */
   form: (exercise: PlannedExercise, close: () => void) => ReactNode
 }
 
@@ -79,7 +79,7 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
         return <li key={exerciseId} className="grid gap-1">
           <span>{formatPlannedExercise(exercise, unit)}</span>
           <span className="flex flex-wrap items-center gap-2">
-            {isLogged && <span className="me-2 font-semibold">✓ Logged</span>}
+            {isLogged && <span className="me-2 font-semibold">✓ Logged{logged.get(exerciseId) === name ? '' : `: ${logged.get(exerciseId) ?? ''}`}</span>}
             {!isLogged && !isOpen && <button type="button" aria-label={`Done as planned: ${name}`} aria-disabled={saving} onClick={() => { void done(exercise) }}>Done as planned</button>}
             <button
               id={`${id}-${exerciseId}`}

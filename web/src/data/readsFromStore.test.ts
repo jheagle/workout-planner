@@ -26,7 +26,9 @@ beforeEach(() => {
 })
 
 test('a new user has every exercise, and nothing of anyone else', async () => {
-  expect(await readLoggingExercises('2026-12-24')).toEqual(testShared.exercises)
+  const [benchPress, pullUps] = testShared.exercises
+  const muscles = testShared.exerciseMuscle.map(({ muscle_id, muscle_rank }) => ({ _id: muscle_id, rank: muscle_rank }))
+  expect(await readLoggingExercises('2026-12-24')).toEqual([{ ...benchPress, muscles }, pullUps])
   expect(await readPlannedDays('2026-12-24')).toEqual([])
   expect(await readMusclePriority(new Date(2026, 11, 24))).toEqual([])
   expect(await readProgress()).toEqual({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [{ name: 'Chest', weeks: [] }] })
