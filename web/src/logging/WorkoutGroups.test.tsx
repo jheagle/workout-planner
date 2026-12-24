@@ -13,6 +13,8 @@ import WorkoutGroups from './WorkoutGroups'
 
 vi.mock('../data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn() }))
 
+vi.mock('../data/plan/readPlannedDays', () => ({ readPlannedDays: vi.fn(() => Promise.resolve([])) }))
+
 const BENCH = testEntry().exercise_id
 const exercises: LoggingExercise[] = [
   { _id: BENCH, name: 'Bench Press', lastSession: { date: '2026-12-19', lines: [{ sets: 1, reps: 10, weight: { amount: 135, unit: 'lbs' } }, { sets: 3, reps: 5, weight: { amount: 185, unit: 'lbs' } }] } },
@@ -35,7 +37,7 @@ const numbers = () => [/^Weight/, /^Sets/, /^(Reps|Seconds)/].map(name => (field
 const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }))
 const open = async (exercise?: string) => {
   const user = userEvent.setup()
-  const { container } = render(<WorkoutGroups />)
+  const { container } = render(<WorkoutGroups onStartDay={vi.fn()} />)
   const picker = await screen.findByRole('combobox', { name: 'Exercise' })
   if (exercise) await user.selectOptions(picker, exercise)
   return { user, container }
@@ -121,6 +123,6 @@ test('removes a line only after a yes', async () => {
 
 test("says so when the exercises can't be loaded", async () => {
   vi.mocked(readLoggingExercises).mockRejectedValue(new Error('offline'))
-  render(<WorkoutGroups />)
+  render(<WorkoutGroups onStartDay={vi.fn()} />)
   expect(await screen.findByText(/^Couldn't load your exercises/)).toBeInTheDocument()
 })

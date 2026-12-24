@@ -88,6 +88,7 @@ export type DayKind = 'build' | 'lighter' | 'taper' | 'test'
 
 /** A planned_workouts row with its exercise's name, as getPlannedDays gives it. */
 export type PlannedExercise = {
+  exercise_id: ExerciseId,
   name: string,
   sets: number,
   reps: number,

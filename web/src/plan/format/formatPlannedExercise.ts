@@ -10,7 +10,7 @@ import type { PlannedExercise } from '../types'
  * @param {string} [preferredUnit='kg'] - 'kg' or 'lbs'
  * @returns {string}
  */
-export const formatPlannedExercise = (exercise: PlannedExercise, preferredUnit: WeightUnit = 'kg'): string => {
+export const formatPlannedExercise = (exercise: Omit<PlannedExercise, 'exercise_id'>, preferredUnit: WeightUnit = 'kg'): string => {
   const shown = showWeight(workoutWeight(exercise), preferredUnit)
   const load = shown ? ` at ${shown.entered ? `${shown.text} (${shown.entered})` : shown.text}` : ''
   return `${exercise.name}: ${String(exercise.sets)}x${String(exercise.reps)}${load}`

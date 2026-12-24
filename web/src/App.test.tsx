@@ -62,6 +62,7 @@ describe('App', () => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-CA')
     const exercises: PlannedExercise[] = [
       {
+        exercise_id: '11111111-1111-4111-8111-111111111111',
         name: 'Squat',
         sets: 3,
         reps: 5,
@@ -69,6 +70,7 @@ describe('App', () => {
         unit: 'kg'
       },
       {
+        exercise_id: '22222222-2222-4222-8222-222222222222',
         name: 'Bench Press',
         sets: 3,
         reps: 5,

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import { latestSession } from '../../../core/src/logging/latestSession'
 import { lineFields } from '../../../core/src/logging/lineFields'
@@ -15,7 +15,12 @@ import NumberField from './NumberField'
 const WEIGHT_STEP: Record<WeightUnit, number> = { kg: 2.5, lbs: 5 }
 const SECONDS_STEP = 5
 
+/** An exercise and a line to start the form with. */
+export type FormStart = { exercise: LoggingExercise, line: LoggedLine }
+
 type LogFormProps = {
+  /** Filled in when the form first shows. Give the form a new key to start it over with another. */
+  start?: FormStart | undefined,
   exercises: LoggingExercise[],
   /** Every entry on this phone, for the last session and today's lines. */
   entries: SavedEntry[],
@@ -24,15 +29,20 @@ type LogFormProps = {
 }
 
 /** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
-export default function LogForm({ exercises, entries, onSave }: LogFormProps): ReactNode {
+export default function LogForm({ start, exercises, entries, onSave }: LogFormProps): ReactNode {
   const id = useId()
-  const [exercise, setExercise] = useState<LoggingExercise>()
-  const [fields, setFields] = useState<LineFields>(() => lineFields(undefined, readPreferredUnit()))
+  const [exercise, setExercise] = useState(start?.exercise)
+  const [fields, setFields] = useState<LineFields>(() => lineFields(start?.line, readPreferredUnit()))
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [problem, setProblem] = useState('')
 
+  const picker = useRef<HTMLSelectElement>(null)
   const today = localDate()
+
+  // Filled in from the plan further up: take the eyes and the keyboard here
+  useEffect(() => { if (start) picker.current?.focus() }, [start])
+
   const lastSession = exercise && latestSession(exercise, entries, today)
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
   const update = (change: Partial<LineFields>): void => { setFields(current => ({ ...current, ...change })) }
@@ -69,7 +79,7 @@ export default function LogForm({ exercises, entries, onSave }: LogFormProps): R
   return <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void save() }}>
     <div data-tour="log">
       <label htmlFor={`${id}-exercise`}>Exercise</label>
-      <select id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(event.target.value) }}>
+      <select ref={picker} id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(event.target.value) }}>
         <option value="" disabled>Choose an exercise</option>
         {exercises.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
       </select>
