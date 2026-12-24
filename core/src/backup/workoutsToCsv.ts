@@ -1,7 +1,6 @@
 import type { ExerciseId, Workout } from '../records/types.ts'
 import { workoutWeight } from '../units/workoutWeight.ts'
-
-const COLUMNS = ['date', 'type', 'exercise', 'sets', 'reps', 'seconds', 'weight', 'unit', 'note', 'saved_at']
+import { CSV_COLUMNS } from './types.ts'
 
 const cell = (value: string | number | undefined): string => {
   if (typeof value === 'number') return String(value)
@@ -22,5 +21,5 @@ export const workoutsToCsv = (workouts: readonly Workout[], names: ReadonlyMap<E
     const weight = workoutWeight(workout)
     return [date, type, names.get(exercise_id) ?? exercise_id, sets, reps, seconds, weight?.amount, weight?.unit, note, saved_at].map(cell)
   })
-  return [COLUMNS, ...rows].map(row => `${row.join(',')}\r\n`).join('')
+  return [CSV_COLUMNS, ...rows].map(row => `${row.join(',')}\r\n`).join('')
 }

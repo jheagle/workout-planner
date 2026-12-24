@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
-const pick = (text: string) => userEvent.upload(screen.getByLabelText('Put back a backup'), new File([text], 'backup.json', { type: 'application/json' }))
+const pick = (text: string) => userEvent.upload(screen.getByLabelText(/^Put back a backup/), new File([text], 'backup.json', { type: 'application/json' }))
 const lastFile = () => vi.mocked(downloadText).mock.lastCall ?? ['', '', '']
 
 test('a backup put back on an empty phone gives the same workouts', async () => {
@@ -41,7 +41,7 @@ test('a backup put back on an empty phone gives the same workouts', async () => 
   expect(screen.getByText(new RegExp(`Last backup: ${localDate()}`))).toBeInTheDocument()
   expect(screen.queryByText('Time to make one.')).not.toBeInTheDocument()
   const [name, , text] = lastFile()
-  expect(name).toBe(`workouts-${localDate()}.json`)
+  expect(name).toBe(`workouts-backup-${localDate()}.json`)
   newPhone()
   await pick(text)
   expect(await screen.findByText(/^Put back 2 records/)).toBeInTheDocument()
@@ -64,11 +64,16 @@ test('an old backup brings back what was removed, and leaves newer changes alone
   expect(await listAllEntries()).toEqual([now, removed])
 })
 
+test('any file can be picked, since a phone may not know that a backup is JSON', () => {
+  render(<Backup />)
+  expect(screen.getByLabelText(/^Put back a backup/)).not.toHaveAttribute('accept')
+})
+
 test('a file that is no backup changes nothing and says why', async () => {
   const saved = await saveEntry(testEntry())
   render(<Backup />)
   await pick('hello')
-  expect(await screen.findByText("Nothing was changed. This isn't a whole backup file.")).toBeInTheDocument()
+  expect(await screen.findByText("Nothing was changed. backup.json, 5 bytes: This isn't a backup, or part of it is missing.")).toBeInTheDocument()
   expect(await listAllEntries()).toEqual([saved])
 })
 

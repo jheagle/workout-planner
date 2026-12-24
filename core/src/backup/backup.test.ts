@@ -17,7 +17,9 @@ test('a backup reads back the same, tables this app has never heard of too', () 
 
 test('refuses what is not a whole, sound backup, and says why', () => {
   const text = makeBackup({ workouts: [squat] }, now)
-  expect(() => readBackup(text.slice(0, -20))).toThrow("isn't a whole backup")
+  expect(() => readBackup(text.slice(0, -20))).toThrow('part of it is missing')
+  expect(() => readBackup(' \n')).toThrow('empty')
+  expect(() => readBackup(workoutsToCsv([squat], new Map()))).toThrow('This is the spreadsheet')
   for (const other of ['[]', '{"workoutPlanner":1,"entries":[]}', 'null']) expect(() => readBackup(other)).toThrow("isn't a backup")
   expect(() => readBackup(text.replace('"workoutPlannerBackup": 1', '"workoutPlannerBackup": 2'))).toThrow('Update the app')
   for (const wrong of [{ _id: 'x' }, { date: 'today' }, { reps: -1 }, { weight: 'heavy' }, { unit: 'stone' }, { exercise_id: 5 }, { type: 'nap' }]) {

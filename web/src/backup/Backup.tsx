@@ -31,14 +31,14 @@ export default function Backup(): ReactNode {
   }
 
   const save = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-${today}.json`, 'application/json', await exportBackup())
+    downloadText(`workouts-backup-${today}.json`, 'application/json', await exportBackup())
     saveLastBackup(today)
     setLast(today)
     return 'Backup made. Keep the file somewhere other than this phone.'
   }, "Couldn't make the backup.")
 
   const saveCsv = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-${today}.csv`, 'text/csv', await exportCsv())
+    downloadText(`workouts-spreadsheet-${today}.csv`, 'text/csv', await exportCsv())
     return "Spreadsheet made. It's for reading: only a backup can be put back."
   }, "Couldn't make the spreadsheet.")
 
@@ -47,7 +47,7 @@ export default function Backup(): ReactNode {
     return added === 0
       ? `Nothing to put back: all ${String(already)} records are here already.`
       : `Put back ${String(added)} ${added === 1 ? 'record' : 'records'}. Open the app again to see them.`
-  }, 'Nothing was changed.')
+  }, `Nothing was changed. ${file.name}, ${String(file.size)} bytes:`)
 
   return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">
     <h2 id={`${fileId}-heading`} className="text-xl font-semibold">Backup</h2>
@@ -59,11 +59,11 @@ export default function Backup(): ReactNode {
     <button type="button" onClick={() => { void saveCsv() }}>Save as a spreadsheet (CSV)</button>
     <p>Anyone who has these files can read them.</p>
     <div>
-      <label htmlFor={fileId}>Put back a backup</label>
+      <label htmlFor={fileId}>Put back a backup (the .json file)</label>
       <input
         id={fileId}
+        // No accept: Android often doesn't know a .json file is JSON, and then won't let it be picked
         type="file"
-        accept=".json,application/json"
         className="block w-full py-2"
         onChange={event => {
           const [file] = event.target.files ?? []
