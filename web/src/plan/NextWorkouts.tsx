@@ -5,6 +5,7 @@ import { formatPlannedDay } from './format/formatPlannedDay'
 import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
+import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 
@@ -20,7 +21,14 @@ function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { planne
   </ol>
 }
 
-function PlannedDayList({ version }: { version: number }): ReactNode {
+type NextWorkoutsProps = {
+  /** A new number reads the plan again, after it changed. */
+  version?: number,
+  /** Do this planned day now. */
+  onStart: (day: DateString) => void
+}
+
+function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -67,27 +75,29 @@ function PlannedDayList({ version }: { version: number }): ReactNode {
 
   const preferredUnit = readPreferredUnit()
 
-  // Each workout should have a button to "Begin workout" which loads the workout logging screen with the template of the prescribed plan loaded.
   return plannedDays.length
     ? plannedDays.map(
       (plannedDay: PlannedDay): ReactNode => {
         return <article key={plannedDay.date} className="grid gap-1 pb-4">
           <h3 className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
           <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={preferredUnit} />
+          {(plannedDay.exercises ?? []).length > 0 && <button
+            type="button"
+            className="justify-self-start"
+            aria-label={`Do this workout: ${plannedDay.date}`}
+            onClick={() => { onStart(plannedDay.date) }}
+          >Do this workout</button>}
         </article>
       }
     )
     : <p>No plan saved yet</p>
 }
 
-/**
- * The next days of the user's plan.
- * @param props.version - A new number reads the plan again, after it changed.
- */
-export default function NextWorkouts({ version = 0 }: { version?: number }): ReactNode {
+/** The next days of the user's plan. */
+export default function NextWorkouts({ version = 0, onStart }: NextWorkoutsProps): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section className="grid gap-2">
     <h2 className="text-xl font-semibold">Next planned workouts</h2>
-    <PlannedDayList version={version} />
+    <PlannedDayList version={version} onStart={onStart} />
   </section>
 }

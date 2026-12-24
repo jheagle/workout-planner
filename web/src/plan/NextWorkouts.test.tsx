@@ -26,13 +26,13 @@ describe('NextWorkouts', () => {
   })
 
   test('renders Loading before getting workouts', () => {
-    render(<NextWorkouts />)
+    render(<NextWorkouts onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(screen.getByRole('paragraph')).toHaveTextContent('Loading...')
   })
 
   test('renders with no planned workouts', async () => {
-    render(<NextWorkouts />)
+    render(<NextWorkouts onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(await screen.findByText('No plan saved yet')).toBeInTheDocument()
   })
@@ -46,7 +46,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts />)
+    render(<NextWorkouts onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     // The days arrive after the first render, from the read
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
@@ -57,6 +57,7 @@ describe('NextWorkouts', () => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-CA')
     const exercises: PlannedExercise[] = [
       {
+        exercise_id: '11111111-1111-4111-8111-111111111111',
         name: 'Squat',
         sets: 3,
         reps: 5,
@@ -64,6 +65,7 @@ describe('NextWorkouts', () => {
         unit: 'kg'
       },
       {
+        exercise_id: '22222222-2222-4222-8222-222222222222',
         name: 'Bench Press',
         sets: 3,
         reps: 5,
@@ -80,7 +82,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts />)
+    render(<NextWorkouts onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByRole('list')).toBeInTheDocument()
@@ -92,6 +94,7 @@ describe('NextWorkouts', () => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-US')
     const exercises: PlannedExercise[] = [
       {
+        exercise_id: '11111111-1111-4111-8111-111111111111',
         name: 'Squat',
         sets: 3,
         reps: 5,
@@ -99,6 +102,7 @@ describe('NextWorkouts', () => {
         unit: 'kg'
       },
       {
+        exercise_id: '22222222-2222-4222-8222-222222222222',
         name: 'Bench Press',
         sets: 3,
         reps: 5,
@@ -115,7 +119,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts />)
+    render(<NextWorkouts onStart={vi.fn()} />)
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByText('Squat: 3x5 at 220.5 lbs (100 kg)')).toBeInTheDocument()
     expect(screen.getByText('Bench Press: 3x5 at 176.4 lbs (80 kg)')).toBeInTheDocument()
@@ -125,6 +129,7 @@ describe('NextWorkouts', () => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-CA')
     const exercises: PlannedExercise[] = [
       {
+        exercise_id: '11111111-1111-4111-8111-111111111111',
         name: 'Squat',
         sets: 3,
         reps: 5,
@@ -132,6 +137,7 @@ describe('NextWorkouts', () => {
         unit: 'kg'
       },
       {
+        exercise_id: '22222222-2222-4222-8222-222222222222',
         name: 'Bench Press',
         sets: 3,
         reps: 5,
@@ -148,7 +154,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    const { container } = render(<NextWorkouts />)
+    const { container } = render(<NextWorkouts onStart={vi.fn()} />)
     await screen.findByRole('heading', { level: 3 })
     const results = await axe(container)
     expect(results).toHaveNoViolations()

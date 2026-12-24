@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
@@ -12,8 +13,14 @@ type Loaded = { exercises: LoggingExercise[], entries: SavedEntry[] }
 /**
  * Today's workout by type, and the form to log it.
  * @param props.onChanged - Called after a line is saved or removed.
+ * @param props.startedDay - The planned day being done, if any.
+ * @param props.onStartDay - Do a planned day, or stop doing one.
  */
-export default function WorkoutGroups({ onChanged }: { onChanged?: () => void }): ReactNode {
+export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
+  onChanged?: () => void,
+  startedDay?: DateString | undefined,
+  onStartDay: (day: DateString | undefined) => void
+}): ReactNode {
   const [loaded, setLoaded] = useState<Loaded>()
   const [failed, setFailed] = useState(false)
 
@@ -39,6 +46,8 @@ export default function WorkoutGroups({ onChanged }: { onChanged?: () => void })
     key={type}
     type={type}
     exercises={loaded.exercises}
+    startedDay={startedDay}
+    onStartDay={onStartDay}
     entries={entriesByType[type] ?? []}
     onSaved={entry => { changeEntries(entries => [...entries, entry]) }}
     onRemoved={removed => { changeEntries(entries => entries.filter(({ _id }) => _id !== removed._id)) }}

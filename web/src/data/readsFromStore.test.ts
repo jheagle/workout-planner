@@ -54,7 +54,7 @@ test("gives the active plan's next days", async () => {
   const plan = crypto.randomUUID()
   await (await userStore()).save([{ table: 'plans', put: { _id: plan, created: '2026-12-08', status: 'active' } as Row }])
   await put('planned_workouts', { plan_id: plan, date: '2026-12-28', week: 3, kind: 'build', exercise_id: BENCH, sets: 3, reps: 5, order: 1 })
-  expect(await readPlannedDays('2026-12-24')).toEqual([{ date: '2026-12-28', week: 3, kind: 'build', exercises: [{ name: 'Bench Press', sets: 3, reps: 5 }] }])
+  expect(await readPlannedDays('2026-12-24')).toEqual([{ date: '2026-12-28', week: 3, kind: 'build', exercises: [{ exercise_id: BENCH, name: 'Bench Press', sets: 3, reps: 5 }] }])
 })
 
 test('a muscle rests after it was trained, and is ready again three days later', async () => {

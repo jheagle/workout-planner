@@ -20,8 +20,8 @@ const rows = [
 
 test("gives the newest active plan's next days, with the exercises in order", () => {
   expect(plannedDays([old, current], rows, exercises, '2026-12-24')).toEqual([
-    { date: '2026-12-28', week: 3, kind: 'build', exercises: [{ name: 'Pull-ups', sets: 2, reps: 10 }, { name: 'Squat', sets: 3, reps: 5, weight: '185', unit: 'lbs' }] },
-    { date: '2026-12-31', week: 3, kind: 'build', exercises: [{ name: 'Squat', sets: 3, reps: 5, weight: '185', unit: 'lbs' }] }
+    { date: '2026-12-28', week: 3, kind: 'build', exercises: [{ exercise_id: id('b'), name: 'Pull-ups', sets: 2, reps: 10 }, { exercise_id: id('a'), name: 'Squat', sets: 3, reps: 5, weight: '185', unit: 'lbs' }] },
+    { date: '2026-12-31', week: 3, kind: 'build', exercises: [{ exercise_id: id('a'), name: 'Squat', sets: 3, reps: 5, weight: '185', unit: 'lbs' }] }
   ])
   expect(plannedDays([current], rows, [], '2026-12-31', 1)).toMatchObject([{ exercises: [{ name: 'Unknown exercise' }] }])
 })

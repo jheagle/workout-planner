@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import type { DateString } from '../../core/src/dates/types'
 import UnitSelector from './components/UnitSelector'
 import Backup from './backup/Backup'
 import CopyEntries from './logging/CopyEntries'
+import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
 import WorkoutGroups from './logging/WorkoutGroups'
 import NextWorkouts from './plan/NextWorkouts'
 import RestedMuscles from './plan/RestedMuscles'
@@ -32,15 +34,23 @@ export default function App() {
     dataChanged()
   }
 
+  // The planned day being done
+  const [startedDay, setStartedDay] = useState(readStartedDay)
+  const startDay = (day: DateString | undefined): void => {
+    saveStartedDay(day)
+    setStartedDay(day)
+    if (day) goTo(HOME_SCREEN)
+  }
+
   return <>
     <TopBar isSettings={isSettings} back={mainScreen} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings} onSwiped={goTo} content={{
         plan: <>
           <RestedMuscles version={dataVersion} />
-          <NextWorkouts version={dataVersion} />
+          <NextWorkouts version={dataVersion} onStart={startDay} />
         </>,
-        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} />,
+        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} />,
         progress: <ProgressCharts version={dataVersion} />
       }} />
       {isSettings && <section aria-label="Settings" className="relative col-start-1 row-start-1 overflow-y-auto p-4">

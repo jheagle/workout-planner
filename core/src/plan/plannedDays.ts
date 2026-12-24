@@ -21,6 +21,7 @@ export const plannedDays = (plans: Plan[], plannedWorkouts: PlannedWorkout[], ex
   for (const { date, week, kind, exercise_id, sets, reps, weight, unit } of rows) {
     const day = days.get(date) ?? { date, week, kind, exercises: [] }
     day.exercises.push({
+      exercise_id,
       name: names.get(exercise_id) ?? 'Unknown exercise', sets, reps, ...(weight === undefined ? {} : { weight }), ...(unit === undefined ? {} : { unit })
     })
     days.set(date, day)
