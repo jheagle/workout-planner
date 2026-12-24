@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+/* Easy to hit with a thumb between sets, and 16px text so iPhones don't zoom in on a field */
+@layer base {
+  button, select, textarea, input:not([type='radio'], [type='checkbox']) {
+    min-height: 2.75rem;
+    border: 1px solid currentColor;
+    border-radius: 0.375rem;
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+  }
+  input:is([type='radio'], [type='checkbox']) {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline-end: 0.375rem;
+    vertical-align: middle;
+  }
+}

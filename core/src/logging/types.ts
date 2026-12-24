@@ -1,7 +1,7 @@
 import type { DateString } from '../dates/types.ts'
 import type { ExerciseId, WorkoutId } from '../records/types.ts'
 import type { WorkoutType } from '../records/workoutTypes.ts'
-import type { Weight } from '../units/types.ts'
+import type { Weight, WeightUnit } from '../units/types.ts'
 
 /** One line of a workout: '3 x 10 at 50 lbs', or a timed hold. */
 export type LoggedLine = {
@@ -10,6 +10,16 @@ export type LoggedLine = {
   seconds?: number,
   /** null for bodyweight and holds */
   weight: Weight
+}
+
+/** A line as it's typed in the form: text, until it's read. */
+export type LineFields = {
+  weight: string,
+  unit: WeightUnit,
+  sets: string,
+  /** Reps, or seconds when it's a timed hold */
+  count: string,
+  timed: boolean
 }
 
 /** Every line of one exercise on the last day it was done, in the order they were logged. */
