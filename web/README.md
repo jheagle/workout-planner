@@ -43,6 +43,16 @@ again after setting it. There is no API there, so anything that needs it (the pl
 The built page may only load its own files and talk to its own site (`security/contentPolicy.ts`). A script or font from
 another site won't load, and neither will a script or style written inside the page: put them in files.
 
+## Screens
+
+Plan, Today and Progress sit side by side, and Settings opens over them (`src/screens/`). The plan for them is in tm, `WP/screens`.
+
+- Each screen has its own address (`#plan`, `#today`, `#progress`, `#settings`), so links, the back button and a reload work.
+- The browser does the swiping (CSS scroll snap). The bar at the bottom always works too, since not everyone can swipe.
+- All three stay on the page, so what's typed in the form is still there after a look at another. The ones out of view are
+  `inert`: the keyboard and screen readers skip them.
+- Something that uses sideways drags itself needs `touch-pan-y`, like the charts, or the drag changes the screen.
+
 ## Using API data
 
 While we can generate and serve the React UI with the above `dev` command, any server data such as loading history or plans needs the api server running. The API runs in the project root rather than the ./web directory so an additional terminal window is needed to run the local UI with the local API data.
@@ -80,6 +90,6 @@ a promise, which rejects when the browser couldn't store the change. The types a
 
 ### Backup
 
-The Backup section saves every table to a JSON file, and puts one back (`src/data/backup/`, with the format in
+The Backup section in Settings saves every table to a JSON file, and puts one back (`src/data/backup/`, with the format in
 `core/src/backup/`). Putting one back only adds what's missing: what's on the device stays as it is. The CSV file is for
 reading in a spreadsheet and can't be put back. Neither file is encrypted.

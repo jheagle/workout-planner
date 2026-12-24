@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* The bars stay put, and each screen scrolls on its own */
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
 /* Easy to hit with a thumb between sets, and 16px text so iPhones don't zoom in on a field */
 @layer base {
   button, select, textarea, input:not([type='radio'], [type='checkbox']) {

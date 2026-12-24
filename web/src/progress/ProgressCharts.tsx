@@ -72,7 +72,7 @@ export default function ProgressCharts(): ReactNode {
   }, [])
 
   return <section>
-    <h2>Progress</h2>
+    <h2 className="text-xl font-semibold">Progress</h2>
     {failed && <p>Unable to load progress.</p>}
     {!failed && !progress && <p>Loading progress...</p>}
     {progress && <LoadedCharts progress={progress} />}

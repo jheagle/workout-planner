@@ -46,7 +46,7 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
     const { added, already } = await importBackup(await file.text())
     if (added === 0) return `Nothing to put back: everything in this file (${String(already)}) is here already.`
     onRestored()
-    return `Put back ${String(added)} ${added === 1 ? 'entry' : 'entries'}. Today's are in the list at the top. Older ones show as "Last time" when you pick the exercise.`
+    return `Put back ${String(added)} ${added === 1 ? 'entry' : 'entries'}. Today's are on the Today screen. Older ones show as "Last time" when you pick the exercise.`
   }, `Nothing was changed. ${file.name}, ${String(file.size)} bytes:`)
 
   return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">

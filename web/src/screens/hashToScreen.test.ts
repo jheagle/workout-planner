@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest'
+import { hashToScreen } from './hashToScreen'
+
+test.each([['#plan', 'plan'], ['#settings', 'settings'], ['', 'today'], ['#nothing', 'today'], ['#toString', 'today']])('%j is %s', (hash, screen) => {
+  expect(hashToScreen(hash)).toBe(screen)
+})

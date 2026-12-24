@@ -54,8 +54,8 @@ export default function CopyEntries({ onRemoved }: { onRemoved: () => void }): R
     }
   }
 
-  return <section>
-    <h2>Copy workouts to the computer</h2>
+  return <section className="grid justify-items-start gap-4">
+    <h2 className="text-xl font-semibold">Copy workouts to the computer</h2>
     <button type="button" onClick={() => { void copy() }}>Copy all entries</button>
     <p role="status">{message}</p>
     {text && <textarea aria-label="Copied entries" readOnly value={text} onFocus={event => { event.target.select() }} />}

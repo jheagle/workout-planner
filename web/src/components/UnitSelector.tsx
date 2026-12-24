@@ -12,7 +12,7 @@ export default function UnitSelector(): ReactNode {
     }
     return <fieldset>
         <legend>Show weights in</legend>
-        <span>
+        <span className="me-6 inline-flex min-h-11 items-center">
             <input
                 id="unit-kg"
                 type="radio"
@@ -23,7 +23,7 @@ export default function UnitSelector(): ReactNode {
             />
             <label htmlFor="unit-kg">kg<span className="sr-only"> (kilograms)</span></label>
         </span>
-        <span>
+        <span className="me-6 inline-flex min-h-11 items-center">
             <input
                 id="unit-lbs"
                 type="radio"
