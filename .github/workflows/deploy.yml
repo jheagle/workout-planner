@@ -1,5 +1,5 @@
-# Build web/ from main and publish it to GitHub Pages (Settings > Pages > Source: GitHub Actions), at
-# jheagle.github.io/workout-planner/. There's no server: the page keeps its own data on the device.
+# Build web/ from main and publish it to GitHub Pages (Settings > Pages > Source: GitHub Actions), at the address set
+# there. There's no server: the page keeps its own data on the device. After changing the address, run this again.
 name: deploy
 
 on:
@@ -20,6 +20,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +37,13 @@ jobs:
       - run: npm run data:logging
       - run: npm ci --ignore-scripts
         working-directory: web
-      # The site is served from a folder named after the repo
-      - run: npm run build -- --base=/workout-planner/
+      # The folder the site is served from: /workout-planner on github.io, none on its own domain
+      - uses: actions/configure-pages@v6
+        id: pages
+      - run: npm run build -- --base="$BASE_PATH/"
         working-directory: web
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

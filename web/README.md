@@ -37,7 +37,11 @@ server has no service worker.
 ### Online
 
 Every merge to main that changes the app or the workouts publishes it to https://jheagle.github.io/workout-planner/
-(`.github/workflows/deploy.yml`). There is no API there, so anything that needs it (the planned workouts) can't load.
+(`.github/workflows/deploy.yml`), or to its own domain once that is set in the repo's Pages settings: run the workflow
+again after setting it. There is no API there, so anything that needs it (the planned workouts) can't load.
+
+The built page may only load its own files and talk to its own site (`security/contentPolicy.ts`). A script or font from
+another site won't load, and neither will a script or style written inside the page: put them in files.
 
 ## Using API data
 
