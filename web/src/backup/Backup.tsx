@@ -62,7 +62,7 @@ export default function Backup(): ReactNode {
       <label htmlFor={fileId}>Put back a backup (the .json file)</label>
       <input
         id={fileId}
-        // No accept: Android often doesn't know a .json file is JSON, and then won't let it be picked
+        // No accept: a phone that doesn't know a .json file is JSON may leave it out of its list
         type="file"
         className="block w-full py-2"
         onChange={event => {
