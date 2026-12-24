@@ -1,6 +1,7 @@
+import { canonicalJson } from '../../../../core/src/changes/canonicalJson'
 import type { SavedEntry } from '../../../../core/src/logging/types'
-import { requestResult } from './requestResult'
-import { withEntries } from './withEntries'
+import { userStore } from '../store/userStore'
+import { readEntries } from './readEntries'
 
 /**
  * Remove entries from this device once they've been copied out. One added or changed since it was copied stays: the
@@ -8,13 +9,13 @@ import { withEntries } from './withEntries'
  * @param copied - The entries as they were when they were copied.
  * @returns How many were removed.
  */
-export const removeCopiedEntries = (copied: SavedEntry[]): Promise<number> => withEntries('readwrite', async store => {
+export const removeCopiedEntries = async (copied: SavedEntry[]): Promise<number> => {
+  const texts = new Set(copied.map(canonicalJson))
   let removed = 0
-  for (const entry of copied) {
-    const saved = await requestResult(store.get(entry.order) as IDBRequest<SavedEntry | undefined>)
-    if (JSON.stringify(saved) !== JSON.stringify(entry)) continue
-    await requestResult(store.delete(entry.order))
-    removed++
-  }
+  await (await userStore()).save(now => {
+    const same = readEntries(now).filter(entry => texts.has(canonicalJson(entry)))
+    removed = same.length
+    return same.map(({ _id }) => ({ table: 'workouts', remove: _id }))
+  })
   return removed
-})
+}

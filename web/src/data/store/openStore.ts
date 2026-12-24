@@ -2,17 +2,22 @@ import { copyLog } from '../../../../core/src/changes/copyLog'
 import { makeChange } from '../../../../core/src/changes/makeChange'
 import { mergeChange } from '../../../../core/src/changes/mergeChange'
 import { readTable } from '../../../../core/src/changes/readTable'
-import type { Change, Edit } from '../../../../core/src/changes/types'
+import type { Change, LogState } from '../../../../core/src/changes/types'
 import { compact } from './compact'
 import { loadLog } from './loadLog'
 import { unlock } from './unlock'
 import { writeChanges } from './writeChanges'
-import type { UserStore } from './types'
+import type { StoreView, UserStore } from './types'
 
 /** With this many changes since the last snapshot, opening takes a new one. */
 const MANY_CHANGES = 500
 /** Each try fails only when another tab saved in between. */
 const TRIES = 5
+
+const view = (state: LogState): StoreView => ({
+  read: table => readTable(state, table),
+  knows: (table, _id) => state.tables.get(table)?.has(_id) ?? false
+})
 
 /**
  * Unlock the user's data on this device and read it into memory. Open it once and share it.
@@ -27,11 +32,11 @@ export const openStore = async (): Promise<UserStore> => {
     await compact(unlocked, log).catch(() => undefined)
   }
 
-  const saveNow = async (edits: readonly Edit[]): Promise<void> => {
+  const saveNow = async (edits: Parameters<UserStore['save']>[0]): Promise<void> => {
     for (let tries = 0; tries < TRIES; tries++) {
       const next = copyLog(state)
       const changes: Change[] = []
-      for (const edit of edits) {
+      for (const edit of typeof edits === 'function' ? edits(view(state)) : edits) {
         const change = makeChange(next, unlocked.device, edit, Date.now())
         await mergeChange(next, change)
         changes.push(change)
@@ -48,7 +53,8 @@ export const openStore = async (): Promise<UserStore> => {
   // One save at a time, since each change holds the hash of the one before it
   let queue = Promise.resolve()
   return {
-    read: table => readTable(state, table),
+    read: table => view(state).read(table),
+    knows: (table, _id) => view(state).knows(table, _id),
     save: edits => {
       const saved = queue.then(() => saveNow(edits))
       queue = saved.catch(() => undefined)

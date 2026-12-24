@@ -29,13 +29,21 @@ export type StoredDevice = {
 /** The device's id and its data key, unlocked. */
 export type Unlocked = { device: UUID, key: CryptoKey }
 
-/** The user's data, unlocked. */
-export type UserStore = {
-  /** A table's records as they are now. They're in memory, so there's nothing to wait for. */
+/** The user's data as it is now. It's in memory, so there's nothing to wait for. */
+export type StoreView = {
+  /** A table's records. */
   read: (table: string) => Row[],
+  /** Whether a record is there, or was and got removed. */
+  knows: (table: string, _id: UUID) => boolean
+}
+
+/** The user's data, unlocked. */
+export type UserStore = StoreView & {
   /**
    * Save one or more edits: all of them, or none. It resolves once they're really stored.
+   * @param edits - The edits, or a function that makes them from the data as it is just before saving. Use that when
+   *   they depend on it. It may be called again, when another tab saved first.
    * @throws When the browser can't store them (no space left, say).
    */
-  save: (edits: readonly Edit[]) => Promise<void>
+  save: (edits: readonly Edit[] | ((now: StoreView) => readonly Edit[])) => Promise<void>
 }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { entriesToText } from '../../../core/src/logging/entriesToText'
+import { textToEntries } from '../../../core/src/logging/textToEntries'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { saveEntry } from '../data/entries/saveEntry'
 import { testEntry } from '../test/testEntry'
@@ -29,7 +29,7 @@ test('copies the entries as text and keeps them on the phone', async () => {
   const saved = [await saveEntry(testEntry()), await saveEntry(testEntry({ date: '2026-12-20' }))]
   const { container } = await copyAll()
   expect(await screen.findByText('Copied 2 entries.')).toBeInTheDocument()
-  expect(await navigator.clipboard.readText()).toBe(entriesToText(saved))
+  expect(textToEntries(await navigator.clipboard.readText())).toEqual(saved)
   expect(await listAllEntries()).toEqual(saved)
   expect(await axe(container)).toHaveNoViolations()
 })
@@ -46,7 +46,8 @@ test('shows the text when the browser refuses to copy', async () => {
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Not allowed'))
   const { container } = render(<CopyEntries />)
   await user.click(screen.getByRole('button', { name: 'Copy all entries' }))
-  expect(await screen.findByRole('textbox', { name: 'Copied entries' })).toHaveValue(entriesToText([saved]))
+  const text = await screen.findByRole('textbox', { name: 'Copied entries' })
+  expect(textToEntries((text as HTMLTextAreaElement).value)).toEqual([saved])
   expect(await axe(container)).toHaveNoViolations()
 })
 

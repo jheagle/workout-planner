@@ -18,7 +18,7 @@ const finished = (transaction: IDBTransaction): Promise<void> => new Promise((re
 })
 
 /**
- * Work with the entries kept on this device (IndexedDB), in one transaction. It resolves once the transaction is
+ * Work with the entries saved before the encrypted store (../store), in one transaction. Only moveOldEntries needs it. It resolves once the transaction is
  * finished, so what it wrote is really stored.
  * @param mode - 'readwrite' to change entries.
  * @param work - What to do with the entries. It may only wait for requests on the store it's given.
