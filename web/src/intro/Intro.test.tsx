@@ -18,8 +18,6 @@ const step = (name: string) => screen.findByRole('dialog', { name })
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.mocked(fetchSharedData).mockResolvedValue(testShared)
-  // jsdom doesn't lay anything out
-  Element.prototype.scrollIntoView = vi.fn()
   window.localStorage.clear()
   window.history.replaceState(null, '', '/')
 })

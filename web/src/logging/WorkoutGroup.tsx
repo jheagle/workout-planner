@@ -9,8 +9,6 @@ import { saveEntry } from '../data/entries/saveEntry'
 import { plannedLine } from '../../../core/src/plan/plannedLine'
 import type { DateString } from '../../../core/src/dates/types'
 import PlannedWorkout from '../plan/PlannedWorkout'
-import type { PlannedExercise } from '../plan/types'
-import type { FormStart } from './LogForm'
 import LogForm from './LogForm'
 import TodayEntries from './TodayEntries'
 
@@ -33,8 +31,6 @@ type WorkoutGroupProps = {
 export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemoved, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const [problem, setProblem] = useState('')
-  // Its number is the form's key: each Change starts the form over
-  const [start, setStart] = useState<{ number: number, from?: FormStart }>({ number: 0 })
   const today = localDate()
   const todayEntries = entries.filter(({ date }) => date === today)
 
@@ -52,10 +48,6 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
   const log = async (exerciseId: ExerciseId, line: LoggedLine): Promise<void> => {
     onSaved(await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type }))
   }
-  const change = (planned: PlannedExercise): void => {
-    const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
-    if (exercise) setStart(({ number }) => ({ number: number + 1, from: { exercise, line: plannedLine(planned) } }))
-  }
 
   return <section aria-labelledby={headingId} className="grid gap-4">
     <h2 id={headingId} className="text-xl font-semibold">{HEADINGS[type]}</h2>
@@ -68,11 +60,20 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
       onStart={onStartDay}
       onStop={() => { onStartDay(undefined) }}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}
-      onChange={change}
+      form={(planned, close) => {
+        const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
+        return exercise && <LogForm
+          only={{ exercise, line: plannedLine(planned) }}
+          exercises={exercises}
+          entries={entries}
+          onSave={async (_, line) => {
+            await log(exercise._id, line)
+            close()
+          }}
+        />
+      }}
     />
     <LogForm
-      key={start.number}
-      start={start.from}
       exercises={exercises}
       entries={entries}
       onSave={(exercise, line) => log(exercise._id, line)}
