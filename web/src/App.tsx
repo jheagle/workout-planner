@@ -9,9 +9,10 @@ import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
 import WorkoutGroups from './logging/WorkoutGroups'
 import NextWorkouts from './plan/NextWorkouts'
 import RestedMuscles from './plan/RestedMuscles'
+import Privacy from './privacy/Privacy'
 import ProgressCharts from './progress/ProgressCharts'
 import BottomBar from './screens/BottomBar'
-import type { MainScreen } from './screens/screens'
+import type { MainScreen, Screen } from './screens/screens'
 import { HOME_SCREEN } from './screens/screens'
 import SwipeScreens from './screens/SwipeScreens'
 import TopBar from './screens/TopBar'
@@ -22,10 +23,14 @@ const goTo = (screen: MainScreen): void => { window.location.hash = screen }
 
 export default function App() {
   const screen = useScreen()
-  // The main screen behind Settings
-  const [mainScreen, setMainScreen] = useState<MainScreen>(HOME_SCREEN)
-  if (screen !== 'settings' && screen !== mainScreen) setMainScreen(screen)
   const isSettings = screen === 'settings'
+  const isPrivacy = screen === 'privacy'
+  // The main screen behind Settings and the privacy page
+  const [mainScreen, setMainScreen] = useState<MainScreen>(HOME_SCREEN)
+  if (!isSettings && !isPrivacy && screen !== mainScreen) setMainScreen(screen)
+  // Where the privacy page was opened from
+  const [beforePrivacy, setBeforePrivacy] = useState<Screen>(HOME_SCREEN)
+  if (!isPrivacy && screen !== beforePrivacy) setBeforePrivacy(screen)
 
   // A new key makes the log read its entries again, after they changed somewhere else in the app
   const [logVersion, setLogVersion] = useState(0)
@@ -53,9 +58,9 @@ export default function App() {
   }
 
   return <>
-    <TopBar isSettings={isSettings} back={mainScreen} />
+    <TopBar back={isPrivacy ? beforePrivacy : isSettings ? mainScreen : undefined} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
-      <SwipeScreens current={mainScreen} isCovered={isSettings} onSwiped={goTo} content={{
+      <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
         plan: <>
           <RestedMuscles version={dataVersion} />
           <NextWorkouts version={dataVersion} onStart={startDay} />
@@ -73,6 +78,7 @@ export default function App() {
             goTo(HOME_SCREEN)
             setIsIntro(true)
           }}>Show the tour</button>
+          <a href="#privacy" className="flex min-h-11 items-center justify-self-start underline">Privacy and security</a>
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
             // Start over as a new person, with nothing of the old data left in memory
             window.history.replaceState(null, '', window.location.pathname)
@@ -80,9 +86,13 @@ export default function App() {
           }} />
         </div>
       </section>}
+      {isPrivacy && <section aria-label="Privacy and security" className="relative col-start-1 row-start-1 overflow-y-auto p-4 motion-safe:scroll-smooth">
+        <Privacy />
+      </section>}
     </main>
     <BottomBar current={screen} />
-    {isIntro && <Intro onClose={closeIntro} onRestore={() => {
+    {/* Its first step links to the privacy page, and it's there again after */}
+    {isIntro && !isPrivacy && <Intro onClose={closeIntro} onRestore={() => {
       closeIntro()
       window.location.hash = 'settings'
     }} />}

@@ -47,8 +47,10 @@ another site won't load, and neither will a script or style written inside the p
 
 Plan, Today and Progress sit side by side, and Settings opens over them (`src/screens/`). The plan for them is in tm, `WP/screens`.
 
-- Each screen has its own address (`#plan`, `#today`, `#progress`, `#settings`), so links, the back button and a reload work.
+- Each screen has its own address (`#plan`, `#today`, `#progress`, `#settings`, `#privacy`), so links, the back button and a reload work.
 - The browser does the swiping (CSS scroll snap). The bar at the bottom always works too, since not everyone can swipe.
+- The privacy page (`#privacy`, `src/privacy/`) opens over them too, from Settings and the intro. When the app keeps or sends
+  something new, change that page in the same PR.
 - All three stay on the page, so what's typed in the form is still there after a look at another. The ones out of view are
   `inert`: the keyboard and screen readers skip them.
 - Something that uses sideways drags itself needs `touch-pan-y`, like the charts, or the drag changes the screen.
