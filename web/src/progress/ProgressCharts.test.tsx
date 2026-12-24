@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { ProgressData } from '../../../core/src/progress/types'
-import { fetchProgress } from '../data/progress/fetchProgress'
+import { readProgress } from '../data/progress/readProgress'
 import { savePreferredUnit } from '../data/units/savePreferredUnit'
 import ProgressCharts from './ProgressCharts'
 
-vi.mock('../data/progress/fetchProgress', () => ({ fetchProgress: vi.fn() }))
+vi.mock('../data/progress/readProgress', () => ({ readProgress: vi.fn() }))
 
 const progress: ProgressData = {
   unit: 'kg',
@@ -29,7 +29,7 @@ const progress: ProgressData = {
 
 beforeEach(() => {
   savePreferredUnit('kg')
-  vi.mocked(fetchProgress).mockResolvedValue(progress)
+  vi.mocked(readProgress).mockResolvedValue(progress)
 })
 
 afterEach(() => {
@@ -56,9 +56,22 @@ describe('ProgressCharts', () => {
     expect(screen.queryByRole('figure', { name: /Squat/ })).not.toBeInTheDocument()
   })
 
+  test('reads the data again for a new version: lifts show up, and the picked one stays', async () => {
+    vi.mocked(readProgress).mockResolvedValueOnce({ ...progress, bodyWeight: [], lifts: [] })
+    const { rerender } = render(<ProgressCharts version={0} />)
+    expect(await screen.findByText(/^An exercise gets its chart here after/)).toBeInTheDocument()
+    rerender(<ProgressCharts version={1} />)
+    expect(await screen.findByRole('figure', { name: /^Squat/ })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Exercise' }), 'Bench press')
+    vi.mocked(readProgress).mockResolvedValueOnce({ ...progress, bodyWeight: [] })
+    rerender(<ProgressCharts version={2} />)
+    await vi.waitFor(() => { expect(screen.queryByRole('figure', { name: 'Body weight' })).not.toBeInTheDocument() })
+    expect(screen.getByRole('figure', { name: /^Bench press/ })).toBeInTheDocument()
+  })
+
   test('starts a new trend on a new machine', async () => {
     const points = ([['2026-01-05', 200], ['2026-01-12', 210], ['2026-01-19', 70], ['2026-01-26', 80]] as const).map(([date, amount]) => ({ date, amount }))
-    vi.mocked(fetchProgress).mockResolvedValueOnce({ ...progress, lifts: [{ _id: '33333333-3333-4333-8333-333333333333', name: 'Hip adduction', points, newMachine: ['2026-01-19'] }] })
+    vi.mocked(readProgress).mockResolvedValueOnce({ ...progress, lifts: [{ _id: '33333333-3333-4333-8333-333333333333', name: 'Hip adduction', points, newMachine: ['2026-01-19'] }] })
     render(<ProgressCharts />)
     const lift = await screen.findByRole('figure', { name: /Hip adduction/ })
     // Without the split, a day in January would average all four
@@ -102,11 +115,11 @@ describe('ProgressCharts', () => {
   })
 
   test('says so when there is nothing yet, or it cannot be loaded', async () => {
-    vi.mocked(fetchProgress).mockResolvedValueOnce({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [] })
+    vi.mocked(readProgress).mockResolvedValueOnce({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [] })
     render(<ProgressCharts />)
     expect(await screen.findByText('Nothing logged yet')).toBeInTheDocument()
     cleanup()
-    vi.mocked(fetchProgress).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(readProgress).mockRejectedValueOnce(new Error('offline'))
     render(<ProgressCharts />)
     expect(await screen.findByText('Unable to load progress.')).toBeInTheDocument()
   })

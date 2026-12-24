@@ -23,15 +23,21 @@ export default function App() {
 
   // A new key makes the log read its entries again, after they changed somewhere else in the app
   const [logVersion, setLogVersion] = useState(0)
-  const reloadLog = (): void => { setLogVersion(version => version + 1) }
+  // A new one makes the charts and the plan read the user's data again. They keep what was picked in them
+  const [dataVersion, setDataVersion] = useState(0)
+  const dataChanged = (): void => { setDataVersion(version => version + 1) }
+  const reloadLog = (): void => {
+    setLogVersion(version => version + 1)
+    dataChanged()
+  }
 
   return <>
     <TopBar isSettings={isSettings} back={mainScreen} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings} onSwiped={goTo} content={{
-        plan: <NextWorkouts />,
-        today: <WorkoutGroups key={logVersion} />,
-        progress: <ProgressCharts />
+        plan: <NextWorkouts version={dataVersion} />,
+        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} />,
+        progress: <ProgressCharts version={dataVersion} />
       }} />
       {isSettings && <section aria-label="Settings" className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-8">

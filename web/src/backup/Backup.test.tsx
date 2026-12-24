@@ -8,14 +8,14 @@ import { listAllEntries } from '../data/entries/listAllEntries'
 import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
 import { updateEntry } from '../data/entries/updateEntry'
-import { fetchLoggingExercises } from '../data/exercises/fetchLoggingExercises'
+import { fetchSharedData } from '../data/shared/fetchSharedData'
 import { forgetStore } from '../data/store/userStore'
 import { testEntry } from '../test/testEntry'
 import Backup from './Backup'
 import { downloadText } from './downloadText'
 
 vi.mock('./downloadText', () => ({ downloadText: vi.fn() }))
-vi.mock('../data/exercises/fetchLoggingExercises', () => ({ fetchLoggingExercises: vi.fn() }))
+vi.mock('../data/shared/fetchSharedData', () => ({ fetchSharedData: vi.fn() }))
 
 const newPhone = () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -82,7 +82,7 @@ test('a file that is no backup changes nothing and says why', async () => {
 
 test('the spreadsheet has the exercise names', async () => {
   const { exercise_id } = await saveEntry(testEntry())
-  vi.mocked(fetchLoggingExercises).mockResolvedValue([{ _id: exercise_id, name: 'Bench Press' }])
+  vi.mocked(fetchSharedData).mockResolvedValue({ exercises: [{ _id: exercise_id, name: 'Bench Press' }], muscles: [], exerciseMuscle: [], loadKinds: {} })
   render(<Backup onRestored={onRestored} />)
   await press('Save as a spreadsheet (CSV)')
   expect(await screen.findByText(/^Spreadsheet made/)).toBeInTheDocument()

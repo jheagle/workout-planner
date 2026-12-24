@@ -6,7 +6,7 @@ import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { localDate } from '../../../core/src/dates/localDate'
-import { fetchPlannedDays } from '../data/fetchPlannedDays'
+import { readPlannedDays } from '../data/plan/readPlannedDays'
 
 function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
   if (plannedExercises.length === 0) {
@@ -20,7 +20,7 @@ function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { planne
   </ol>
 }
 
-function PlannedDayList(): ReactNode {
+function PlannedDayList({ version }: { version: number }): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +31,7 @@ function PlannedDayList(): ReactNode {
 
     async function loadData(): Promise<void> {
       try {
-        const days = await fetchPlannedDays(localDate())
+        const days = await readPlannedDays(localDate())
 
         if (isMounted) {
           setPlannedDays(days)
@@ -53,7 +53,7 @@ function PlannedDayList(): ReactNode {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [version])
 
   if (loading) {
     return <p>Loading...</p>
@@ -80,10 +80,14 @@ function PlannedDayList(): ReactNode {
     : <p>No plan saved yet</p>
 }
 
-export default function NextWorkouts(): ReactNode {
+/**
+ * The next days of the user's plan.
+ * @param props.version - A new number reads the plan again, after it changed.
+ */
+export default function NextWorkouts({ version = 0 }: { version?: number }): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section>
     <h2 className="text-xl font-semibold">Next planned workouts</h2>
-    <PlannedDayList />
+    <PlannedDayList version={version} />
   </section>
 }

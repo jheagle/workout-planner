@@ -95,6 +95,36 @@ export type PlannedExercise = {
   unit?: WeightUnit
 }
 
+/** A saved plan. It has more about its goal, for the planner. */
+export type Plan = {
+  _id: UUID,
+  created: DateString,
+  /** Only 'active' ones are shown */
+  status: string
+}
+
+/** One exercise of one day of a plan, as it's stored. */
+export type PlannedWorkout = {
+  _id: UUID,
+  plan_id: UUID,
+  date: DateString,
+  week: number,
+  kind: DayKind,
+  exercise_id: ExerciseId,
+  sets: number,
+  reps: number,
+  order: number,
+  weight?: NumericString,
+  unit?: WeightUnit
+}
+
+/** The first day an exercise was done on another machine: the same number means something else from then on. */
+export type MachineChange = {
+  _id: UUID,
+  exercise_id: ExerciseId,
+  date: DateString
+}
+
 /** One day of the active plan: its exercises in order. */
 export type PlannedDay = {
   date: DateString,
