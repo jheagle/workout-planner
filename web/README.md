@@ -74,6 +74,12 @@ a promise, which rejects when the browser couldn't store the change. The types a
 - The data key is itself locked by a key the browser uses but never gives out. There's no question to answer when the app
   opens, so it doesn't protect against someone using your unlocked phone. A passkey can take that key's place later
   (WP-52) without encrypting the data again.
-- Clearing the site's data removes the keys with it. Until there's an export (WP-49), nothing can bring it back.
+- Clearing the site's data removes the keys with it. Only a backup can bring it back.
 - After 500 changes, the next opening replaces them with one snapshot.
 - Several tabs can save at once. A tab sees another's changes when it saves, or when it's opened again.
+
+### Backup
+
+The Backup section saves every table to a JSON file, and puts one back (`src/data/backup/`, with the format in
+`core/src/backup/`). Putting one back only adds what's missing: what's on the device stays as it is. The CSV file is for
+reading in a spreadsheet and can't be put back. Neither file is encrypted.

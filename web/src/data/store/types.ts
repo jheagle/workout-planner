@@ -31,6 +31,8 @@ export type Unlocked = { device: UUID, key: CryptoKey }
 
 /** The user's data as it is now. It's in memory, so there's nothing to wait for. */
 export type StoreView = {
+  /** The names of the tables that have had records. */
+  tables: () => string[],
   /** A table's records. */
   read: (table: string) => Row[],
   /** Whether a record is there, or was and got removed. */

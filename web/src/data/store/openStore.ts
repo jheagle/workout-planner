@@ -15,6 +15,7 @@ const MANY_CHANGES = 500
 const TRIES = 5
 
 const view = (state: LogState): StoreView => ({
+  tables: () => [...state.tables.keys()],
   read: table => readTable(state, table),
   knows: (table, _id) => state.tables.get(table)?.has(_id) ?? false
 })
@@ -53,6 +54,7 @@ export const openStore = async (): Promise<UserStore> => {
   // One save at a time, since each change holds the hash of the one before it
   let queue = Promise.resolve()
   return {
+    tables: () => view(state).tables(),
     read: table => view(state).read(table),
     knows: (table, _id) => view(state).knows(table, _id),
     save: edits => {
