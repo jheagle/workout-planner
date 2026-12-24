@@ -3,12 +3,11 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { PlannedDay, PlannedExercise } from './types'
 import NextWorkouts from './NextWorkouts'
 import { axe } from 'vitest-axe'
-import { fetchPlannedDays } from '../data/fetchPlannedDays'
+import { readPlannedDays } from '../data/plan/readPlannedDays'
 
-// The database stub: the page's reads never reach the API here; each test gives the days the read resolves to.
-// The reads themselves are tested against a real test database in core (core/src/reads/*.test.ts).
-vi.mock('../data/fetchPlannedDays', () => ({
-  fetchPlannedDays: vi.fn(() => Promise.resolve([]))
+// The page's reads are tested with a real store in data/readsFromStore.test.ts; each test gives the days it wants.
+vi.mock('../data/plan/readPlannedDays', () => ({
+  readPlannedDays: vi.fn(() => Promise.resolve([]))
 }))
 
 /**
@@ -16,7 +15,7 @@ vi.mock('../data/fetchPlannedDays', () => ({
  * @param days - The planned days to read back.
  */
 const savePlannedDays = (days: PlannedDay[]): void => {
-  vi.mocked(fetchPlannedDays).mockResolvedValueOnce(days)
+  vi.mocked(readPlannedDays).mockResolvedValueOnce(days)
 }
 
 describe('NextWorkouts', () => {

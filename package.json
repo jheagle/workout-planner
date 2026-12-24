@@ -16,8 +16,6 @@
     "sass": "gulp sass",
     "db:pack": "node -e \"import('./assets/js/data/index.js').then(({ packDatabase }) => packDatabase()).then(r => console.log('database/ packed:', r))\"",
     "data:logging": "node scripts/write-logging-data.js",
-    "postdata:logging": "npm run data:progress",
-    "data:progress": "node scripts/write-progress-data.js",
     "data:backup": "node scripts/write-backup.js",
     "serve:api": "node server/server.js",
     "plan": "node --env-file-if-exists=$HOME/.config/anthropic/env scripts/generate-plan.js",

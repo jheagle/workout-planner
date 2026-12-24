@@ -27,6 +27,18 @@ test('refuses what is not a whole, sound backup, and says why', () => {
   }
 })
 
+test.each([
+  ['body_weights', { date: '2026-12-01', weight: '74', unit: 'kg' }, { weight: undefined }],
+  ['activities', { date: '2026-12-01', type: 'run', seconds: 1800 }, { seconds: 'long' }],
+  ['plans', { created: '2026-12-08', status: 'active' }, { status: undefined }],
+  ['planned_workouts', { plan_id: id('b'), exercise_id: id('a'), date: '2026-12-28', week: 3, kind: 'build', sets: 3, reps: 5, order: 1 }, { sets: undefined }],
+  ['machine_changes', { exercise_id: id('a'), date: '2026-08-15' }, { date: 'August' }]
+])('checks the records of %s', (table, values, wrong) => {
+  const row = { _id: id('1'), ...values } as Row
+  expect(readBackup(makeBackup({ [table]: [row] }, now))).toEqual({ [table]: [row] })
+  expect(() => readBackup(makeBackup({ [table]: [{ ...row, ...wrong }] }, now))).toThrow(`record 1 of ${table}`)
+})
+
 test('the spreadsheet has names, in the order it was done, and nothing in it runs', () => {
   const names = new Map([[id('a'), 'Squat, "low bar"'], [id('b'), '=1+1']])
   expect(workoutsToCsv([squat, { ...plank, note: 'two\nlines' }], names)).toBe([

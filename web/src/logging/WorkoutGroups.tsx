@@ -1,21 +1,25 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
 import { listAllEntries } from '../data/entries/listAllEntries'
-import { fetchLoggingExercises } from '../data/exercises/fetchLoggingExercises'
+import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import WorkoutGroup from './WorkoutGroup'
 
 type Loaded = { exercises: LoggingExercise[], entries: SavedEntry[] }
 
-/** Today's workout by type, and the form to log it. */
-export default function WorkoutGroups(): ReactNode {
+/**
+ * Today's workout by type, and the form to log it.
+ * @param props.onChanged - Called after a line is saved or removed.
+ */
+export default function WorkoutGroups({ onChanged }: { onChanged?: () => void }): ReactNode {
   const [loaded, setLoaded] = useState<Loaded>()
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    Promise.all([fetchLoggingExercises(), listAllEntries()]).then(
+    Promise.all([readLoggingExercises(localDate()), listAllEntries()]).then(
       ([exercises, entries]) => { if (isMounted) setLoaded({ exercises, entries }) },
       () => { if (isMounted) setFailed(true) }
     )
@@ -27,6 +31,7 @@ export default function WorkoutGroups(): ReactNode {
 
   const changeEntries = (change: (entries: SavedEntry[]) => SavedEntry[]): void => {
     setLoaded(current => current && { ...current, entries: change(current.entries) })
+    onChanged?.()
   }
   const entriesByType = Object.groupBy(loaded.entries, entry => entry.type)
   // With more types, this will show the ones the user picks and offer the rest

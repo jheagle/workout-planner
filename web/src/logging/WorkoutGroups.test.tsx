@@ -7,11 +7,11 @@ import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggingExercise } from '../../../core/src/logging/types'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { saveEntry } from '../data/entries/saveEntry'
-import { fetchLoggingExercises } from '../data/exercises/fetchLoggingExercises'
+import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { testEntry } from '../test/testEntry'
 import WorkoutGroups from './WorkoutGroups'
 
-vi.mock('../data/exercises/fetchLoggingExercises', () => ({ fetchLoggingExercises: vi.fn() }))
+vi.mock('../data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn() }))
 
 const BENCH = testEntry().exercise_id
 const exercises: LoggingExercise[] = [
@@ -23,7 +23,7 @@ const exercises: LoggingExercise[] = [
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-US')
-  vi.mocked(fetchLoggingExercises).mockResolvedValue(exercises)
+  vi.mocked(readLoggingExercises).mockResolvedValue(exercises)
 })
 afterEach(() => {
   cleanup()
@@ -120,7 +120,7 @@ test('removes a line only after a yes', async () => {
 })
 
 test("says so when the exercises can't be loaded", async () => {
-  vi.mocked(fetchLoggingExercises).mockRejectedValue(new Error('offline'))
+  vi.mocked(readLoggingExercises).mockRejectedValue(new Error('offline'))
   render(<WorkoutGroups />)
   expect(await screen.findByText(/^Couldn't load your exercises/)).toBeInTheDocument()
 })

@@ -20,6 +20,20 @@ const isWorkout = (row: Record<string, unknown>): boolean =>
   isMissingOr(value => value === 'kg' || value === 'lbs')(row.unit) &&
   isCount(row.sets) && isCount(row.reps) && isCount(row.seconds) && isCount(row.order) && isAmount(row.weight)
 
+const isDate = (value: unknown): boolean => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const isUnit = (value: unknown): boolean => value === 'kg' || value === 'lbs'
+
+/** What the app reads from each table's records. A table that isn't here is kept as it is. */
+const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
+  workouts: isWorkout,
+  body_weights: row => isDate(row.date) && isUnit(row.unit) && row.weight !== undefined && isAmount(row.weight),
+  activities: row => isDate(row.date) && row.seconds !== undefined && isCount(row.seconds) && isCount(row.total_seconds),
+  plans: row => typeof row.created === 'string' && typeof row.status === 'string',
+  planned_workouts: row => isId(row.plan_id) && isId(row.exercise_id) && isDate(row.date) && typeof row.kind === 'string' &&
+    [row.week, row.sets, row.reps, row.order].every(value => value !== undefined && isCount(value)) && isAmount(row.weight) && isMissingOr(isUnit)(row.unit),
+  machine_changes: row => isId(row.exercise_id) && isDate(row.date)
+}
+
 const parse = (text: string): unknown => {
   if (text.trim() === '') throw new Error('This file is empty.')
   if (text.startsWith(CSV_COLUMNS.join(','))) throw new Error('This is the spreadsheet (.csv). Pick the backup, which ends in .json.')
@@ -44,7 +58,7 @@ export const readBackup = (text: string): Tables => {
   return Object.fromEntries(Object.entries(backup.tables).map(([table, rows]) => {
     if (!Array.isArray(rows)) throw new Error(`This backup is damaged: ${table} isn't a list.`)
     rows.forEach((row: unknown, index) => {
-      if (!isRecord(row) || !isId(row._id) || (table === 'workouts' && !isWorkout(row))) {
+      if (!isRecord(row) || !isId(row._id) || (Object.hasOwn(CHECKS, table) && !CHECKS[table]?.(row))) {
         throw new Error(`This backup is damaged: record ${String(index + 1)} of ${table} can't be read.`)
       }
     })

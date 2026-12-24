@@ -4,23 +4,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import App from './App'
 import type { PlannedDay, PlannedExercise } from './plan/types'
-import { fetchPlannedDays } from './data/fetchPlannedDays'
+import { readPlannedDays } from './data/plan/readPlannedDays'
 import { importBackup } from './data/backup/importBackup'
 import { listAllEntries } from './data/entries/listAllEntries'
 import { localDate } from '../../core/src/dates/localDate'
 import { testEntry } from './test/testEntry'
 
-// The database stub: the page's reads never reach the API here; each test gives the days the read resolves to.
-// The reads themselves are tested against a real test database in core (core/src/reads/*.test.ts).
-vi.mock('./data/fetchPlannedDays', () => ({
-  fetchPlannedDays: vi.fn(() => Promise.resolve([]))
+// The page's reads are tested with a real store in data/readsFromStore.test.ts; each test gives the days it wants.
+vi.mock('./data/plan/readPlannedDays', () => ({
+  readPlannedDays: vi.fn(() => Promise.resolve([]))
 }))
 
-vi.mock('./data/progress/fetchProgress', () => ({
-  fetchProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [] }))
+vi.mock('./data/progress/readProgress', () => ({
+  readProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [] }))
 }))
 
-vi.mock('./data/exercises/fetchLoggingExercises', () => ({ fetchLoggingExercises: vi.fn(() => Promise.resolve([])) }))
+vi.mock('./data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn(() => Promise.resolve([])) }))
 
 vi.mock('./data/entries/listAllEntries', () => ({ listAllEntries: vi.fn(() => Promise.resolve([])) }))
 
@@ -31,7 +30,7 @@ vi.mock('./data/backup/importBackup', () => ({ importBackup: vi.fn() }))
  * @param days - The planned days to read back.
  */
 const savePlannedDays = (days: PlannedDay[]): void => {
-  vi.mocked(fetchPlannedDays).mockResolvedValueOnce(days)
+  vi.mocked(readPlannedDays).mockResolvedValueOnce(days)
 }
 
 /**

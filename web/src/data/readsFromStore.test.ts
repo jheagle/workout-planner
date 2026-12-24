@@ -1,0 +1,56 @@
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, expect, test, vi } from 'vitest'
+import type { Row } from '../../../core/src/changes/types'
+import { testEntry } from '../test/testEntry'
+import { testShared } from '../test/testShared'
+import { saveEntry } from './entries/saveEntry'
+import { readLoggingExercises } from './exercises/readLoggingExercises'
+import { readPlannedDays } from './plan/readPlannedDays'
+import { readProgress } from './progress/readProgress'
+import { fetchSharedData } from './shared/fetchSharedData'
+import { userStore } from './store/userStore'
+
+vi.mock('./shared/fetchSharedData', () => ({ fetchSharedData: vi.fn() }))
+
+const BENCH = testEntry().exercise_id
+const put = async (table: string, row: Record<string, unknown>): Promise<void> => {
+  await (await userStore()).save([{ table, put: { _id: crypto.randomUUID(), ...row } }])
+}
+
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.mocked(fetchSharedData).mockResolvedValue(testShared)
+})
+
+test('a new user has every exercise, and nothing of anyone else', async () => {
+  expect(await readLoggingExercises('2026-12-24')).toEqual(testShared.exercises)
+  expect(await readPlannedDays('2026-12-24')).toEqual([])
+  expect(await readProgress()).toEqual({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [{ name: 'Chest', weeks: [] }] })
+})
+
+test('the last session is from before today', async () => {
+  await put('workouts', { exercise_id: BENCH, date: '2026-12-14', sets: 1, reps: 5, weight: '185', unit: 'lbs' })
+  await saveEntry(testEntry({ date: '2026-12-24' }))
+  expect((await readLoggingExercises('2026-12-24'))[0]?.lastSession).toEqual({ date: '2026-12-14', lines: [{ sets: 1, reps: 5, weight: { amount: 185, unit: 'lbs' } }] })
+})
+
+test("the charts have the user's history and what they just logged", async () => {
+  for (const date of ['2026-12-07', '2026-12-14']) await put('workouts', { exercise_id: BENCH, date, sets: 3, reps: 5, weight: '100', unit: 'kg' })
+  await put('body_weights', { date: '2026-12-01', weight: '74', unit: 'kg' })
+  await put('activities', { date: '2026-12-20', type: 'run', seconds: 1800 })
+  await put('machine_changes', { exercise_id: BENCH, date: '2026-12-14' })
+  await saveEntry(testEntry({ date: '2026-12-21' }))
+  expect(await readProgress()).toMatchObject({
+    bodyWeight: [{ date: '2026-12-01', amount: 74 }],
+    lifts: [{ name: 'Bench Press', points: [{ date: '2026-12-07' }, { date: '2026-12-14' }, { date: '2026-12-21' }], newMachine: ['2026-12-14'] }],
+    activeDays: { lifting: ['2026-12-07', '2026-12-14', '2026-12-21'], other: ['2026-12-20'] },
+    muscles: [{ name: 'Chest', weeks: [{ sets: 3 }, { sets: 3 }, { sets: 3 }] }]
+  })
+})
+
+test("gives the active plan's next days", async () => {
+  const plan = crypto.randomUUID()
+  await (await userStore()).save([{ table: 'plans', put: { _id: plan, created: '2026-12-08', status: 'active' } as Row }])
+  await put('planned_workouts', { plan_id: plan, date: '2026-12-28', week: 3, kind: 'build', exercise_id: BENCH, sets: 3, reps: 5, order: 1 })
+  expect(await readPlannedDays('2026-12-24')).toEqual([{ date: '2026-12-28', week: 3, kind: 'build', exercises: [{ name: 'Bench Press', sets: 3, reps: 5 }] }])
+})

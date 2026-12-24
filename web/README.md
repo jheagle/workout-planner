@@ -4,7 +4,7 @@ UI for the workout planner created in React. This is the ongoing work and start 
 
 ## Running the UI
 
-All UI commands run from this directory. The UI imports shared code from ../core/src, which doesn't need its own install. Saved data comes from the API server (see below).
+All UI commands run from this directory. The UI imports shared code from ../core/src, which doesn't need its own install.
 
 ## Getting started
 
@@ -36,9 +36,9 @@ server has no service worker.
 
 ### Online
 
-Every merge to main that changes the app or the workouts publishes it to https://jheagle.github.io/workout-planner/
+Every merge to main that changes the app or the exercises publishes it to https://jheagle.github.io/workout-planner/
 (`.github/workflows/deploy.yml`), or to its own domain once that is set in the repo's Pages settings: run the workflow
-again after setting it. There is no API there, so anything that needs it (the planned workouts) can't load.
+again after setting it. There is no server: each person's data stays on their own device.
 
 The built page may only load its own files and talk to its own site (`security/contentPolicy.ts`). A script or font from
 another site won't load, and neither will a script or style written inside the page: put them in files.
@@ -53,20 +53,15 @@ Plan, Today and Progress sit side by side, and Settings opens over them (`src/sc
   `inert`: the keyboard and screen readers skip them.
 - Something that uses sideways drags itself needs `touch-pan-y`, like the charts, or the drag changes the screen.
 
-## Using API data
+## Where the data comes from
 
-While we can generate and serve the React UI with the above `dev` command, any server data such as loading history or plans needs the api server running. The API runs in the project root rather than the ./web directory so an additional terminal window is needed to run the local UI with the local API data.
+- **Shared by everyone:** the exercises and muscles. Run `npm install` and `npm run data:logging` in the repo root to write
+  `public/data/shared.json` from `database/`; it isn't committed. `fetchSharedData()` in `src/data/shared/` loads it.
+- **The user's own:** workouts, weigh-ins, activities and plans are only on their device, in the encrypted store below.
+  The last sessions, the charts and the planned days are worked out from it: `readLoggingExercises()`,
+  `readProgress()` and `readPlannedDays()`.
 
-In another terminal window:
-Move to the root directory `cd ..` if currently in web.
-If not done yet, in root run `npm install` to prepare packages and dependencies before starting the API server.
-Run `npm run serve:api` which will run the local API server. Web is already configured to connect to that local server.
-
-Run `npm run data:logging` in the repo root to write `public/data/logging.json`: every exercise with its last session, for
-the logging screen. It isn't committed, so run it again after adding workouts.
-`fetchLoggingExercises()` in `src/data/exercises/` loads it.
-It also writes `public/data/progress.json` for the progress charts (`npm run data:progress` writes only that one).
-`fetchProgress()` in `src/data/progress/` loads it.
+The app doesn't use the API server. A new browser starts empty: put a backup back in Settings to have workouts to look at.
 
 ## Entries on the phone
 

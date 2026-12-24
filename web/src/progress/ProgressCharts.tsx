@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
+import { FEWEST_DAYS } from '../../../core/src/progress/progressData'
 import { smoothPoints } from '../../../core/src/progress/smoothPoints'
 import { splitPoints } from '../../../core/src/progress/splitPoints'
 import type { ProgressData, ProgressPoint } from '../../../core/src/progress/types'
 import { trainingWeeks } from '../../../core/src/progress/trainingWeeks'
 import { weightPhases } from '../../../core/src/progress/weightPhases'
 import { convertWeight } from '../../../core/src/units/convertWeight'
-import { fetchProgress } from '../data/progress/fetchProgress'
+import { readProgress } from '../data/progress/readProgress'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import MuscleSetsTable from './MuscleSetsTable'
 import ProgressChart from './ProgressChart'
@@ -25,9 +26,9 @@ const MUSCLE_WEEKS_SHOWN = 12
 
 function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
   const selectId = useId()
-  // The lift with the most to show comes first
-  const [liftId, setLiftId] = useState(() => progress.lifts.toSorted((a, b) => b.points.length - a.points.length)[0]?._id)
-  const lift = progress.lifts.find(({ _id }) => _id === liftId)
+  const [pickedId, setPickedId] = useState('')
+  // Until one is picked, the lift with the most to show
+  const lift = progress.lifts.find(({ _id }) => _id === pickedId) ?? progress.lifts.toSorted((a, b) => b.points.length - a.points.length)[0]
   const unit = readPreferredUnit()
   const shown = (points: ProgressPoint[]): ProgressPoint[] =>
     points.map(({ date, amount }) => ({ date, amount: convertWeight(amount, progress.unit, unit) }))
@@ -44,7 +45,7 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
   return <>
     {lift && <>
       <label htmlFor={selectId}>Exercise </label>
-      <select id={selectId} value={lift._id} onChange={event => { setLiftId(progress.lifts.find(({ _id }) => _id === event.target.value)?._id) }}>
+      <select id={selectId} value={lift._id} onChange={event => { setPickedId(event.target.value) }}>
         {progress.lifts.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
       </select>
       <ProgressChart key={lift._id} title={`${lift.name}: estimated one-rep max`} points={liftPoints} trend={liftTrend} phases={phases} newMachine={lift.newMachine} unit={unit} />
@@ -52,24 +53,26 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
     <ProgressChart title="Body weight" points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
     {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}
     {lifting.length > 0 && progress.muscles.length > 0 && <MuscleSetsTable muscles={progress.muscles} weeks={weeks.slice(-MUSCLE_WEEKS_SHOWN).map(({ week }) => week)} />}
+    {!lift && hasTraining && <p>An exercise gets its chart here after you've done it on {FEWEST_DAYS} days.</p>}
     {!lift && !bodyWeight.length && !hasTraining && <p>Nothing logged yet</p>}
   </>
 }
 
 /** Strength on each lift and body weight over time, with the cuts and bulks shaded (WP-13), the days trained,
- * and each muscle's sets (WP-82). */
-export default function ProgressCharts(): ReactNode {
+ * and each muscle's sets (WP-82).
+ * @param props.version - A new number reads the data again, after it changed. */
+export default function ProgressCharts({ version = 0 }: { version?: number }): ReactNode {
   const [progress, setProgress] = useState<ProgressData | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    fetchProgress().then(
+    readProgress().then(
       data => { if (isMounted) setProgress(data) },
       () => { if (isMounted) setFailed(true) }
     )
     return () => { isMounted = false }
-  }, [])
+  }, [version])
 
   return <section>
     <h2 className="text-xl font-semibold">Progress</h2>
