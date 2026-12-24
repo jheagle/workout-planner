@@ -8,7 +8,8 @@ expect.extend(matchers)
 // Each test has its own empty IndexedDB
 afterEach(forgetStore)
 
-// jsdom has no modal dialogs yet. Tests that run without a page have no dialogs at all
+// jsdom has no modal dialogs or layout. Tests that run without a page have no elements at all
 if (typeof HTMLDialogElement !== 'undefined') {
+  Element.prototype.scrollIntoView = () => undefined
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.open = true }
 }

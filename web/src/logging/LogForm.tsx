@@ -15,12 +15,9 @@ import NumberField from './NumberField'
 const WEIGHT_STEP: Record<WeightUnit, number> = { kg: 2.5, lbs: 5 }
 const SECONDS_STEP = 5
 
-/** An exercise and a line to start the form with. */
-export type FormStart = { exercise: LoggingExercise, line: LoggedLine }
-
 type LogFormProps = {
-  /** Filled in when the form first shows. Give the form a new key to start it over with another. */
-  start?: FormStart | undefined,
+  /** Log only this exercise, starting from this line. Without it, there's a list to pick from. */
+  only?: { exercise: LoggingExercise, line: LoggedLine },
   exercises: LoggingExercise[],
   /** Every entry on this phone, for the last session and today's lines. */
   entries: SavedEntry[],
@@ -29,19 +26,24 @@ type LogFormProps = {
 }
 
 /** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
-export default function LogForm({ start, exercises, entries, onSave }: LogFormProps): ReactNode {
+export default function LogForm({ only, exercises, entries, onSave }: LogFormProps): ReactNode {
   const id = useId()
-  const [exercise, setExercise] = useState(start?.exercise)
-  const [fields, setFields] = useState<LineFields>(() => lineFields(start?.line, readPreferredUnit()))
+  const [exercise, setExercise] = useState(only?.exercise)
+  const [fields, setFields] = useState<LineFields>(() => lineFields(only?.line, readPreferredUnit()))
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [problem, setProblem] = useState('')
 
-  const picker = useRef<HTMLSelectElement>(null)
+  const form = useRef<HTMLFormElement>(null)
   const today = localDate()
 
-  // Filled in from the plan further up: take the eyes and the keyboard here
-  useEffect(() => { if (start) picker.current?.focus() }, [start])
+  // Opened by a button: Tab goes on from here. Not in a field, or the phone's keyboard would cover the form
+  const isOnly = only !== undefined
+  useEffect(() => {
+    if (!isOnly) return
+    form.current?.focus({ preventScroll: true })
+    form.current?.scrollIntoView({ block: 'nearest' })
+  }, [isOnly])
 
   const lastSession = exercise && latestSession(exercise, entries, today)
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
@@ -76,14 +78,14 @@ export default function LogForm({ start, exercises, entries, onSave }: LogFormPr
     }
   }
 
-  return <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void save() }}>
-    <div data-tour="log">
+  return <form ref={form} tabIndex={-1} aria-label={only && `Log ${only.exercise.name}`} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
+    {!only && <div data-tour="log">
       <label htmlFor={`${id}-exercise`}>Exercise</label>
-      <select ref={picker} id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(event.target.value) }}>
+      <select id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(event.target.value) }}>
         <option value="" disabled>Choose an exercise</option>
         {exercises.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
       </select>
-    </div>
+    </div>}
     {exercise && <>
       <p>
         {lastSession
