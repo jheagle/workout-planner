@@ -53,6 +53,11 @@ Plan, Today and Progress sit side by side, and Settings opens over them (`src/sc
   `inert`: the keyboard and screen readers skip them.
 - Something that uses sideways drags itself needs `touch-pan-y`, like the charts, or the drag changes the screen.
 
+### The intro
+
+`src/intro/` shows itself once, when nothing is logged on the device, and again from Settings ("Show the tour"). A step
+points at the part of the app with the same `data-tour` name, so keep that attribute when moving a part.
+
 ## Where the data comes from
 
 - **Shared by everyone:** the exercises and muscles. Run `npm install` and `npm run data:logging` in the repo root to write

@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DateString } from '../../core/src/dates/types'
 import UnitSelector from './components/UnitSelector'
 import Backup from './backup/Backup'
+import Intro from './intro/Intro'
+import { isIntroDue, saveIntroSeen } from './intro/introSeen'
 import CopyEntries from './logging/CopyEntries'
 import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
 import WorkoutGroups from './logging/WorkoutGroups'
@@ -42,6 +44,13 @@ export default function App() {
     if (day) goTo(HOME_SCREEN)
   }
 
+  const [isIntro, setIsIntro] = useState(false)
+  useEffect(() => { void isIntroDue().then(due => { if (due) setIsIntro(true) }) }, [])
+  const closeIntro = (): void => {
+    saveIntroSeen()
+    setIsIntro(false)
+  }
+
   return <>
     <TopBar isSettings={isSettings} back={mainScreen} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
@@ -58,9 +67,18 @@ export default function App() {
           <UnitSelector />
           <Backup onRestored={reloadLog} />
           <CopyEntries onRemoved={reloadLog} />
+          <button type="button" className="justify-self-start" onClick={() => {
+            // The tour points at parts of Today
+            goTo(HOME_SCREEN)
+            setIsIntro(true)
+          }}>Show the tour</button>
         </div>
       </section>}
     </main>
     <BottomBar current={screen} />
+    {isIntro && <Intro onClose={closeIntro} onRestore={() => {
+      closeIntro()
+      window.location.hash = 'settings'
+    }} />}
   </>
 }

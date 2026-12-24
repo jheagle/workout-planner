@@ -77,7 +77,7 @@ export default function LogForm({ start, exercises, entries, onSave }: LogFormPr
   }
 
   return <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void save() }}>
-    <div>
+    <div data-tour="log">
       <label htmlFor={`${id}-exercise`}>Exercise</label>
       <select ref={picker} id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(event.target.value) }}>
         <option value="" disabled>Choose an exercise</option>
