@@ -1,0 +1,58 @@
+import { copyLog } from '../../../../core/src/changes/copyLog'
+import { makeChange } from '../../../../core/src/changes/makeChange'
+import { mergeChange } from '../../../../core/src/changes/mergeChange'
+import { readTable } from '../../../../core/src/changes/readTable'
+import type { Change, Edit } from '../../../../core/src/changes/types'
+import { compact } from './compact'
+import { loadLog } from './loadLog'
+import { unlock } from './unlock'
+import { writeChanges } from './writeChanges'
+import type { UserStore } from './types'
+
+/** With this many changes since the last snapshot, opening takes a new one. */
+const MANY_CHANGES = 500
+/** Each try fails only when another tab saved in between. */
+const TRIES = 5
+
+/**
+ * Unlock the user's data on this device and read it into memory. Open it once and share it.
+ * @throws When it can't be read: storage is turned off, the data was altered, or a newer version of the app wrote it.
+ */
+export const openStore = async (): Promise<UserStore> => {
+  const unlocked = await unlock()
+  const log = await loadLog(unlocked)
+  let state = log.state
+  if (log.changes >= MANY_CHANGES) {
+    // Only to open faster next time: without it (no space left, say) nothing is lost
+    await compact(unlocked, log).catch(() => undefined)
+  }
+
+  const saveNow = async (edits: readonly Edit[]): Promise<void> => {
+    for (let tries = 0; tries < TRIES; tries++) {
+      const next = copyLog(state)
+      const changes: Change[] = []
+      for (const edit of edits) {
+        const change = makeChange(next, unlocked.device, edit, Date.now())
+        await mergeChange(next, change)
+        changes.push(change)
+      }
+      if (await writeChanges(unlocked, changes)) {
+        state = next
+        return
+      }
+      state = (await loadLog(unlocked)).state
+    }
+    throw new Error("Couldn't save: another tab keeps saving at the same time")
+  }
+
+  // One save at a time, since each change holds the hash of the one before it
+  let queue = Promise.resolve()
+  return {
+    read: table => readTable(state, table),
+    save: edits => {
+      const saved = queue.then(() => saveNow(edits))
+      queue = saved.catch(() => undefined)
+      return saved
+    }
+  }
+}
