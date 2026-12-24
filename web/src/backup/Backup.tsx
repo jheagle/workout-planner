@@ -12,7 +12,7 @@ import { downloadText } from './downloadText'
 const REMIND_AFTER_DAYS = 14
 
 /** Save everything on this phone to a file, and put it back. Until there's sync, it's the only copy. */
-export default function Backup(): ReactNode {
+export default function Backup({ onRestored }: { onRestored: () => void }): ReactNode {
   const fileId = useId()
   const [last, setLast] = useState(readLastBackup)
   const [message, setMessage] = useState('')
@@ -44,9 +44,9 @@ export default function Backup(): ReactNode {
 
   const restore = (file: File): Promise<void> => attempt(async () => {
     const { added, already } = await importBackup(await file.text())
-    return added === 0
-      ? `Nothing to put back: all ${String(already)} records are here already.`
-      : `Put back ${String(added)} ${added === 1 ? 'record' : 'records'}. Open the app again to see them.`
+    if (added === 0) return `Nothing to put back: everything in this file (${String(already)}) is here already.`
+    onRestored()
+    return `Put back ${String(added)} ${added === 1 ? 'entry' : 'entries'}. Today's are in the list at the top. Older ones show as "Last time" when you pick the exercise.`
   }, `Nothing was changed. ${file.name}, ${String(file.size)} bytes:`)
 
   return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">

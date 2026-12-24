@@ -11,7 +11,7 @@ const count = (entries: number): string => entries === 1 ? '1 entry' : `${String
  * Copies every entry on this phone as text, to import on the computer (scripts/import-entries.js). They stay on the
  * phone until they're removed here, which is only offered after copying.
  */
-export default function CopyEntries(): ReactNode {
+export default function CopyEntries({ onRemoved }: { onRemoved: () => void }): ReactNode {
   const [copied, setCopied] = useState<SavedEntry[]>([])
   const [text, setText] = useState('')
   const [message, setMessage] = useState('')
@@ -43,6 +43,7 @@ export default function CopyEntries(): ReactNode {
     if (!window.confirm(`Remove ${count(copied.length)} from this phone? Check that the copy is saved somewhere first.`)) return
     try {
       const removed = await removeCopiedEntries(copied)
+      onRemoved()
       setCopied([])
       setText('')
       setMessage(removed === copied.length
