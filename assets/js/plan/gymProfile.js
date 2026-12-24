@@ -98,6 +98,13 @@ export const joshuaProfile = {
     // the carriage (about 10) plus the plates on one side, so 90 = 10 + 45 + 35; 5s are hard to find, so steps of 10.
     'c308dd45-f1d9-435a-bc29-703765858e86': { equipment: 'machine', name: 'iso-lateral front pulldown (plate-loaded, per arm)', unit: 'lbs', min: 10, step: 10 }
   },
+  // The first day in the log on another machine (he changed gyms; Joshua, 2026-12-22): hip adduction and abduction,
+  // then the shoulder press. The same number means something else there, so the progress charts start a new line.
+  machineChanges: {
+    'bd7304f3-fd5c-4f93-b29e-6336e34bd7c3': ['2026-08-15'],
+    'ea23c885-8e1e-446a-9d9f-c9ac2425adea': ['2026-08-15'],
+    '8bcd9730-f417-4397-a059-8ac13a830d4f': ['2026-09-20']
+  },
   // The most reps he can do in one set, for bodyweight exercises: pull-ups about 12 (14 once; logs: 10 a set lately).
   // Dips (2026-11-28): 15 comfortably, 22 at most; 10 with 70 lbs on a dip belt.
   repMaxes: { [PULL_UPS]: 12, [TRICEPS_DIPS]: 22 },
@@ -168,6 +175,8 @@ export const joshuaProfile = {
  * bodyweight exercise; plans stay within it (past it, the way on is assisted reps)
  * @property {Object<string, Machine>} [machines] - by exercise id: the weights that exercise's machine makes, when it
  * differs from its equipment's general values
+ * @property {Object<string, string[]>} [machineChanges] - by exercise id: the first day ('YYYY-MM-DD') of each change to
+ * another machine; for the progress charts, plans don't read it
  * @property {Object<string, Machine>} [addedWeight] - by exercise id: weight that can be added to a bodyweight exercise
  * (a dip belt); the exercise is done with it or without it (weight null)
  * @property {Object<string, string>} [assistedVersions] - assisted exercise id -> the bodyweight exercise it helps with

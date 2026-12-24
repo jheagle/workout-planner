@@ -22,7 +22,8 @@ const loadKinds = new Map([
   ...Object.keys({ ...joshuaProfile.repMaxes, ...joshuaProfile.addedWeight }).map(id => [id, 'body']),
   ...Object.keys(joshuaProfile.assistedVersions).map(id => [id, 'assisted'])
 ])
-const data = progressData({ exercises, workouts, bodyWeights, activities, muscles, exerciseMuscle, loadKinds })
+const machineChanges = new Map(Object.entries(joshuaProfile.machineChanges))
+const data = progressData({ exercises, workouts, bodyWeights, activities, muscles, exerciseMuscle, loadKinds, machineChanges })
 fs.mkdirSync(path.dirname(file), { recursive: true })
 fs.writeFileSync(file, JSON.stringify(data))
 console.log(`${file}: ${data.lifts.length} lifts, ${data.bodyWeight.length} weigh-ins, ${Math.ceil(fs.statSync(file).size / 1024)} KB`)

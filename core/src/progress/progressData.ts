@@ -1,4 +1,5 @@
 import type { NewActivity } from '../activities/types.ts'
+import type { DateString } from '../dates/types.ts'
 import type { BodyWeight, Exercise, ExerciseId, ExerciseMuscle, Muscle, Workout } from '../records/types.ts'
 import type { WeightUnit } from '../units/types.ts'
 import { activeDays } from './activeDays.ts'
@@ -21,6 +22,8 @@ type Rows = {
   exerciseMuscle: ExerciseMuscle[],
   /** The lifts whose logged weight isn't the whole load */
   loadKinds?: Map<ExerciseId, LoadKind>,
+  /** The days a lift was first done on another machine */
+  machineChanges?: Map<ExerciseId, DateString[]>,
   unit?: WeightUnit
 }
 
@@ -33,7 +36,7 @@ const rounded = (points: ProgressPoint[]): ProgressPoint[] =>
  * @param rows
  * @returns the lifts in name order, without those done on fewer than FEWEST_DAYS days
  */
-export const progressData = ({ exercises, workouts, bodyWeights, activities, muscles, exerciseMuscle, loadKinds = new Map(), unit = 'kg' }: Rows): ProgressData => {
+export const progressData = ({ exercises, workouts, bodyWeights, activities, muscles, exerciseMuscle, loadKinds = new Map(), machineChanges = new Map(), unit = 'kg' }: Rows): ProgressData => {
   const weighIns = bodyWeightPoints(bodyWeights, unit)
   const lifts = exercises
     .map(({ _id, name }) => ({
@@ -42,7 +45,8 @@ export const progressData = ({ exercises, workouts, bodyWeights, activities, mus
       points: rounded(liftProgress(
         workouts.filter(workout => workout.exercise_id === _id),
         { unit, kind: loadKinds.get(_id) ?? 'weight', bodyWeights: weighIns }
-      ))
+      )),
+      ...(machineChanges.has(_id) ? { newMachine: machineChanges.get(_id) ?? [] } : {})
     }))
     .filter(({ points }) => points.length >= FEWEST_DAYS)
     .toSorted((a, b) => a.name.localeCompare(b.name, 'en'))

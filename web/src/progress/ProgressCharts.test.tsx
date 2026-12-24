@@ -56,6 +56,26 @@ describe('ProgressCharts', () => {
     expect(screen.queryByRole('figure', { name: /Squat/ })).not.toBeInTheDocument()
   })
 
+  test('starts a new trend on a new machine', async () => {
+    const points = ([['2026-01-05', 200], ['2026-01-12', 210], ['2026-01-19', 70], ['2026-01-26', 80]] as const).map(([date, amount]) => ({ date, amount }))
+    vi.mocked(fetchProgress).mockResolvedValueOnce({ ...progress, lifts: [{ _id: '33333333-3333-4333-8333-333333333333', name: 'Hip adduction', points, newMachine: ['2026-01-19'] }] })
+    render(<ProgressCharts />)
+    const lift = await screen.findByRole('figure', { name: /Hip adduction/ })
+    // Without the split, a day in January would average all four
+    expect(lift).toHaveTextContent('80 kg on 2026-01-26, trend 75 kg')
+    expect(within(lift).getAllByTestId('new-machine')).toHaveLength(1)
+    expect(within(lift).getByText('New machine')).toBeInTheDocument()
+    const slider = within(lift).getByRole('slider')
+    fireEvent.change(slider, { target: { value: '2' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '2026-01-19: 70 kg, trend 75 kg, bulk, new machine')
+    fireEvent.change(slider, { target: { value: '1' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '2026-01-12: 210 kg, trend 205 kg, bulk')
+    await userEvent.click(within(lift).getByText('Show as a table'))
+    expect(within(lift).getByRole('rowheader', { name: '2026-01-19 (new machine)' })).toBeInTheDocument()
+    // The other charts have no such line
+    expect(screen.getAllByTestId('new-machine')).toHaveLength(1)
+  })
+
   test('shows the weights in the preferred unit', async () => {
     savePreferredUnit('lbs')
     render(<ProgressCharts />)

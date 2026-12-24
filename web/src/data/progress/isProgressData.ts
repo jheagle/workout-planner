@@ -24,4 +24,5 @@ export const isProgressData = (value: unknown): value is ProgressData =>
   isRecord(value.activeDays) && isDates(value.activeDays.lifting) && isDates(value.activeDays.other) &&
   Array.isArray(value.muscles) && value.muscles.every(isMuscle) &&
   Array.isArray(value.lifts) &&
-  value.lifts.every(lift => isRecord(lift) && typeof lift._id === 'string' && typeof lift.name === 'string' && isSeries(lift.points))
+  value.lifts.every(lift => isRecord(lift) && typeof lift._id === 'string' && typeof lift.name === 'string' && isSeries(lift.points) &&
+    (lift.newMachine === undefined || isDates(lift.newMachine)))
