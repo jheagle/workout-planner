@@ -5,3 +5,6 @@ export const BACKUP_VERSION = 1
 
 /** All the user's records, by table. */
 export type Tables = Record<string, Row[]>
+
+/** The spreadsheet's columns. */
+export const CSV_COLUMNS = ['date', 'type', 'exercise', 'sets', 'reps', 'seconds', 'weight', 'unit', 'note', 'saved_at']

@@ -12,7 +12,7 @@ import { downloadText } from './downloadText'
 const REMIND_AFTER_DAYS = 14
 
 /** Save everything on this phone to a file, and put it back. Until there's sync, it's the only copy. */
-export default function Backup(): ReactNode {
+export default function Backup({ onRestored }: { onRestored: () => void }): ReactNode {
   const fileId = useId()
   const [last, setLast] = useState(readLastBackup)
   const [message, setMessage] = useState('')
@@ -31,23 +31,23 @@ export default function Backup(): ReactNode {
   }
 
   const save = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-${today}.json`, 'application/json', await exportBackup())
+    downloadText(`workouts-backup-${today}.json`, 'application/json', await exportBackup())
     saveLastBackup(today)
     setLast(today)
     return 'Backup made. Keep the file somewhere other than this phone.'
   }, "Couldn't make the backup.")
 
   const saveCsv = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-${today}.csv`, 'text/csv', await exportCsv())
+    downloadText(`workouts-spreadsheet-${today}.csv`, 'text/csv', await exportCsv())
     return "Spreadsheet made. It's for reading: only a backup can be put back."
   }, "Couldn't make the spreadsheet.")
 
   const restore = (file: File): Promise<void> => attempt(async () => {
     const { added, already } = await importBackup(await file.text())
-    return added === 0
-      ? `Nothing to put back: all ${String(already)} records are here already.`
-      : `Put back ${String(added)} ${added === 1 ? 'record' : 'records'}. Open the app again to see them.`
-  }, 'Nothing was changed.')
+    if (added === 0) return `Nothing to put back: everything in this file (${String(already)}) is here already.`
+    onRestored()
+    return `Put back ${String(added)} ${added === 1 ? 'entry' : 'entries'}. Today's are in the list at the top. Older ones show as "Last time" when you pick the exercise.`
+  }, `Nothing was changed. ${file.name}, ${String(file.size)} bytes:`)
 
   return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">
     <h2 id={`${fileId}-heading`} className="text-xl font-semibold">Backup</h2>
@@ -59,11 +59,11 @@ export default function Backup(): ReactNode {
     <button type="button" onClick={() => { void saveCsv() }}>Save as a spreadsheet (CSV)</button>
     <p>Anyone who has these files can read them.</p>
     <div>
-      <label htmlFor={fileId}>Put back a backup</label>
+      <label htmlFor={fileId}>Put back a backup (the .json file)</label>
       <input
         id={fileId}
+        // No accept: a phone that doesn't know a .json file is JSON may leave it out of its list
         type="file"
-        accept=".json,application/json"
         className="block w-full py-2"
         onChange={event => {
           const [file] = event.target.files ?? []

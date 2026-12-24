@@ -20,7 +20,7 @@ const removeButton = () => screen.queryByRole('button', { name: /^Remove/ })
 /** Render it and press the copy button. user-event gives the page a clipboard. */
 const copyAll = async () => {
   const user = userEvent.setup()
-  const { container } = render(<CopyEntries />)
+  const { container } = render(<CopyEntries onRemoved={vi.fn()} />)
   await user.click(screen.getByRole('button', { name: 'Copy all entries' }))
   return { user, container }
 }
@@ -44,7 +44,7 @@ test('shows the text when the browser refuses to copy', async () => {
   const saved = await saveEntry(testEntry())
   const user = userEvent.setup()
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Not allowed'))
-  const { container } = render(<CopyEntries />)
+  const { container } = render(<CopyEntries onRemoved={vi.fn()} />)
   await user.click(screen.getByRole('button', { name: 'Copy all entries' }))
   const text = await screen.findByRole('textbox', { name: 'Copied entries' })
   expect(textToEntries((text as HTMLTextAreaElement).value)).toEqual([saved])

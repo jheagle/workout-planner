@@ -1,6 +1,6 @@
 import type { Row } from '../changes/types.ts'
 import { workoutTypes } from '../records/workoutTypes.ts'
-import { BACKUP_VERSION } from './types.ts'
+import { BACKUP_VERSION, CSV_COLUMNS } from './types.ts'
 import type { Tables } from './types.ts'
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -21,10 +21,12 @@ const isWorkout = (row: Record<string, unknown>): boolean =>
   isCount(row.sets) && isCount(row.reps) && isCount(row.seconds) && isCount(row.order) && isAmount(row.weight)
 
 const parse = (text: string): unknown => {
+  if (text.trim() === '') throw new Error('This file is empty.')
+  if (text.startsWith(CSV_COLUMNS.join(','))) throw new Error('This is the spreadsheet (.csv). Pick the backup, which ends in .json.')
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error("This isn't a whole backup file.")
+    throw new Error("This isn't a backup, or part of it is missing.")
   }
 }
 
