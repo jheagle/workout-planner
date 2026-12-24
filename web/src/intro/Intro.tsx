@@ -42,6 +42,7 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
       <p>Log your workouts, and see what to train next. Have you used it before?</p>
       <button type="button" className="font-semibold" onClick={() => { setStep('basics') }}>I'm new: show me around</button>
       <button type="button" onClick={() => { setStep('returning') }}>I've used it before</button>
+      <p>Your workouts stay on your phone. <a href="#privacy" className="underline">Privacy and security</a></p>
     </>,
     returning: () => <>
       {title('Welcome back')}
