@@ -15,6 +15,8 @@ vi.mock('./data/plan/readPlannedDays', () => ({
   readPlannedDays: vi.fn(() => Promise.resolve([]))
 }))
 
+vi.mock('./data/plan/readMusclePriority', () => ({ readMusclePriority: vi.fn(() => Promise.resolve([])) }))
+
 vi.mock('./data/progress/readProgress', () => ({
   readProgress: vi.fn(() => Promise.resolve({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [] }))
 }))

@@ -6,6 +6,7 @@ import { isIntroDue, saveIntroSeen } from './intro/introSeen'
 import CopyEntries from './logging/CopyEntries'
 import WorkoutGroups from './logging/WorkoutGroups'
 import NextWorkouts from './plan/NextWorkouts'
+import RestedMuscles from './plan/RestedMuscles'
 import ProgressCharts from './progress/ProgressCharts'
 import BottomBar from './screens/BottomBar'
 import type { MainScreen } from './screens/screens'
@@ -44,7 +45,10 @@ export default function App() {
     <TopBar isSettings={isSettings} back={mainScreen} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings} onSwiped={goTo} content={{
-        plan: <NextWorkouts version={dataVersion} />,
+        plan: <>
+          <RestedMuscles version={dataVersion} />
+          <NextWorkouts version={dataVersion} />
+        </>,
         today: <WorkoutGroups key={logVersion} onChanged={dataChanged} />,
         progress: <ProgressCharts version={dataVersion} />
       }} />
