@@ -1,0 +1,126 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { localDate } from '../../../core/src/dates/localDate'
+import type { LoggingExercise } from '../../../core/src/logging/types'
+import { listAllEntries } from '../data/entries/listAllEntries'
+import { saveEntry } from '../data/entries/saveEntry'
+import { fetchLoggingExercises } from '../data/exercises/fetchLoggingExercises'
+import { testEntry } from '../test/testEntry'
+import WorkoutGroups from './WorkoutGroups'
+
+vi.mock('../data/exercises/fetchLoggingExercises', () => ({ fetchLoggingExercises: vi.fn() }))
+
+const BENCH = testEntry().exercise_id
+const exercises: LoggingExercise[] = [
+  { _id: BENCH, name: 'Bench Press', lastSession: { date: '2026-12-19', lines: [{ sets: 1, reps: 10, weight: { amount: 135, unit: 'lbs' } }, { sets: 3, reps: 5, weight: { amount: 185, unit: 'lbs' } }] } },
+  { _id: '22222222-2222-4222-8222-222222222222', name: 'Plank', lastSession: { date: '2026-12-18', lines: [{ sets: 2, seconds: 45, weight: null }] } },
+  { _id: '33333333-3333-4333-8333-333333333333', name: 'Snatch' }
+]
+
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-US')
+  vi.mocked(fetchLoggingExercises).mockResolvedValue(exercises)
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const field = (name: RegExp) => screen.getByRole('textbox', { name })
+const numbers = () => [/^Weight/, /^Sets/, /^(Reps|Seconds)/].map(name => (field(name) as HTMLInputElement).value)
+const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }))
+const open = async (exercise?: string) => {
+  const user = userEvent.setup()
+  const { container } = render(<WorkoutGroups />)
+  const picker = await screen.findByRole('combobox', { name: 'Exercise' })
+  if (exercise) await user.selectOptions(picker, exercise)
+  return { user, container }
+}
+
+test("starts from last time's lines, one after the other, and lists what's saved", async () => {
+  const { user, container } = await open('Bench Press')
+  expect(screen.getByText('Last time, 2026-12-19: 1 x 10 at 135 lbs, 3 x 5 at 185 lbs')).toBeInTheDocument()
+  expect(numbers()).toEqual(['135', '1', '10'])
+  await press(user, 'Save')
+  expect(await screen.findByText('Saved Bench Press: 1 x 10 at 135 lbs.')).toBeInTheDocument()
+  expect(numbers()).toEqual(['185', '3', '5'])
+  await press(user, 'More: Weight in lbs, empty for bodyweight')
+  await press(user, 'Less: Reps')
+  await press(user, 'Save')
+  // Past the end of last time: the line just logged
+  expect(await screen.findByText('Saved Bench Press: 3 x 4 at 190 lbs.')).toBeInTheDocument()
+  expect(numbers()).toEqual(['190', '3', '4'])
+  const lines = within(screen.getByRole('article')).getAllByRole('listitem').map(item => item.firstChild?.textContent)
+  expect(lines).toEqual(['1 x 10 at 135 lbs', '3 x 4 at 190 lbs'])
+  expect(await listAllEntries()).toMatchObject([
+    { exercise_id: BENCH, date: localDate(), type: 'strength', sets: 1, reps: 10, weight: { amount: 135, unit: 'lbs' } },
+    { sets: 3, reps: 4, weight: { amount: 190, unit: 'lbs' } }
+  ])
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('logs a timed hold, and bodyweight when the weight is empty', async () => {
+  const { user } = await open('Plank')
+  expect(numbers()).toEqual(['', '2', '45'])
+  await press(user, 'More: Seconds')
+  await press(user, 'Save')
+  expect(await screen.findByText('Saved Plank: 2 x 50 seconds.')).toBeInTheDocument()
+  expect(await listAllEntries()).toMatchObject([{ sets: 2, seconds: 50, weight: null }])
+})
+
+test('an exercise never done starts empty, and says what is missing', async () => {
+  const { user } = await open('Snatch')
+  expect(screen.getByText('No earlier session.')).toBeInTheDocument()
+  expect(numbers()).toEqual(['', '1', ''])
+  await press(user, 'Save')
+  expect(screen.getByText('Reps should be a whole number, 1 or more.')).toBeInTheDocument()
+  expect(await listAllEntries()).toEqual([])
+  await user.click(screen.getByRole('radio', { name: 'kg' }))
+  await user.type(field(/^Weight/), '42,5')
+  await user.type(field(/^Reps/), '3{Enter}')
+  expect(await screen.findByText('Saved Snatch: 1 x 3 at 93.7 lbs (42.5 kg).')).toBeInTheDocument()
+})
+
+test('a save that fails says so and keeps the numbers', async () => {
+  const { user } = await open('Bench Press')
+  await press(user, 'More: Reps')
+  const working = indexedDB
+  vi.stubGlobal('indexedDB', { open: () => { throw new DOMException('No space left', 'QuotaExceededError') } })
+  await press(user, 'Save')
+  expect(await screen.findByText(/^Couldn't save on this phone/)).toBeInTheDocument()
+  expect(numbers()).toEqual(['135', '1', '11'])
+  vi.stubGlobal('indexedDB', working)
+  await press(user, 'Save')
+  expect(await screen.findByText(/^Saved Bench Press: 1 x 11/)).toBeInTheDocument()
+  expect(screen.queryByText(/^Couldn't save/)).not.toBeInTheDocument()
+})
+
+test("shows what's already on the phone: today's lines, and a newer last session than the imported one", async () => {
+  await saveEntry(testEntry({ date: '2026-12-20', reps: 7 }))
+  await saveEntry(testEntry({ date: localDate(), reps: 9 }))
+  await open('Bench Press')
+  expect(screen.getByText('Last time, 2026-12-20: 3 x 7 at 50 lbs')).toBeInTheDocument()
+  expect(within(screen.getByRole('article')).getByRole('listitem')).toHaveTextContent('3 x 9 at 50 lbs')
+})
+
+test('removes a line only after a yes', async () => {
+  await saveEntry(testEntry({ date: localDate() }))
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const { user } = await open()
+  await press(user, 'Remove Bench Press, 3 x 10 at 50 lbs')
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(await listAllEntries()).toHaveLength(1)
+  await press(user, 'Remove Bench Press, 3 x 10 at 50 lbs')
+  expect(await screen.findByText('Nothing logged today yet.')).toBeInTheDocument()
+  expect(await listAllEntries()).toEqual([])
+})
+
+test("says so when the exercises can't be loaded", async () => {
+  vi.mocked(fetchLoggingExercises).mockRejectedValue(new Error('offline'))
+  render(<WorkoutGroups />)
+  expect(await screen.findByText(/^Couldn't load your exercises/)).toBeInTheDocument()
+})
