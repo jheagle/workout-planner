@@ -6,6 +6,7 @@ import { axe } from 'vitest-axe'
 import { textToEntries } from '../../../core/src/logging/textToEntries'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { saveEntry } from '../data/entries/saveEntry'
+import { saveExercise } from '../data/exercises/saveExercise'
 import { testEntry } from '../test/testEntry'
 import CopyEntries from './CopyEntries'
 
@@ -29,9 +30,17 @@ test('copies the entries as text and keeps them on the phone', async () => {
   const saved = [await saveEntry(testEntry()), await saveEntry(testEntry({ date: '2026-12-20' }))]
   const { container } = await copyAll()
   expect(await screen.findByText('Copied 2 entries.')).toBeInTheDocument()
-  expect(textToEntries(await navigator.clipboard.readText())).toEqual(saved)
+  expect(textToEntries(await navigator.clipboard.readText()).entries).toEqual(saved)
   expect(await listAllEntries()).toEqual(saved)
   expect(await axe(container)).toHaveNoViolations()
+})
+
+test('an exercise added on the phone is copied with its entries', async () => {
+  const { _id, name } = await saveExercise('Cable row')
+  await saveEntry(testEntry({ exercise_id: _id }))
+  await copyAll()
+  expect(await screen.findByText('Copied 1 entry.')).toBeInTheDocument()
+  expect(textToEntries(await navigator.clipboard.readText()).exercises).toEqual([{ _id, name }])
 })
 
 test('with nothing logged, there is nothing to copy or remove', async () => {
@@ -47,7 +56,7 @@ test('shows the text when the browser refuses to copy', async () => {
   const { container } = render(<CopyEntries onRemoved={vi.fn()} />)
   await user.click(screen.getByRole('button', { name: 'Copy all entries' }))
   const text = await screen.findByRole('textbox', { name: 'Copied entries' })
-  expect(textToEntries((text as HTMLTextAreaElement).value)).toEqual([saved])
+  expect(textToEntries((text as HTMLTextAreaElement).value).entries).toEqual([saved])
   expect(await axe(container)).toHaveNoViolations()
 })
 

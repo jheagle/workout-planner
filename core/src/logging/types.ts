@@ -1,5 +1,5 @@
 import type { DateString } from '../dates/types.ts'
-import type { ExerciseId, WorkoutId } from '../records/types.ts'
+import type { Exercise, ExerciseId, WorkoutId } from '../records/types.ts'
 import type { WorkoutType } from '../records/workoutTypes.ts'
 import type { Weight, WeightUnit } from '../units/types.ts'
 
@@ -50,3 +50,9 @@ export type SavedEntry = LoggedEntry & {
   /** When it was first saved, in UTC (ISO 8601). A day can hold several sessions, and only the time tells them apart. */
   saved_at: string
 }
+
+/** An exercise the user added, as it's copied off the phone with the entries. */
+export type OwnExercise = Pick<Exercise, '_id' | 'name'>
+
+/** What the text copied off the phone holds. */
+export type CopiedEntries = { entries: SavedEntry[], exercises: OwnExercise[] }

@@ -3,6 +3,7 @@ import type { DateString } from '../../../../core/src/dates/types'
 import { progressData } from '../../../../core/src/progress/progressData'
 import type { LoadKind, ProgressData } from '../../../../core/src/progress/types'
 import type { BodyWeight, ExerciseId, MachineChange, Workout } from '../../../../core/src/records/types'
+import { withOwnExercises } from '../exercises/withOwnExercises'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
@@ -17,7 +18,7 @@ export const readProgress = async (): Promise<ProgressData> => {
     machineChanges.set(exercise_id, [...machineChanges.get(exercise_id) ?? [], date].sort())
   }
   return progressData({
-    exercises,
+    exercises: withOwnExercises(exercises, store),
     muscles,
     exerciseMuscle,
     workouts: store.read('workouts') as Workout[],

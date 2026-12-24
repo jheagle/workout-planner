@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { readExerciseName } from '../../../core/src/exercises/readExerciseName'
+import type { LoggingExercise } from '../../../core/src/logging/types'
+
+type AddExerciseProps = {
+  /** Every exercise in the list already. */
+  exercises: LoggingExercise[],
+  /** Stores a new one. When it fails, the name stays in the field. */
+  onAdd: (name: string) => Promise<LoggingExercise>,
+  /** The exercise to log now: the new one, or the one that already had the name. */
+  onChosen: (exercise: LoggingExercise, isNew: boolean) => void,
+  onCancel: () => void
+}
+
+/** Add an exercise that isn't in the list, by name. */
+export default function AddExercise({ exercises, onAdd, onChosen, onCancel }: AddExerciseProps): ReactNode {
+  const id = useId()
+  const field = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  // Opened by a button, to type a name
+  useEffect(() => { field.current?.focus() }, [])
+
+  const add = async (): Promise<void> => {
+    if (adding) return
+    const read = readExerciseName(text, exercises)
+    if ('problem' in read) {
+      setProblem(read.problem)
+      field.current?.focus()
+      return
+    }
+    if ('existing' in read) {
+      onChosen(read.existing, false)
+      return
+    }
+    setProblem('')
+    setAdding(true)
+    try {
+      onChosen(await onAdd(read.name), true)
+    } catch {
+      setProblem("Couldn't save it on this phone. Try again.")
+      setAdding(false)
+    }
+  }
+
+  return <form aria-label="Add your own exercise" className="grid gap-4" onSubmit={event => { event.preventDefault(); void add() }}>
+    <div>
+      <label htmlFor={id}>Name of the exercise</label>
+      <input ref={field} id={id} className="w-full" autoComplete="off" value={text} aria-describedby={`${id}-problem`} aria-invalid={problem !== ''} onChange={event => { setText(event.target.value) }} />
+      <p id={`${id}-problem`} role="alert" className="font-semibold">{problem}</p>
+    </div>
+    <div className="flex gap-4">
+      <button type="submit" className="flex-1 font-semibold" aria-disabled={adding}>Add</button>
+      <button type="button" className="flex-1" onClick={onCancel}>Cancel</button>
+    </div>
+  </form>
+}

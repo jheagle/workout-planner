@@ -1,6 +1,6 @@
 import { workoutTypes } from '../records/workoutTypes.ts'
 import { ENTRIES_VERSION } from './entriesToText.ts'
-import type { SavedEntry } from './types.ts'
+import type { CopiedEntries, OwnExercise, SavedEntry } from './types.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -22,6 +22,9 @@ const isSavedEntry = (value: unknown): value is SavedEntry =>
   isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) &&
   isWeight(value.weight)
 
+const isOwnExercise = (value: unknown): value is OwnExercise =>
+  isRecord(value) && typeof value._id === 'string' && typeof value.name === 'string' && value.name.trim() !== ''
+
 const parse = (text: string): unknown => {
   try {
     return JSON.parse(text)
@@ -33,15 +36,18 @@ const parse = (text: string): unknown => {
 /**
  * Read the entries back from the text copied off the phone. It's all or nothing: a damaged text gives no entries.
  * @param text - What entriesToText wrote; spaces around it are fine.
- * @returns The entries.
+ * @returns The entries, and the exercises in them that the user added.
  * @throws When the text is cut off, isn't from the app, or holds an entry that can't be right.
  */
-export const textToEntries = (text: string): SavedEntry[] => {
+export const textToEntries = (text: string): CopiedEntries => {
   const copied = parse(text.trim())
   if (!isRecord(copied) || !Array.isArray(copied.entries)) throw new Error("This text isn't from the workout planner")
   if (copied.workoutPlanner !== ENTRIES_VERSION) throw new Error(`Can't read version ${String(copied.workoutPlanner)} of the copied text`)
-  return copied.entries.map((entry: unknown, index) => {
+  const { exercises = [] } = copied
+  if (!Array.isArray(exercises) || !exercises.every(isOwnExercise)) throw new Error("The exercises in this text can't be read")
+  const entries = copied.entries.map((entry: unknown, index) => {
     if (!isSavedEntry(entry)) throw new Error(`Entry ${String(index + 1)} can't be read: ${JSON.stringify(entry)}`)
     return entry
   })
+  return { entries, exercises }
 }

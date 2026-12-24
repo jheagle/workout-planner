@@ -4,6 +4,7 @@ import { entriesToText } from '../../../core/src/logging/entriesToText'
 import type { SavedEntry } from '../../../core/src/logging/types'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { removeCopiedEntries } from '../data/entries/removeCopiedEntries'
+import { listOwnExercises } from '../data/exercises/listOwnExercises'
 
 const count = (entries: number): string => entries === 1 ? '1 entry' : `${String(entries)} entries`
 
@@ -25,7 +26,7 @@ export default function CopyEntries({ onRemoved }: { onRemoved: () => void }): R
         setMessage('Nothing to copy yet.')
         return
       }
-      const entriesText = entriesToText(entries)
+      const entriesText = entriesToText(entries, await listOwnExercises())
       setCopied(entries)
       try {
         await navigator.clipboard.writeText(entriesText)
