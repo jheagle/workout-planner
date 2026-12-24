@@ -22,3 +22,6 @@ plan.json
 
 # Review files from scripts/history-review.js (Joshua's workout history from exports, reviewed before import)
 /.history-review/
+
+# The whole history as a file for the phone (npm run data:backup): made from database/
+/workouts-history-backup.json
