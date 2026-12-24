@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import App from './App'
 import type { PlannedDay, PlannedExercise } from './plan/types'
@@ -33,6 +33,19 @@ vi.mock('./data/backup/importBackup', () => ({ importBackup: vi.fn() }))
 const savePlannedDays = (days: PlannedDay[]): void => {
   vi.mocked(fetchPlannedDays).mockResolvedValueOnce(days)
 }
+
+/**
+ * Go to an address, as a link or the back button does.
+ * @param hash - The end of the address, such as #plan.
+ */
+const goTo = (hash: string): void => {
+  act(() => {
+    window.history.replaceState(null, '', hash || '/')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+}
+
+beforeEach(() => { window.history.replaceState(null, '', '/') })
 
 afterEach(() => {
   cleanup()
@@ -73,8 +86,9 @@ describe('App', () => {
     savePlannedDays(plannedDays)
     const { container } = render(<App />)
     await screen.findByRole('heading', { level: 3 })
-    const results = await axe(container)
-    expect(results).toHaveNoViolations()
+    expect(await axe(container)).toHaveNoViolations()
+    goTo('#settings')
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   test('entries put back from a backup show in the list right away', async () => {
@@ -83,8 +97,48 @@ describe('App', () => {
     render(<App />)
     await screen.findByText('Nothing logged today yet.')
     vi.mocked(listAllEntries).mockResolvedValueOnce([{ ...entry, _id: entry.exercise_id, order: 1, saved_at: '2026-12-24T15:00:00.000Z' }])
+    goTo('#settings')
     await userEvent.upload(screen.getByLabelText(/^Put back a backup/), new File(['{}'], 'backup.json'))
     expect(await screen.findByText(/^Put back 1 entry\./)).toBeInTheDocument()
+    goTo('#today')
     expect(await screen.findByRole('button', { name: /^Remove Unknown exercise, 3 x 10/ })).toBeInTheDocument()
+  })
+
+  test('opens on Today, with the other screens out of reach of the keyboard', () => {
+    render(<App />)
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByLabelText('Today')).not.toHaveAttribute('inert')
+    expect(screen.getByLabelText('Plan')).toHaveAttribute('inert')
+    expect(screen.getByLabelText('Progress')).toHaveAttribute('inert')
+  })
+
+  test('the bar goes to each screen', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('link', { name: 'Progress' }))
+    await waitFor(() => { expect(screen.getByLabelText('Progress')).not.toHaveAttribute('inert') })
+    expect(screen.getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page')
+    expect(window.location.hash).toBe('#progress')
+  })
+
+  test('a swipe changes the address once it settles, and not halfway', async () => {
+    render(<App />)
+    const scroller = screen.getByLabelText('Today').parentElement as HTMLElement
+    Object.defineProperty(scroller, 'clientWidth', { value: 400 })
+    scroller.scrollLeft = 600
+    fireEvent.scroll(scroller)
+    await new Promise(resolve => { setTimeout(resolve, 200) })
+    expect(window.location.hash).toBe('')
+    scroller.scrollLeft = 800
+    fireEvent.scroll(scroller)
+    await waitFor(() => { expect(window.location.hash).toBe('#progress') })
+  })
+
+  test('Settings closes to the screen it was opened from', () => {
+    render(<App />)
+    goTo('#plan')
+    expect(screen.queryByLabelText('Settings')).not.toBeInTheDocument()
+    goTo('#settings')
+    expect(within(screen.getByLabelText('Settings')).getByRole('heading', { name: 'Backup' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '#plan')
   })
 })

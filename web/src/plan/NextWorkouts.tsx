@@ -83,7 +83,7 @@ function PlannedDayList(): ReactNode {
 export default function NextWorkouts(): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section>
-    <h2>Next planned workouts</h2>
+    <h2 className="text-xl font-semibold">Next planned workouts</h2>
     <PlannedDayList />
   </section>
 }

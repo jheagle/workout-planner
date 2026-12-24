@@ -1,27 +1,46 @@
-import { useState } from "react"
-import UnitSelector from "./components/UnitSelector"
-import Backup from "./backup/Backup"
-import CopyEntries from "./logging/CopyEntries"
-import WorkoutGroups from "./logging/WorkoutGroups"
-import NextWorkouts from "./plan/NextWorkouts"
-import ProgressCharts from "./progress/ProgressCharts"
+import { useState } from 'react'
+import UnitSelector from './components/UnitSelector'
+import Backup from './backup/Backup'
+import CopyEntries from './logging/CopyEntries'
+import WorkoutGroups from './logging/WorkoutGroups'
+import NextWorkouts from './plan/NextWorkouts'
+import ProgressCharts from './progress/ProgressCharts'
+import BottomBar from './screens/BottomBar'
+import type { MainScreen } from './screens/screens'
+import { HOME_SCREEN } from './screens/screens'
+import SwipeScreens from './screens/SwipeScreens'
+import TopBar from './screens/TopBar'
+import { useScreen } from './screens/useScreen'
+
+const goTo = (screen: MainScreen): void => { window.location.hash = screen }
 
 export default function App() {
-  // A new key makes the log read its entries again, after they changed somewhere else on the page
+  const screen = useScreen()
+  // The main screen behind Settings
+  const [mainScreen, setMainScreen] = useState<MainScreen>(HOME_SCREEN)
+  if (screen !== 'settings' && screen !== mainScreen) setMainScreen(screen)
+  const isSettings = screen === 'settings'
+
+  // A new key makes the log read its entries again, after they changed somewhere else in the app
   const [logVersion, setLogVersion] = useState(0)
   const reloadLog = (): void => { setLogVersion(version => version + 1) }
 
-  // Logging comes first, so it's quick to reach between sets. The plan takes a lot of room: once it's shorter, it could
-  // go above, with a "Do this workout" button that fills it in here (WP-26).
-  return (
-    <main className="mx-auto grid max-w-3xl gap-8 p-4">
-      <h1 className="text-2xl font-semibold">Workout Planner</h1>
-      <UnitSelector />
-      <WorkoutGroups key={logVersion} />
-      <NextWorkouts />
-      <ProgressCharts />
-      <Backup onRestored={reloadLog} />
-      <CopyEntries onRemoved={reloadLog} />
+  return <>
+    <TopBar isSettings={isSettings} back={mainScreen} />
+    <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
+      <SwipeScreens current={mainScreen} isCovered={isSettings} onSwiped={goTo} content={{
+        plan: <NextWorkouts />,
+        today: <WorkoutGroups key={logVersion} />,
+        progress: <ProgressCharts />
+      }} />
+      {isSettings && <section aria-label="Settings" className="relative col-start-1 row-start-1 overflow-y-auto p-4">
+        <div className="mx-auto grid max-w-3xl gap-8">
+          <UnitSelector />
+          <Backup onRestored={reloadLog} />
+          <CopyEntries onRemoved={reloadLog} />
+        </div>
+      </section>}
     </main>
-  )
+    <BottomBar current={screen} />
+  </>
 }
