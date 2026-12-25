@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -65,8 +65,9 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   await press('Less: Reps')
   await press('Save')
   expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
+  // The line is saved a moment before the form closes and the focus goes back
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'Add a line: Pull-ups' })).toHaveFocus() })
   expect(screen.queryByRole('form', { name: 'Log Pull-ups' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Add a line: Pull-ups' })).toHaveFocus()
   // A last set with fewer reps is a line of its own
   await press('Add a line: Pull-ups')
   await press('Save')

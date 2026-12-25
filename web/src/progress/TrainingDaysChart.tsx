@@ -50,8 +50,8 @@ export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNod
     setPicked(Math.max(0, Math.min(weeks.length - 1, Math.floor((pointer - EDGE.left) / band))))
   }
 
-  return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
-    <figcaption id={titleId} className="font-semibold">{t('days.title')}</figcaption>
+  return <figure className="progress-chart card text-(--chart-ink)" aria-labelledby={titleId}>
+    <figcaption id={titleId} className="font-heading font-semibold">{t('days.title')}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
       {tNodes('days.reading', {
         days: <strong className="text-base text-(--chart-ink)">{t('days.ofWeek', { days: shown.lifting + shown.otherOnly })}</strong>
@@ -96,7 +96,7 @@ export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNod
     </ul>
     {lastOther && <p className="text-sm text-(--chart-ink-quiet)">{t('days.knownTo', { date: lastOther })}</p>}
     <details className="text-sm">
-      <summary>{t('chart.table')}</summary>
+      <summary className="cursor-pointer py-3 font-medium text-accent">{t('chart.table')}</summary>
       <table className="tabular-nums">
         <thead><tr><th scope="col">{t('days.weekOf')}</th><th scope="col">{t('days.lifting')}</th><th scope="col">{t('days.onlyOtherShort')}</th></tr></thead>
         <tbody>
