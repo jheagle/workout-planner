@@ -1,26 +1,28 @@
-/* The charts' colours, by role. The data's own colours are for light only: dark mode needs its own (WP-99). */
+/* The charts' colours, by role, each as a pair for light and dark. The ones that share a chart were checked to be easy
+   to tell apart, for colour blind people too (WP-99). */
 .progress-chart {
   --chart-surface: var(--color-card);
   --chart-ink: var(--color-foreground);
   --chart-ink-quiet: var(--color-muted);
   --chart-grid: var(--color-rule);
-  --chart-axis: #c2c2c2;
-  --chart-series: #257de0;
-  --chart-cut: #f47230;
-  --chart-bulk: #00b894;
-  --chart-other: #f2a600;
+  --chart-axis: light-dark(#c2c2c2, #6b6876);
+  --chart-series: light-dark(#257de0, #3b8ae6);
+  --chart-cut: light-dark(#f47230, #d95926);
+  --chart-bulk: light-dark(#00b894, #199e70);
+  --chart-other: light-dark(#f2a600, #c98500);
 }
 
-/* Sets a week: one blue, darker nearer the target. The number is in every cell, so the colour isn't needed to read it. */
+/* Sets a week: one blue that stands out more nearer the target, so darker on light and brighter on dark. The number is
+   in every cell, so the colour isn't needed to read it. */
 .progress-chart .sets-some {
-  background: #cce3fd;
+  background: light-dark(#cce3fd, #263e5c);
 }
 
 .progress-chart .sets-half {
-  background: #84b9f3;
+  background: light-dark(#84b9f3, #2c64a6);
 }
 
 .progress-chart .sets-target {
-  background: #1b64be;
-  color: #ffffff;
+  background: light-dark(#1b64be, #8fc3fa);
+  color: light-dark(#ffffff, #10131a);
 }

@@ -89,7 +89,7 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
       className="pointer-events-none absolute rounded-lg outline-3 outline-white shadow-[0_0_0_200vmax_rgb(0_0_0/0.6)]"
       style={{ top: target.top - EDGE, left: target.left - EDGE, width: target.width + EDGE * 2, height: target.height + EDGE * 2 }}
     />}
-    <div className={`grid gap-4 rounded-xl bg-card p-4 text-foreground ${target ? 'absolute inset-x-4 mx-auto max-w-md' : 'w-full max-w-md'}`} style={boxPlace}>
+    <div className={`grid gap-4 rounded-xl border border-rule bg-card p-4 text-foreground ${target ? 'absolute inset-x-4 mx-auto max-w-md' : 'w-full max-w-md'}`} style={boxPlace}>
       {steps[step]()}
       <div className="flex items-center justify-between gap-4">
         <button type="button" className="button-quiet -ms-3" onClick={onClose}>{step === 'settings' || step === 'returning' ? t('intro.close') : t('intro.skip')}</button>
