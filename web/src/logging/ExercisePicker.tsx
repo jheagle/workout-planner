@@ -1,0 +1,138 @@
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { searchExercises } from '../../../core/src/exercises/searchExercises'
+import type { LoggingExercise } from '../../../core/src/logging/types'
+
+export type ExerciseGroup = {
+  /** Shown above the group. Without it, its exercises are just in the list. */
+  label?: string,
+  exercises: LoggingExercise[]
+}
+
+type ExercisePickerProps = {
+  groups: ExerciseGroup[],
+  chosen: LoggingExercise | undefined,
+  /** The name to show for an exercise. */
+  nameOf: (exercise: LoggingExercise) => string,
+  onChoose: (exercise: LoggingExercise) => void,
+  /** Opens the form to add one, with what's typed so far. Without it, there is no button to add one. */
+  onAdd?: ((typed: string) => void) | undefined
+}
+
+/** Pressing the list or the button keeps the field focused, or the list would close before the tap lands. */
+const keepFocus = (event: MouseEvent): void => { event.preventDefault() }
+
+/** Pick an exercise: type to search, or go through the list. */
+export default function ExercisePicker({ groups, chosen, nameOf, onChoose, onAdd }: ExercisePickerProps): ReactNode {
+  const id = useId()
+  const field = useRef<HTMLInputElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [text, setText] = useState('')
+  /** The option the arrow keys are on; Enter picks it. */
+  const [active, setActive] = useState<LoggingExercise>()
+
+  const inGroups = (typed: string): ExerciseGroup[] => {
+    const found = searchExercises(typed, groups.flatMap(({ exercises }) => exercises))
+    return groups
+      .map(group => ({ ...group, exercises: found.filter(exercise => group.exercises.includes(exercise)) }))
+      .filter(({ exercises }) => exercises.length > 0)
+  }
+  const shown = inGroups(text)
+  const chosenName = chosen ? nameOf(chosen) : ''
+  const options = shown.flatMap(({ exercises }) => exercises)
+  const optionId = (exercise: LoggingExercise): string => `${id}-${exercise._id}`
+  const activeId = isOpen && active ? optionId(active) : undefined
+
+  // The phone's keyboard takes half the screen: put the field at the top, with the list under it
+  useEffect(() => { if (isOpen) field.current?.scrollIntoView({ block: 'start' }) }, [isOpen])
+  useEffect(() => { if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' }) }, [activeId])
+
+  const open = (): void => {
+    if (isOpen) return
+    setIsOpen(true)
+    setActive(chosen)
+  }
+  const close = (): void => {
+    setIsOpen(false)
+    setText('')
+  }
+  const search = (value: string): void => {
+    // Closed, the field has the picked name in it: what's typed after it starts a new search
+    const typed = !isOpen && value.startsWith(chosenName) ? value.slice(chosenName.length) : value
+    setIsOpen(true)
+    setText(typed)
+    setActive(typed.trim() === '' ? undefined : inGroups(typed)[0]?.exercises[0])
+  }
+  const choose = (exercise: LoggingExercise): void => {
+    close()
+    onChoose(exercise)
+  }
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    // Enter and the arrows may belong to the keyboard's own suggestions
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault()
+      close()
+    } else if (event.key === 'Enter') {
+      // Never saves the line
+      event.preventDefault()
+      if (!isOpen) open()
+      else if (active) choose(active)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!isOpen) {
+        open()
+        return
+      }
+      const at = active ? options.indexOf(active) : -1
+      const next = event.key === 'ArrowDown' ? at + 1 : at < 0 ? options.length - 1 : at - 1
+      setActive(options[(next + options.length) % options.length])
+    }
+  }
+
+  return <div onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close() }}>
+    <label htmlFor={`${id}-field`}>Exercise</label>
+    <input
+      ref={field}
+      id={`${id}-field`}
+      className="w-full scroll-mt-10 placeholder:text-neutral-600"
+      role="combobox"
+      aria-expanded={isOpen}
+      aria-controls={`${id}-list`}
+      aria-autocomplete="list"
+      aria-activedescendant={activeId}
+      autoComplete="off"
+      autoCorrect="off"
+      spellCheck={false}
+      enterKeyHint="done"
+      placeholder={chosenName || 'Type to search, or tap for the list'}
+      value={isOpen ? text : chosenName}
+      onClick={open}
+      onChange={event => { search(event.target.value) }}
+      onKeyDown={onKeyDown}
+    />
+    <div id={`${id}-list`} role="listbox" aria-label="Exercises" tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-md border">
+      {isOpen && shown.map(({ label, exercises }) => <div key={label ?? ''} role={label ? 'group' : 'presentation'} aria-label={label}>
+        {label && <div aria-hidden className="px-3 pt-3 text-sm font-semibold">{label}</div>}
+        {exercises.map(exercise => <button
+          key={exercise._id}
+          id={optionId(exercise)}
+          type="button"
+          role="option"
+          tabIndex={-1}
+          aria-selected={exercise === chosen}
+          className={`flex w-full items-center rounded-none border-0 text-left aria-selected:font-semibold ${exercise === active ? 'bg-neutral-200' : ''}`}
+          onClick={() => { choose(exercise) }}
+        >{nameOf(exercise)}</button>)}
+      </div>)}
+    </div>
+    <p role="status" className={options.length > 0 ? 'sr-only' : 'mt-2'}>
+      {isOpen && text.trim() !== '' && (options.length > 0 ? `${String(options.length)} found` : `Nothing fits "${text.trim()}".`)}
+    </p>
+    {onAdd && <>
+      {isOpen && <p className="mt-2">Don&apos;t see the exercise you need?</p>}
+      <button type="button" className="mt-2 w-full" onMouseDown={keepFocus} onClick={() => { onAdd(text.trim()) }}>Add your own exercise</button>
+    </>}
+  </div>
+}

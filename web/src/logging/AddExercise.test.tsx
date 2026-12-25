@@ -34,7 +34,8 @@ test('a new exercise can be logged right away, and is in the list the next time'
   await userEvent.type(field(), ' Cable  row{Enter}')
 
   expect(await picker()).toHaveDisplayValue('Cable row')
-  expect(await picker()).toHaveFocus()
+  // On to its numbers, not in a field: the phone's keyboard would cover them
+  expect(screen.getByRole('group', { name: 'Cable row' })).toHaveFocus()
   expect(screen.getByText('Added Cable row.')).toBeInTheDocument()
   await userEvent.type(screen.getByRole('textbox', { name: 'Reps' }), '12')
   await press('Save')
@@ -45,8 +46,8 @@ test('a new exercise can be logged right away, and is in the list the next time'
 
   unmount()
   render(<WorkoutGroups onStartDay={vi.fn()} />)
-  await picker()
-  expect(screen.getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Choose an exercise', 'Bench Press', 'Cable row', 'Pull-ups'])
+  await userEvent.click(await picker())
+  expect(screen.getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Bench Press', 'Cable row', 'Pull-ups'])
 })
 
 test('a name that is in the list picks that one, and adds nothing', async () => {
@@ -62,7 +63,8 @@ test('asks for a name, and cancelling goes back to the list', async () => {
   await press('Add')
   expect(screen.getByText('Type a name for the exercise.')).toBeInTheDocument()
   await press('Cancel')
-  expect(await picker()).toHaveFocus()
+  expect(await picker()).toHaveDisplayValue('')
+  expect(document.body).not.toHaveFocus()
   expect(await listOwnExercises()).toEqual([])
 })
 

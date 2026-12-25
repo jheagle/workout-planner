@@ -11,6 +11,8 @@ import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatLine } from './format/formatLine'
 import AddExercise from './AddExercise'
+import type { ExerciseGroup } from './ExercisePicker'
+import ExercisePicker from './ExercisePicker'
 import NumberField from './NumberField'
 
 /** The usual smallest step up on the equipment. */
@@ -47,11 +49,13 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
   const [saved, setSaved] = useState('')
   const [problem, setProblem] = useState('')
 
-  const [isAdding, setIsAdding] = useState(false)
+  /** The name typed so far for an exercise to add; undefined when not adding one. */
+  const [adding, setAdding] = useState<string>()
 
   const form = useRef<HTMLFormElement>(null)
-  const picker = useRef<HTMLSelectElement>(null)
-  const wasAdding = useRef(false)
+  const numbers = useRef<HTMLDivElement>(null)
+  /** The part to go to once it's shown. */
+  const goTo = useRef<'numbers' | 'form'>(undefined)
 
   // Opened by a button: Tab goes on from here. Not in a field, or the phone's keyboard would cover the form
   const isOnly = only !== undefined
@@ -61,20 +65,23 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
     form.current?.scrollIntoView({ block: 'nearest' })
   }, [isOnly])
 
-  // Back from adding an exercise
+  // Picked an exercise, or back from adding one. Tab goes on from here, and the phone's keyboard goes away
   useEffect(() => {
-    if (wasAdding.current && !isAdding) picker.current?.focus()
-    wasAdding.current = isAdding
-  }, [isAdding])
+    if (goTo.current === undefined) return
+    const part = goTo.current === 'numbers' ? numbers.current : form.current
+    goTo.current = undefined
+    part?.focus()
+  })
 
   const lastSession = exercise && latestSession(exercise, entries, today)
   const update = (change: Partial<LineFields>): void => { setFields(current => ({ ...current, ...change })) }
 
-  const choose = (chosen: LoggingExercise | undefined): void => {
+  const choose = (chosen: LoggingExercise): void => {
     setExercise(chosen)
     setSaved('')
     setProblem('')
-    if (chosen) setFields(lineFields(lineFor(chosen), readPreferredUnit()))
+    setFields(lineFields(lineFor(chosen), readPreferredUnit()))
+    goTo.current = 'numbers'
   }
 
   const save = async (): Promise<void> => {
@@ -99,39 +106,42 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
   }
 
   const similar = only ? similarExercises(only.exercise, exercises) : []
-  const asOption = ({ _id, name }: LoggingExercise): ReactNode => <option key={_id} value={_id}>{name}</option>
+  const groups: ExerciseGroup[] = only
+    ? [
+        { exercises: [only.exercise] },
+        { label: 'Similar', exercises: similar },
+        { label: 'All the others', exercises: exercises.filter(each => each._id !== only.exercise._id && !similar.includes(each)) }
+      ]
+    : [{ exercises }]
 
-  if (isAdding && onAddExercise) {
+  if (adding !== undefined && onAddExercise) {
     return <AddExercise
+      typed={adding}
       exercises={exercises}
       onAdd={onAddExercise}
       onChosen={(chosen, isNew) => {
         choose(chosen)
         setSaved(isNew ? `Added ${chosen.name}.` : `${chosen.name} was in the list already.`)
-        setIsAdding(false)
+        setAdding(undefined)
       }}
-      onCancel={() => { setIsAdding(false) }}
+      onCancel={() => {
+        setAdding(undefined)
+        goTo.current = 'form'
+      }}
     />
   }
 
   return <form ref={form} tabIndex={-1} aria-label={only && `Log ${only.exercise.name}`} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
     <div data-tour={only ? undefined : 'log'}>
-      <label htmlFor={`${id}-exercise`}>Exercise</label>
-      <select ref={picker} id={`${id}-exercise`} className="w-full" value={exercise?._id ?? ''} onChange={event => { choose(exercises.find(({ _id }) => _id === event.target.value)) }}>
-        {only
-          ? <>
-            <option value={only.exercise._id}>{only.exercise.name} (planned)</option>
-            {similar.length > 0 && <optgroup label="Similar">{similar.map(asOption)}</optgroup>}
-            <optgroup label="All the others">{exercises.filter(each => each._id !== only.exercise._id && !similar.includes(each)).map(asOption)}</optgroup>
-          </>
-          : <>
-            <option value="" disabled>Choose an exercise</option>
-            {exercises.map(asOption)}
-          </>}
-      </select>
-      {onAddExercise && <button type="button" className="mt-2 w-full" onClick={() => { setIsAdding(true) }}>Add your own exercise</button>}
+      <ExercisePicker
+        groups={groups}
+        chosen={exercise}
+        nameOf={({ _id, name }) => _id === only?.exercise._id ? `${name} (planned)` : name}
+        onChoose={choose}
+        onAdd={onAddExercise && setAdding}
+      />
     </div>
-    {exercise && <>
+    {exercise && <div ref={numbers} tabIndex={-1} role="group" aria-label={exercise.name} className="grid gap-4 outline-none">
       <p>
         {lastSession
           ? `Last time, ${lastSession.date}: ${lastSession.lines.map(line => formatLine(line, readPreferredUnit())).join(', ')}`
@@ -152,7 +162,7 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
         Timed hold
       </label>
       <button type="submit" className="min-h-14 text-xl font-semibold" aria-disabled={saving}>Save</button>
-    </>}
+    </div>}
     <p role="status">{saved}</p>
     <p role="alert" className="font-semibold">{problem}</p>
   </form>
