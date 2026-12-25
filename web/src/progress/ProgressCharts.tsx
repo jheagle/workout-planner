@@ -13,6 +13,7 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import MuscleSetsTable from './MuscleSetsTable'
 import ProgressChart from './ProgressChart'
 import TrainingDaysChart from './TrainingDaysChart'
+import { t } from '../text/t'
 
 /** How far the trends look each way. A lift is done every week or two; most days have a weigh-in. */
 const LIFT_TREND_DAYS = 28
@@ -44,17 +45,17 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
 
   return <>
     {lift && <>
-      <label htmlFor={selectId}>Exercise </label>
+      <label htmlFor={selectId}>{t('progress.exercise')} </label>
       <select id={selectId} value={lift._id} onChange={event => { setPickedId(event.target.value) }}>
         {progress.lifts.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
       </select>
-      <ProgressChart key={lift._id} title={`${lift.name}: estimated one-rep max`} points={liftPoints} trend={liftTrend} phases={phases} newMachine={lift.newMachine} unit={unit} />
+      <ProgressChart key={lift._id} title={t('progress.oneRepMax', { name: lift.name })} points={liftPoints} trend={liftTrend} phases={phases} newMachine={lift.newMachine} unit={unit} />
     </>}
-    <ProgressChart title="Body weight" points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
+    <ProgressChart title={t('progress.bodyWeight')} points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
     {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}
     {lifting.length > 0 && progress.muscles.length > 0 && <MuscleSetsTable muscles={progress.muscles} weeks={weeks.slice(-MUSCLE_WEEKS_SHOWN).map(({ week }) => week)} />}
-    {!lift && hasTraining && <p>An exercise gets its chart here after you've done it on {FEWEST_DAYS} days.</p>}
-    {!lift && !bodyWeight.length && !hasTraining && <p>Nothing logged yet</p>}
+    {!lift && hasTraining && <p>{t('progress.needsDays', { days: FEWEST_DAYS })}</p>}
+    {!lift && !bodyWeight.length && !hasTraining && <p>{t('progress.nothing')}</p>}
   </>
 }
 
@@ -75,9 +76,9 @@ export default function ProgressCharts({ version = 0 }: { version?: number }): R
   }, [version])
 
   return <section>
-    <h2 className="text-xl font-semibold">Progress</h2>
-    {failed && <p>Unable to load progress.</p>}
-    {!failed && !progress && <p>Loading progress...</p>}
+    <h2 className="text-xl font-semibold">{t('progress.title')}</h2>
+    {failed && <p>{t('progress.loadFailed')}</p>}
+    {!failed && !progress && <p>{t('progress.loading')}</p>}
     {progress && <LoadedCharts progress={progress} />}
   </section>
 }
