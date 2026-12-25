@@ -42,7 +42,6 @@
   "log.loading": "Loading your exercises...",
   "log.loadFailed": "Couldn't load your exercises. Close the app and open it again.",
   "log.nothingToday": "Nothing logged today yet.",
-  "log.remove": "Remove",
   "log.removeLine": "Remove {name}, {line}",
   "log.confirmRemove": "Remove this line?",
   "log.removeFailed": "Couldn't remove it from this phone. Try again.",
@@ -140,8 +139,8 @@
   "plan.left": {
     "other": "{count} to go."
   },
-  "plan.close": "Close the plan",
-  "plan.stop": "Stop following the plan",
+  "plan.close": "Close this workout",
+  "plan.stop": "Pause this workout",
   "rested.title": "Ready to train",
   "rested.loadFailed": "Unable to load your muscles.",
   "rested.empty": "Log a workout, and the muscles that are rested show here.",
