@@ -135,7 +135,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     />
   }
 
-  return <form ref={form} tabIndex={-1} aria-label={only && t('log.form', { name: only.exercise.name })} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
+  return <form ref={form} tabIndex={-1} aria-label={only && t('log.form', { name: only.exercise.name })} className={`flex flex-col gap-4 outline-none ${only ? '' : 'card'}`} onSubmit={event => { event.preventDefault(); void save() }}>
     <div data-tour={only ? undefined : 'log'}>
       <ExercisePicker
         groups={groups}
@@ -147,28 +147,31 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
       />
     </div>
     {exercise && <div ref={numbers} tabIndex={-1} role="group" aria-label={exercise.name} className="grid gap-4 outline-none">
-      <p>
+      <p className="text-sm text-muted">
         {lastSession
           ? t('log.lastTime', { date: lastSession.date, lines: lastSession.lines.map(line => formatLine(line, readPreferredUnit())).join(', ') })
           : t('log.noEarlier')}
       </p>
-      <NumberField label={t('log.weight', { unit: t(`units.${fields.unit}`) })} value={fields.weight} step={WEIGHT_STEP[fields.unit]} min={0} onChange={weight => { update({ weight }) }} />
-      <fieldset className="flex gap-6">
-        <legend className="sr-only">{t('log.unit')}</legend>
-        {(['kg', 'lbs'] as const).map(unit => <label key={unit} className="flex min-h-11 items-center gap-2">
-          <input type="radio" name={`${id}-unit`} checked={fields.unit === unit} onChange={() => { update({ unit }) }} />
-          {t(`units.${unit}`)}
-        </label>)}
-      </fieldset>
-      <NumberField label={t('log.sets')} value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
-      <NumberField label={t(fields.timed ? 'log.seconds' : 'log.reps')} value={fields.count} step={fields.timed ? SECONDS_STEP : 1} min={1} onChange={count => { update({ count }) }} />
-      <label className="flex min-h-11 items-center gap-2">
+      <NumberField label={t('log.weight', { unit: t(`units.${fields.unit}`) })} value={fields.weight} step={WEIGHT_STEP[fields.unit]} min={0} onChange={weight => { update({ weight }) }}>
+        <fieldset className="flex rounded-lg border border-edge bg-card p-0.5">
+          <legend className="sr-only">{t('log.unit')}</legend>
+          {(['kg', 'lbs'] as const).map(unit => <label key={unit} className="grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-md px-2 text-muted has-checked:bg-tint has-checked:font-semibold has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
+            <input type="radio" className="sr-only" name={`${id}-unit`} checked={fields.unit === unit} onChange={() => { update({ unit }) }} />
+            {t(`units.${unit}`)}
+          </label>)}
+        </fieldset>
+      </NumberField>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-4">
+        <NumberField label={t('log.sets')} value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
+        <NumberField label={t(fields.timed ? 'log.seconds' : 'log.reps')} value={fields.count} step={fields.timed ? SECONDS_STEP : 1} min={1} onChange={count => { update({ count }) }} />
+      </div>
+      <label className="flex min-h-11 items-center gap-1 justify-self-start">
         <input type="checkbox" checked={fields.timed} onChange={event => { update({ timed: event.target.checked, count: '' }) }} />
         {t('log.timed')}
       </label>
-      <button type="submit" className="min-h-14 text-xl font-semibold" aria-disabled={saving}>{t('log.save')}</button>
+      <button type="submit" className="button-main min-h-14 text-lg" aria-disabled={saving}>{t('log.save')}</button>
     </div>}
-    <p role="status">{saved}</p>
-    <p role="alert" className="font-semibold">{problem}</p>
+    <p role="status" className="empty:-mt-4">{saved}</p>
+    <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
   </form>
 }

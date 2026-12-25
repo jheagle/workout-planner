@@ -57,10 +57,10 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   // What was done for each planned exercise: itself, or another in its place
   const doneFor = new Map(todayEntries.map(({ exercise_id, instead_of }) => [instead_of ?? exercise_id, exercises.find(({ _id }) => _id === exercise_id)]))
 
-  return <section aria-labelledby={headingId} className="grid gap-4">
+  return <section aria-labelledby={headingId} className="flex flex-col gap-4">
     <h2 id={headingId} className="text-xl font-semibold">{t(`log.type.${type}`)}</h2>
     <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />
-    <p role="alert">{problem}</p>
+    <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
     {/* Plans are all strength for now */}
     <PlannedWorkout
       startedDay={startedDay}

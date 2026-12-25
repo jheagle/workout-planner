@@ -115,7 +115,7 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
     close()
   }
   const filter = (label: string, value: string, onChange: (value: string) => void, choices: readonly { _id: string, name: string }[]): ReactNode => <div className="min-w-0">
-    <label htmlFor={`${id}-${label}`}>{label}</label>
+    <label htmlFor={`${id}-${label}`} className="field-label">{label}</label>
     <select
       id={`${id}-${label}`}
       className="w-full"
@@ -132,11 +132,11 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
   </div>
 
   return <div onBlur={onBlur}>
-    <label htmlFor={`${id}-field`}>{t('picker.exercise')}</label>
+    <label htmlFor={`${id}-field`} className="field-label">{t('picker.exercise')}</label>
     <input
       ref={field}
       id={`${id}-field`}
-      className="w-full scroll-mt-10 placeholder:text-neutral-600"
+      className="w-full scroll-mt-10 placeholder:text-muted"
       role="combobox"
       aria-expanded={isOpen}
       aria-controls={`${id}-list`}
@@ -156,7 +156,7 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
       {filter(t('picker.muscle'), muscle, setMuscle, filters.muscles)}
       {filter(t('picker.equipment'), equipment, setEquipment, [{ _id: NO_EQUIPMENT, name: t('picker.noEquipment') }, ...filters.equipment])}
     </div>}
-    <div id={`${id}-list`} role="listbox" aria-label={t('picker.list')} tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-md border">
+    <div id={`${id}-list`} role="listbox" aria-label={t('picker.list')} tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-lg border border-edge bg-card">
       {isOpen && shown.map(({ label, exercises }) => <div key={label ?? ''} role={label ? 'group' : 'presentation'} aria-label={label}>
         {label && <div aria-hidden className="px-3 pt-3 text-sm font-semibold">{label}</div>}
         {exercises.map(exercise => <button
@@ -166,7 +166,7 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
           role="option"
           tabIndex={-1}
           aria-selected={exercise === chosen}
-          className={`flex w-full items-center rounded-none border-0 text-left aria-selected:font-semibold ${exercise === active ? 'bg-neutral-200' : ''}`}
+          className={`flex w-full items-center rounded-none border-0 text-left aria-selected:font-semibold ${exercise === active ? 'bg-tint' : ''}`}
           onClick={() => { choose(exercise) }}
         >{nameOf(exercise)}</button>)}
       </div>)}
@@ -177,8 +177,8 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
         : t(text.trim() === '' ? 'picker.nothingWithFilters' : isFiltered ? 'picker.nothingFiltered' : 'picker.nothing', { text: text.trim() }))}
     </p>
     {onAdd && <>
-      {isOpen && <p className="mt-2">{t('picker.missing')}</p>}
-      <button type="button" className="mt-2 w-full" onMouseDown={keepFocus} onClick={() => { onAdd(text.trim()) }}>{t('picker.add')}</button>
+      {isOpen && <p className="mt-2 text-center text-sm text-muted">{t('picker.missing')}</p>}
+      <button type="button" className="button-quiet -mb-2 mt-2 w-full" onMouseDown={keepFocus} onClick={() => { onAdd(text.trim()) }}>{t('picker.add')}</button>
     </>}
   </div>
 }

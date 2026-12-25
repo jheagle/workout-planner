@@ -42,7 +42,6 @@
   "log.loading": "Loading your exercises...",
   "log.loadFailed": "Couldn't load your exercises. Close the app and open it again.",
   "log.nothingToday": "Nothing logged today yet.",
-  "log.remove": "Remove",
   "log.removeLine": "Remove {name}, {line}",
   "log.confirmRemove": "Remove this line?",
   "log.removeFailed": "Couldn't remove it from this phone. Try again.",

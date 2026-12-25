@@ -49,14 +49,14 @@ export default function AddExercise({ typed, exercises, onAdd, onChosen, onCance
     }
   }
 
-  return <form aria-label={t('picker.add')} className="grid gap-4" onSubmit={event => { event.preventDefault(); void add() }}>
+  return <form aria-label={t('picker.add')} className="card grid gap-4" onSubmit={event => { event.preventDefault(); void add() }}>
     <div>
-      <label htmlFor={id}>{t('addExercise.name')}</label>
+      <label htmlFor={id} className="field-label">{t('addExercise.name')}</label>
       <input ref={field} id={id} className="w-full" autoComplete="off" value={text} aria-describedby={`${id}-problem`} aria-invalid={problem !== ''} onChange={event => { setText(event.target.value) }} />
       <p id={`${id}-problem`} role="alert" className="font-semibold">{problem}</p>
     </div>
     <div className="flex gap-4">
-      <button type="submit" className="flex-1 font-semibold" aria-disabled={adding}>{t('addExercise.add')}</button>
+      <button type="submit" className="button-main flex-1" aria-disabled={adding}>{t('addExercise.add')}</button>
       <button type="button" className="flex-1" onClick={onCancel}>{t('addExercise.cancel')}</button>
     </div>
   </form>

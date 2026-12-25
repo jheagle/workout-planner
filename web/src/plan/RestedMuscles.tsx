@@ -16,7 +16,7 @@ const lastWorked = (days: number): string => {
 function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
   return <ul>
     {muscles.map(({ muscleId, name, daysSinceLastWorked }) => <li key={muscleId} className="flex justify-between gap-4 py-1">
-      <span>{name}</span> <span className="shrink-0 text-neutral-600">{lastWorked(daysSinceLastWorked)}</span>
+      <span>{name}</span> <span className="shrink-0 text-muted">{lastWorked(daysSinceLastWorked)}</span>
     </li>)}
   </ul>
 }

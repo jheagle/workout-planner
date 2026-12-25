@@ -48,9 +48,9 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   const exercises = day?.exercises ?? []
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
-    return <div className="flex items-center justify-between gap-4">
+    return <div className="card flex items-center justify-between gap-4">
       <p>{t('plan.today', { count: exercises.length })}</p>
-      <button type="button" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
+      <button type="button" className="button-tint shrink-0" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
     </div>
   }
 
@@ -69,22 +69,23 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   const unit = readPreferredUnit()
   const left = exercises.filter(({ exercise_id }) => !logged.has(exercise_id)).length
 
-  return <section aria-label={t('plan.label')} className="grid gap-2 rounded-lg border border-neutral-300 p-3">
+  return <section aria-label={t('plan.label')} className="card flex flex-col gap-3">
     <h3 className="font-semibold">{formatPlannedDay(day)}</h3>
-    <ol className="grid gap-3">
+    <ol className="divide-y divide-rule">
       {exercises.map(exercise => {
         const { exercise_id: exerciseId, name } = exercise
         const isLogged = logged.has(exerciseId)
         const isOpen = openId === exerciseId
         const action = isOpen ? t('plan.cancel') : isLogged ? t('plan.addLine') : t('plan.change')
-        return <li key={exerciseId} className="grid gap-1">
-          <span>{formatPlannedExercise(exercise, unit)}</span>
+        return <li key={exerciseId} className="grid gap-2 py-3">
+          <span className="tabular-nums">{formatPlannedExercise(exercise, unit)}</span>
           <span className="flex flex-wrap items-center gap-2">
-            {isLogged && <span className="me-2 font-semibold">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
-            {!isLogged && !isOpen && <button type="button" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}
+            {isLogged && <span className="me-2 font-semibold text-accent">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
+            {!isLogged && !isOpen && <button type="button" className="button-tint" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}
             <button
               id={`${id}-${exerciseId}`}
               type="button"
+              className="button-quiet"
               aria-label={t('plan.action', { action, name })}
               aria-expanded={isOpen}
               onClick={() => {
@@ -93,15 +94,15 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
               }}
             >{action}</button>
           </span>
-          {isOpen && <div className="my-2 border-s-4 border-neutral-300 ps-3">{form(exercise, () => {
+          {isOpen && <div className="my-2 border-s-4 border-rule ps-3">{form(exercise, () => {
             setOpenId(undefined)
             setClosedId(exerciseId)
           })}</div>}
         </li>
       })}
     </ol>
-    <p role="status">{left === 0 ? t('plan.allDone') : t('plan.left', { count: left })}</p>
-    <p role="alert" className="font-semibold">{problem}</p>
-    <button type="button" className="justify-self-start" onClick={onStop}>{t(left === 0 ? 'plan.close' : 'plan.stop')}</button>
+    <p role="status" className="text-sm text-muted">{left === 0 ? t('plan.allDone') : t('plan.left', { count: left })}</p>
+    <p role="alert" className="font-semibold empty:-mt-3">{problem}</p>
+    <button type="button" className="button-quiet -ms-3 self-start" onClick={onStop}>{t(left === 0 ? 'plan.close' : 'plan.stop')}</button>
   </section>
 }
