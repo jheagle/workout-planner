@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Row } from '../changes/types.ts'
 import type { Workout } from '../records/types.ts'
+import { BackupProblem } from './BackupProblem.ts'
 import { makeBackup } from './makeBackup.ts'
 import { readBackup } from './readBackup.ts'
 import { workoutsToCsv } from './workoutsToCsv.ts'
@@ -17,13 +18,13 @@ test('a backup reads back the same, tables this app has never heard of too', () 
 
 test('refuses what is not a whole, sound backup, and says why', () => {
   const text = makeBackup({ workouts: [squat] }, now)
-  expect(() => readBackup(text.slice(0, -20))).toThrow('part of it is missing')
-  expect(() => readBackup(' \n')).toThrow('empty')
-  expect(() => readBackup(workoutsToCsv([squat], new Map()))).toThrow('This is the spreadsheet')
-  for (const other of ['[]', '{"workoutPlanner":1,"entries":[]}', 'null']) expect(() => readBackup(other)).toThrow("isn't a backup")
-  expect(() => readBackup(text.replace('"workoutPlannerBackup": 1', '"workoutPlannerBackup": 2'))).toThrow('Update the app')
+  expect(() => readBackup(text.slice(0, -20))).toThrow(new BackupProblem('incomplete'))
+  expect(() => readBackup(' \n')).toThrow(new BackupProblem('empty'))
+  expect(() => readBackup(workoutsToCsv([squat], new Map()))).toThrow(new BackupProblem('spreadsheet'))
+  for (const other of ['[]', '{"workoutPlanner":1,"entries":[]}', 'null']) expect(() => readBackup(other)).toThrow(new BackupProblem('notBackup'))
+  expect(() => readBackup(text.replace('"workoutPlannerBackup": 1', '"workoutPlannerBackup": 2'))).toThrow(new BackupProblem('newer'))
   for (const wrong of [{ _id: 'x' }, { date: 'today' }, { reps: -1 }, { weight: 'heavy' }, { unit: 'stone' }, { exercise_id: 5 }, { type: 'nap' }]) {
-    expect(() => readBackup(makeBackup({ workouts: [plank, { ...squat, ...wrong } as Workout] }, now))).toThrow('record 2 of workouts')
+    expect(() => readBackup(makeBackup({ workouts: [plank, { ...squat, ...wrong } as Workout] }, now))).toThrow(new BackupProblem('record', { table: 'workouts', record: 2 }))
   }
 })
 
@@ -36,7 +37,7 @@ test.each([
 ])('checks the records of %s', (table, values, wrong) => {
   const row = { _id: id('1'), ...values } as Row
   expect(readBackup(makeBackup({ [table]: [row] }, now))).toEqual({ [table]: [row] })
-  expect(() => readBackup(makeBackup({ [table]: [{ ...row, ...wrong }] }, now))).toThrow(`record 1 of ${table}`)
+  expect(() => readBackup(makeBackup({ [table]: [{ ...row, ...wrong }] }, now))).toThrow(new BackupProblem('record', { table, record: 1 }))
 })
 
 test('the spreadsheet has names, in the order it was done, and nothing in it runs', () => {

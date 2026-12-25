@@ -1,5 +1,6 @@
 import type { Row } from '../changes/types.ts'
 import { workoutTypes } from '../records/workoutTypes.ts'
+import { BackupProblem } from './BackupProblem.ts'
 import { BACKUP_VERSION, CSV_COLUMNS } from './types.ts'
 import type { Tables } from './types.ts'
 
@@ -37,31 +38,31 @@ const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
 }
 
 const parse = (text: string): unknown => {
-  if (text.trim() === '') throw new Error('This file is empty.')
-  if (text.startsWith(CSV_COLUMNS.join(','))) throw new Error('This is the spreadsheet (.csv). Pick the backup, which ends in .json.')
+  if (text.trim() === '') throw new BackupProblem('empty')
+  if (text.startsWith(CSV_COLUMNS.join(','))) throw new BackupProblem('spreadsheet')
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error("This isn't a backup, or part of it is missing.")
+    throw new BackupProblem('incomplete')
   }
 }
 
 /**
  * Read a backup file. It's all or nothing: a damaged file gives nothing.
  * @param text - What makeBackup wrote.
- * @throws When it isn't one, a newer app made it, or a record in it can't be right. The message is fit to show.
+ * @throws BackupProblem when it isn't one, a newer app made it, or a record in it can't be right.
  */
 export const readBackup = (text: string): Tables => {
   const backup = parse(text)
   if (!isRecord(backup) || typeof backup.workoutPlannerBackup !== 'number' || !isRecord(backup.tables)) {
-    throw new Error("This file isn't a backup from the workout planner.")
+    throw new BackupProblem('notBackup')
   }
-  if (backup.workoutPlannerBackup > BACKUP_VERSION) throw new Error('A newer version of the app made this backup. Update the app first.')
+  if (backup.workoutPlannerBackup > BACKUP_VERSION) throw new BackupProblem('newer')
   return Object.fromEntries(Object.entries(backup.tables).map(([table, rows]) => {
-    if (!Array.isArray(rows)) throw new Error(`This backup is damaged: ${table} isn't a list.`)
+    if (!Array.isArray(rows)) throw new BackupProblem('notList', { table })
     rows.forEach((row: unknown, index) => {
       if (!isRecord(row) || !isId(row._id) || (Object.hasOwn(CHECKS, table) && !CHECKS[table]?.(row))) {
-        throw new Error(`This backup is damaged: record ${String(index + 1)} of ${table} can't be read.`)
+        throw new BackupProblem('record', { table, record: index + 1 })
       }
     })
     return [table, rows as Row[]]

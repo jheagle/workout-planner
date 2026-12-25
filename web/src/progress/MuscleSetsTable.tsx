@@ -3,8 +3,10 @@ import { useId } from 'react'
 import type { DateString } from '../../../core/src/dates/types'
 import type { MuscleWeeks } from '../../../core/src/progress/types'
 import { WEEKLY_SET_TARGET } from '../../../core/src/rules/musclePriority'
-import { formatDay } from './formatDay'
+import { LOCALE } from '../text/locale'
+import { t } from '../text/t'
 import './progress.css'
+import { shortMonth } from './shortMonth'
 
 type Props = {
   muscles: MuscleWeeks[],
@@ -33,28 +35,27 @@ export default function MuscleSetsTable({ muscles, weeks }: Props): ReactNode {
       const cells = weeks.map(week => ({ week, sets: worked.find(each => each.week === week)?.sets ?? 0 }))
       return { name, cells, total: cells.reduce((sum, { sets }) => sum + sets, 0) }
     })
-    .toSorted((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'en'))
+    .toSorted((a, b) => b.total - a.total || a.name.localeCompare(b.name, LOCALE))
 
   return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
-    <figcaption id={titleId} className="font-semibold">Sets a week for each muscle</figcaption>
+    <figcaption id={titleId} className="font-semibold">{t('muscleSets.title')}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
-      The target is {WEEKLY_SET_TARGET}. A set counts for less on a muscle that only helps. Weeks start on Monday.
+      {t('muscleSets.about', { target: WEEKLY_SET_TARGET })}
     </p>
     <ul className="flex flex-wrap gap-x-4 text-sm text-(--chart-ink-quiet)">
-      <li><span aria-hidden="true" className="sets-some mr-1 inline-block size-3 align-middle" />Under {WEEKLY_SET_TARGET / 2}</li>
-      <li><span aria-hidden="true" className="sets-half mr-1 inline-block size-3 align-middle" />{WEEKLY_SET_TARGET / 2} or more</li>
-      <li><span aria-hidden="true" className="sets-target mr-1 inline-block size-3 align-middle" />Target reached</li>
+      <li><span aria-hidden="true" className="sets-some mr-1 inline-block size-3 align-middle" />{t('muscleSets.under', { sets: WEEKLY_SET_TARGET / 2 })}</li>
+      <li><span aria-hidden="true" className="sets-half mr-1 inline-block size-3 align-middle" />{t('muscleSets.orMore', { sets: WEEKLY_SET_TARGET / 2 })}</li>
+      <li><span aria-hidden="true" className="sets-target mr-1 inline-block size-3 align-middle" />{t('muscleSets.reached')}</li>
     </ul>
     <table className="w-full max-w-3xl table-fixed border-separate border-spacing-px text-xs">
       <thead>
         <tr>
-          <th scope="col" className="w-28 text-left align-bottom font-normal sm:w-56">Muscle</th>
+          <th scope="col" className="w-28 text-left align-bottom font-normal sm:w-56">{t('muscleSets.muscle')}</th>
           {weeks.map((week, index) => {
-            const [month, day] = formatDay(week).split(' ')
             // A phone has no room for the month in every column, so it's seen only where it changes
             const isNewMonth = week.slice(0, 7) !== weeks[index - 1]?.slice(0, 7)
             return <th key={week} scope="col" className="relative align-bottom font-normal text-(--chart-ink-quiet)">
-              <span className={isNewMonth ? 'block' : 'sr-only'}>{month} </span>{day}
+              <span className={isNewMonth ? 'block' : 'sr-only'}>{shortMonth(week)} </span>{Number(week.slice(8))}
             </th>
           })}
         </tr>

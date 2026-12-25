@@ -5,6 +5,8 @@ import type { TrainingWeek } from '../../../core/src/progress/types'
 import { formatMonth } from './formatMonth'
 import './progress.css'
 import { useWidth } from './useWidth'
+import { t } from '../text/t'
+import { tNodes } from '../text/tNodes'
 
 const HEIGHT = 180
 const EDGE = { top: 8, right: 12, bottom: 24, left: 40 }
@@ -22,7 +24,7 @@ type Props = {
 
 /** In words: '2 days lifting, 1 day other activity'. */
 const inWords = ({ lifting, otherOnly }: TrainingWeek): string =>
-  `${String(lifting)} ${lifting === 1 ? 'day' : 'days'} lifting, ${String(otherOnly)} ${otherOnly === 1 ? 'day' : 'days'} other activity`
+  t('days.details', { lifting: t('days.liftingDays', { count: lifting }), other: t('days.otherDays', { count: otherOnly }) })
 
 /** The days trained in each week, as bars: lifting below, days with only something else on top. */
 export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNode {
@@ -49,9 +51,11 @@ export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNod
   }
 
   return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
-    <figcaption id={titleId} className="font-semibold">Training days a week</figcaption>
+    <figcaption id={titleId} className="font-semibold">{t('days.title')}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
-      <strong className="text-base text-(--chart-ink)">{shown.lifting + shown.otherOnly} of 7</strong> in the week of {shown.week}: {inWords(shown)}
+      {tNodes('days.reading', {
+        days: <strong className="text-base text-(--chart-ink)">{t('days.ofWeek', { days: shown.lifting + shown.otherOnly })}</strong>
+      }, { week: shown.week, details: inWords(shown) })}
     </p>
     <div ref={ref} className="relative focus-within:outline-2 focus-within:outline-(--chart-series)">
       {/* The numbers are in the slider's text and in the table, so the drawing itself is skipped by screen readers */}
@@ -78,8 +82,8 @@ export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNod
       <input
         type="range"
         className="sr-only"
-        aria-label="Week in Training days a week"
-        aria-valuetext={`Week of ${shown.week}: ${inWords(shown)}`}
+        aria-label={t('days.weekIn', { title: t('days.title') })}
+        aria-valuetext={t('days.weekReading', { week: shown.week, details: inWords(shown) })}
         min={0}
         max={weeks.length - 1}
         value={index}
@@ -87,14 +91,14 @@ export default function TrainingDaysChart({ weeks, lastOther }: Props): ReactNod
       />
     </div>
     <ul className="flex flex-wrap gap-x-4 text-sm text-(--chart-ink-quiet)">
-      <li><span aria-hidden="true" className="mr-1 inline-block size-3 bg-(--chart-series) align-middle" />Lifting</li>
-      <li><span aria-hidden="true" className="mr-1 inline-block size-3 bg-(--chart-other) align-middle" />Only other activity</li>
+      <li><span aria-hidden="true" className="mr-1 inline-block size-3 bg-(--chart-series) align-middle" />{t('days.lifting')}</li>
+      <li><span aria-hidden="true" className="mr-1 inline-block size-3 bg-(--chart-other) align-middle" />{t('days.onlyOther')}</li>
     </ul>
-    {lastOther && <p className="text-sm text-(--chart-ink-quiet)">Other activity is known up to {lastOther}.</p>}
+    {lastOther && <p className="text-sm text-(--chart-ink-quiet)">{t('days.knownTo', { date: lastOther })}</p>}
     <details className="text-sm">
-      <summary>Show as a table</summary>
+      <summary>{t('chart.table')}</summary>
       <table className="tabular-nums">
-        <thead><tr><th scope="col">Week of</th><th scope="col">Lifting</th><th scope="col">Only other</th></tr></thead>
+        <thead><tr><th scope="col">{t('days.weekOf')}</th><th scope="col">{t('days.lifting')}</th><th scope="col">{t('days.onlyOtherShort')}</th></tr></thead>
         <tbody>
           {weeks.map(({ week, lifting, otherOnly }) => <tr key={week}>
             <th scope="row" className="pr-4 font-normal">{week}</th>

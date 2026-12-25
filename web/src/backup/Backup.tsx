@@ -5,7 +5,9 @@ import { localDate } from '../../../core/src/dates/localDate'
 import { exportCsv } from '../data/backup/exportCsv'
 import { importBackup } from '../data/backup/importBackup'
 import { readLastBackup } from '../data/backup/lastBackup'
+import { backupProblemText } from './backupProblemText'
 import { downloadText } from './downloadText'
+import { t } from '../text/t'
 import { saveBackupFile } from './saveBackupFile'
 
 /** After this long, it's time for a new one. */
@@ -20,44 +22,44 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
   const today = localDate()
   const isDue = !last || daysBetween(last, today) >= REMIND_AFTER_DAYS
 
-  const attempt = async (work: () => Promise<string>, failed: string): Promise<void> => {
+  const attempt = async (work: () => Promise<string>, failed: (reason: string) => string): Promise<void> => {
     setMessage('')
     setProblem('')
     try {
       setMessage(await work())
     } catch (error) {
-      setProblem(`${failed} ${error instanceof Error ? error.message : ''}`.trim())
+      setProblem(failed(backupProblemText(error)).trim())
     }
   }
 
   const save = (): Promise<void> => attempt(async () => {
     await saveBackupFile()
-    return 'Backup made. Keep the file somewhere other than this phone.'
-  }, "Couldn't make the backup.")
+    return t('backup.saved')
+  }, reason => t('backup.saveFailed', { reason }))
 
   const saveCsv = (): Promise<void> => attempt(async () => {
     downloadText(`workouts-spreadsheet-${today}.csv`, 'text/csv', await exportCsv())
-    return "Spreadsheet made. It's for reading: only a backup can be put back."
-  }, "Couldn't make the spreadsheet.")
+    return t('backup.savedCsv')
+  }, reason => t('backup.saveCsvFailed', { reason }))
 
   const restore = (file: File): Promise<void> => attempt(async () => {
     const { added, already } = await importBackup(await file.text())
-    if (added === 0) return `Nothing to put back: everything in this file (${String(already)}) is here already.`
+    if (added === 0) return t('backup.nothingNew', { count: already })
     onRestored()
-    return `Put back ${String(added)} ${added === 1 ? 'entry' : 'entries'}. Today's are on the Today screen. Older ones show as "Last time" when you pick the exercise.`
-  }, `Nothing was changed. ${file.name}, ${String(file.size)} bytes:`)
+    return t('backup.restored', { count: added })
+  }, reason => t('backup.restoreFailed', { file: file.name, size: file.size, reason }))
 
   return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">
-    <h2 id={`${fileId}-heading`} className="text-xl font-semibold">Backup</h2>
+    <h2 id={`${fileId}-heading`} className="text-xl font-semibold">{t('backup.title')}</h2>
     <p>
-      Your workouts are only on this phone. Clearing the browser's data or losing the phone loses them.{' '}
-      {last ? `Last backup: ${last}.` : 'No backup made here yet.'}{isDue && <strong> Time to make one.</strong>}
+      {t('backup.about')}{' '}
+      {last ? t('backup.last', { date: last }) : t('backup.none')}{isDue && <strong> {t('backup.due')}</strong>}
     </p>
-    <button type="button" onClick={() => { void save() }}>Save a backup</button>
-    <button type="button" onClick={() => { void saveCsv() }}>Save as a spreadsheet (CSV)</button>
-    <p>Anyone who has these files can read them.</p>
+    <button type="button" onClick={() => { void save() }}>{t('backup.save')}</button>
+    <button type="button" onClick={() => { void saveCsv() }}>{t('backup.saveCsv')}</button>
+    <p>{t('backup.warning')}</p>
     <div>
-      <label htmlFor={fileId}>Put back a backup (the .json file)</label>
+      <label htmlFor={fileId}>{t('backup.restore')}</label>
       <input
         id={fileId}
         // No accept: a phone that doesn't know a .json file is JSON may leave it out of its list
