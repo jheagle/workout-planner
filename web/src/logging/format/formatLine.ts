@@ -1,6 +1,8 @@
 import type { LoggedLine } from '../../../../core/src/logging/types'
 import { showWeight } from '../../../../core/src/units/showWeight'
 import type { WeightUnit } from '../../../../core/src/units/types'
+import { t } from '../../text/t'
+import { withWeight } from '../../text/withWeight'
 
 /**
  * One logged line, its weight in the viewer's unit and, when it was lifted in the other, that in brackets:
@@ -10,6 +12,8 @@ import type { WeightUnit } from '../../../../core/src/units/types'
  */
 export const formatLine = ({ sets = 1, reps, seconds, weight }: LoggedLine, preferredUnit: WeightUnit): string => {
   const shown = showWeight(weight, preferredUnit)
-  const load = shown ? ` at ${shown.text}${shown.entered ? ` (${shown.entered})` : ''}` : ''
-  return `${String(sets)} x ${seconds === undefined ? String(reps ?? '?') : `${String(seconds)} seconds`}${load}`
+  const line = seconds === undefined
+    ? t('line.reps', { sets, reps: reps ?? '?' })
+    : t('line.seconds', { sets, seconds })
+  return shown ? withWeight(line, shown) : line
 }

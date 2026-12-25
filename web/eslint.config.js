@@ -9,7 +9,7 @@ import reactDom from 'eslint-plugin-react-dom'
 import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 
 /** Folders whose text is all in src/text/en.json. Add each one as its text moves there (WP-61). */
-const IN_CATALOG = ['src/App.tsx', 'src/{components,intro,offline,privacy,screens}/**/*.tsx']
+const IN_CATALOG = ['src/App.tsx', 'src/{components,intro,logging,offline,plan,privacy,screens}/**/*.tsx']
 const USE_CATALOG = 'Put text for people in src/text/en.json, and use t().'
 
 export default defineConfig([
@@ -43,6 +43,8 @@ export default defineConfig([
       'no-restricted-syntax': ['error',
         { selector: 'JSXText[value=/[a-z]/i]', message: USE_CATALOG },
         { selector: 'JSXAttribute[name.name=/^(aria-label|alt|label|placeholder|title)$/] > Literal', message: USE_CATALOG },
+        { selector: 'JSXAttribute[name.name=/^(aria-label|alt|label|placeholder|title)$/] > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/[a-z]{2}/i]', message: USE_CATALOG },
+        { selector: 'CallExpression[callee.name=/^set(Message|Problem|Saved)$/] > :matches(Literal[value=/[a-z]/i], TemplateLiteral:has(TemplateElement[value.raw=/[a-z]{2}/i]))', message: USE_CATALOG },
         { selector: 'JSXExpressionContainer > ConditionalExpression > Literal[value=/^[A-Z].*[a-z]/]', message: USE_CATALOG },
       ],
     }

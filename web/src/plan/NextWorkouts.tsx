@@ -8,10 +8,11 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
+import { t } from '../text/t'
 
 function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
   if (plannedExercises.length === 0) {
-    return <p>No exercises planned</p>
+    return <p>{t('plan.noExercises')}</p>
   }
   return <ol>
     {plannedExercises.map(
@@ -64,13 +65,13 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
   }, [version])
 
   if (loading) {
-    return <p>Loading...</p>
+    return <p>{t('plan.loading')}</p>
   }
   if (error) {
     // Let's not show these system errors to the user, but worth considering logging someplace perhaps.
     // But it could also just mean they are offline and not cached which is not an error.
     // return <p>Error: {error}</p>
-    return <p>Unable to load plans.</p>
+    return <p>{t('plan.loadFailed')}</p>
   }
 
   const preferredUnit = readPreferredUnit()
@@ -84,20 +85,20 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
           {(plannedDay.exercises ?? []).length > 0 && <button
             type="button"
             className="justify-self-start"
-            aria-label={`Do this workout: ${plannedDay.date}`}
+            aria-label={t('plan.doDay', { date: plannedDay.date })}
             onClick={() => { onStart(plannedDay.date) }}
-          >Do this workout</button>}
+          >{t('plan.do')}</button>}
         </article>
       }
     )
-    : <p>No plan saved yet</p>
+    : <p>{t('plan.none')}</p>
 }
 
 /** The next days of the user's plan. */
 export default function NextWorkouts({ version = 0, onStart }: NextWorkoutsProps): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section className="grid gap-2">
-    <h2 className="text-xl font-semibold">Next planned workouts</h2>
+    <h2 className="text-xl font-semibold">{t('plan.next')}</h2>
     <PlannedDayList version={version} onStart={onStart} />
   </section>
 }

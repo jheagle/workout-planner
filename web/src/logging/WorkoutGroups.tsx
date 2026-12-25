@@ -10,6 +10,7 @@ import { readExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { saveExercise } from '../data/exercises/saveExercise'
 import WorkoutGroup from './WorkoutGroup'
+import { t } from '../text/t'
 
 type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries: SavedEntry[] }
 
@@ -36,8 +37,8 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
     return () => { isMounted = false }
   }, [])
 
-  if (failed) return <p role="alert">Couldn't load your exercises. Close the app and open it again.</p>
-  if (!loaded) return <p>Loading your exercises...</p>
+  if (failed) return <p role="alert">{t('log.loadFailed')}</p>
+  if (!loaded) return <p>{t('log.loading')}</p>
 
   const changeEntries = (change: (entries: SavedEntry[]) => SavedEntry[]): void => {
     setLoaded(current => current && { ...current, entries: change(current.entries) })

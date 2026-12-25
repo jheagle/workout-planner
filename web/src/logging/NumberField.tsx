@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useId } from 'react'
+import { t } from '../text/t'
 
 type NumberFieldProps = {
   label: string,
@@ -22,7 +23,7 @@ export default function NumberField({ label, value, step, min, onChange }: Numbe
   return <div>
     <label htmlFor={id}>{label}</label>
     <div className="flex gap-2">
-      <button type="button" className="w-14 text-xl" aria-label={`Less: ${label}`} onClick={() => { change(-step) }}>−</button>
+      <button type="button" className="w-14 text-xl" aria-label={t('log.less', { label })} onClick={() => { change(-step) }}>−</button>
       <input
         id={id}
         className="w-full min-w-0 flex-1 text-center text-xl"
@@ -33,7 +34,7 @@ export default function NumberField({ label, value, step, min, onChange }: Numbe
         onChange={event => { onChange(event.target.value) }}
         onFocus={event => { event.target.select() }}
       />
-      <button type="button" className="w-14 text-xl" aria-label={`More: ${label}`} onClick={() => { change(step) }}>+</button>
+      <button type="button" className="w-14 text-xl" aria-label={t('log.more', { label })} onClick={() => { change(step) }}>+</button>
     </div>
   </div>
 }

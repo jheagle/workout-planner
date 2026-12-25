@@ -4,6 +4,7 @@ import { filterExercises } from '../../../core/src/exercises/filterExercises'
 import { searchExercises } from '../../../core/src/exercises/searchExercises'
 import type { LoggingExercise } from '../../../core/src/logging/types'
 import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
+import { t } from '../text/t'
 
 export type ExerciseGroup = {
   /** Shown above the group. Without it, its exercises are just in the list. */
@@ -125,13 +126,13 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
         setIsOpen(true)
       }}
     >
-      <option value={ANY}>Any</option>
+      <option value={ANY}>{t('picker.any')}</option>
       {choices.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
     </select>
   </div>
 
   return <div onBlur={onBlur}>
-    <label htmlFor={`${id}-field`}>Exercise</label>
+    <label htmlFor={`${id}-field`}>{t('picker.exercise')}</label>
     <input
       ref={field}
       id={`${id}-field`}
@@ -145,17 +146,17 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
       autoCorrect="off"
       spellCheck={false}
       enterKeyHint="done"
-      placeholder={chosenName || 'Type to search, or tap for the list'}
+      placeholder={chosenName || t('picker.hint')}
       value={isOpen ? text : chosenName}
       onClick={open}
       onChange={event => { search(event.target.value) }}
       onKeyDown={onKeyDown}
     />
     {(isOpen || isFiltered) && <div className="mt-2 grid grid-cols-2 gap-2" onPointerDown={() => { isPressing.current = document.activeElement === field.current }}>
-      {filter('Muscle', muscle, setMuscle, filters.muscles)}
-      {filter('Equipment', equipment, setEquipment, [{ _id: NO_EQUIPMENT, name: 'No equipment' }, ...filters.equipment])}
+      {filter(t('picker.muscle'), muscle, setMuscle, filters.muscles)}
+      {filter(t('picker.equipment'), equipment, setEquipment, [{ _id: NO_EQUIPMENT, name: t('picker.noEquipment') }, ...filters.equipment])}
     </div>}
-    <div id={`${id}-list`} role="listbox" aria-label="Exercises" tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-md border">
+    <div id={`${id}-list`} role="listbox" aria-label={t('picker.list')} tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-md border">
       {isOpen && shown.map(({ label, exercises }) => <div key={label ?? ''} role={label ? 'group' : 'presentation'} aria-label={label}>
         {label && <div aria-hidden className="px-3 pt-3 text-sm font-semibold">{label}</div>}
         {exercises.map(exercise => <button
@@ -172,12 +173,12 @@ export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoo
     </div>
     <p role="status" className={options.length > 0 ? 'sr-only' : 'mt-2'}>
       {isOpen && (text.trim() !== '' || isFiltered) && (options.length > 0
-        ? `${String(options.length)} found`
-        : `Nothing fits${text.trim() === '' ? '' : ` "${text.trim()}"`}${isFiltered ? ' with these filters' : ''}.`)}
+        ? t('picker.found', { count: options.length })
+        : t(text.trim() === '' ? 'picker.nothingWithFilters' : isFiltered ? 'picker.nothingFiltered' : 'picker.nothing', { text: text.trim() }))}
     </p>
     {onAdd && <>
-      {isOpen && <p className="mt-2">Don&apos;t see the exercise you need?</p>}
-      <button type="button" className="mt-2 w-full" onMouseDown={keepFocus} onClick={() => { onAdd(text.trim()) }}>Add your own exercise</button>
+      {isOpen && <p className="mt-2">{t('picker.missing')}</p>}
+      <button type="button" className="mt-2 w-full" onMouseDown={keepFocus} onClick={() => { onAdd(text.trim()) }}>{t('picker.add')}</button>
     </>}
   </div>
 }

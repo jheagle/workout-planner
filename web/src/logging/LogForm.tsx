@@ -15,6 +15,7 @@ import AddExercise from './AddExercise'
 import type { ExerciseGroup } from './ExercisePicker'
 import ExercisePicker from './ExercisePicker'
 import NumberField from './NumberField'
+import { t } from '../text/t'
 
 /** The usual smallest step up on the equipment. */
 const WEIGHT_STEP: Record<WeightUnit, number> = { kg: 2.5, lbs: 5 }
@@ -92,17 +93,17 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     const read = readLine(fields)
     setSaved('')
     if ('problem' in read) {
-      setProblem(read.problem)
+      setProblem(t(`log.problem.${read.problem}`))
       return
     }
     setProblem('')
     setSaving(true)
     try {
       await onSave(exercise, read.line)
-      setSaved(`Saved ${exercise.name}: ${formatLine(read.line, readPreferredUnit())}.`)
+      setSaved(t('log.saved', { name: exercise.name, line: formatLine(read.line, readPreferredUnit()) }))
       setFields(lineFields(startingLine(lastSession, [...todayLines(exercise), read.line]), fields.unit))
     } catch {
-      setProblem("Couldn't save on this phone. Your numbers are still here, so try again.")
+      setProblem(t('log.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -112,8 +113,8 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
   const groups: ExerciseGroup[] = only
     ? [
         { exercises: [only.exercise] },
-        { label: 'Similar', exercises: similar },
-        { label: 'All the others', exercises: exercises.filter(each => each._id !== only.exercise._id && !similar.includes(each)) }
+        { label: t('log.similar'), exercises: similar },
+        { label: t('log.others'), exercises: exercises.filter(each => each._id !== only.exercise._id && !similar.includes(each)) }
       ]
     : [{ exercises }]
 
@@ -124,7 +125,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
       onAdd={onAddExercise}
       onChosen={(chosen, isNew) => {
         choose(chosen)
-        setSaved(isNew ? `Added ${chosen.name}.` : `${chosen.name} was in the list already.`)
+        setSaved(t(isNew ? 'addExercise.added' : 'addExercise.existed', { name: chosen.name }))
         setAdding(undefined)
       }}
       onCancel={() => {
@@ -134,13 +135,13 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     />
   }
 
-  return <form ref={form} tabIndex={-1} aria-label={only && `Log ${only.exercise.name}`} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
+  return <form ref={form} tabIndex={-1} aria-label={only && t('log.form', { name: only.exercise.name })} className="grid gap-4 outline-none" onSubmit={event => { event.preventDefault(); void save() }}>
     <div data-tour={only ? undefined : 'log'}>
       <ExercisePicker
         groups={groups}
         filters={filters}
         chosen={exercise}
-        nameOf={({ _id, name }) => _id === only?.exercise._id ? `${name} (planned)` : name}
+        nameOf={({ _id, name }) => _id === only?.exercise._id ? t('log.planned', { name }) : name}
         onChoose={choose}
         onAdd={onAddExercise && setAdding}
       />
@@ -148,24 +149,24 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     {exercise && <div ref={numbers} tabIndex={-1} role="group" aria-label={exercise.name} className="grid gap-4 outline-none">
       <p>
         {lastSession
-          ? `Last time, ${lastSession.date}: ${lastSession.lines.map(line => formatLine(line, readPreferredUnit())).join(', ')}`
-          : 'No earlier session.'}
+          ? t('log.lastTime', { date: lastSession.date, lines: lastSession.lines.map(line => formatLine(line, readPreferredUnit())).join(', ') })
+          : t('log.noEarlier')}
       </p>
-      <NumberField label={`Weight in ${fields.unit}, empty for bodyweight`} value={fields.weight} step={WEIGHT_STEP[fields.unit]} min={0} onChange={weight => { update({ weight }) }} />
+      <NumberField label={t('log.weight', { unit: t(`units.${fields.unit}`) })} value={fields.weight} step={WEIGHT_STEP[fields.unit]} min={0} onChange={weight => { update({ weight }) }} />
       <fieldset className="flex gap-6">
-        <legend className="sr-only">Weight unit</legend>
+        <legend className="sr-only">{t('log.unit')}</legend>
         {(['kg', 'lbs'] as const).map(unit => <label key={unit} className="flex min-h-11 items-center gap-2">
           <input type="radio" name={`${id}-unit`} checked={fields.unit === unit} onChange={() => { update({ unit }) }} />
-          {unit}
+          {t(`units.${unit}`)}
         </label>)}
       </fieldset>
-      <NumberField label="Sets" value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
-      <NumberField label={fields.timed ? 'Seconds' : 'Reps'} value={fields.count} step={fields.timed ? SECONDS_STEP : 1} min={1} onChange={count => { update({ count }) }} />
+      <NumberField label={t('log.sets')} value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
+      <NumberField label={t(fields.timed ? 'log.seconds' : 'log.reps')} value={fields.count} step={fields.timed ? SECONDS_STEP : 1} min={1} onChange={count => { update({ count }) }} />
       <label className="flex min-h-11 items-center gap-2">
         <input type="checkbox" checked={fields.timed} onChange={event => { update({ timed: event.target.checked, count: '' }) }} />
-        Timed hold
+        {t('log.timed')}
       </label>
-      <button type="submit" className="min-h-14 text-xl font-semibold" aria-disabled={saving}>Save</button>
+      <button type="submit" className="min-h-14 text-xl font-semibold" aria-disabled={saving}>{t('log.save')}</button>
     </div>}
     <p role="status">{saved}</p>
     <p role="alert" className="font-semibold">{problem}</p>

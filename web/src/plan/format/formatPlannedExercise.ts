@@ -2,6 +2,8 @@ import { showWeight } from '../../../../core/src/units/showWeight'
 import type { WeightUnit } from '../../../../core/src/units/types'
 import { workoutWeight } from '../../../../core/src/units/workoutWeight'
 import type { PlannedExercise } from '../types'
+import { t } from '../../text/t'
+import { withWeight } from '../../text/withWeight'
 
 /**
  * One planned exercise in a line, its weight in the viewer's unit and, when the equipment's unit differs, as planned
@@ -12,6 +14,6 @@ import type { PlannedExercise } from '../types'
  */
 export const formatPlannedExercise = (exercise: Omit<PlannedExercise, 'exercise_id'>, preferredUnit: WeightUnit = 'kg'): string => {
   const shown = showWeight(workoutWeight(exercise), preferredUnit)
-  const load = shown ? ` at ${shown.entered ? `${shown.text} (${shown.entered})` : shown.text}` : ''
-  return `${exercise.name}: ${String(exercise.sets)}x${String(exercise.reps)}${load}`
+  const line = t('plan.exercise', { name: exercise.name, sets: exercise.sets, reps: exercise.reps })
+  return shown ? withWeight(line, shown) : line
 }

@@ -2,14 +2,15 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { MusclePriorityStat } from '../../../core/src/records/types'
 import { readMusclePriority } from '../data/plan/readMusclePriority'
+import { t } from '../text/t'
 
 /** Enough for a session, and short enough to read at a glance. */
 const SHOWN = 8
 
 const lastWorked = (days: number): string => {
-  if (days === Infinity) return 'not yet'
-  if (days === 0) return 'today'
-  return days === 1 ? 'yesterday' : `${String(days)} days ago`
+  if (days === Infinity) return t('rested.never')
+  if (days === 0) return t('rested.today')
+  return days === 1 ? t('rested.yesterday') : t('rested.daysAgo', { count: days })
 }
 
 function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
@@ -21,7 +22,7 @@ function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
 }
 
 function Muscles({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
-  if (muscles.length === 0) return <p>Log a workout, and the muscles that are rested show here.</p>
+  if (muscles.length === 0) return <p>{t('rested.empty')}</p>
   const rested = muscles.filter(({ needsPriority }) => needsPriority)
   const others = muscles.filter(({ needsPriority }) => !needsPriority)
   const isDone = ({ weeklySets, weeklyTarget }: MusclePriorityStat): boolean => weeklySets >= weeklyTarget
@@ -31,14 +32,14 @@ function Muscles({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
 
   return <>
     {rested.length === 0
-      ? <p>Everything is resting or done for the week. A good day off.</p>
+      ? <p>{t('rested.none')}</p>
       : <MuscleList muscles={rested.slice(0, SHOWN)} />}
     {rested.length > SHOWN && <details>
-      <summary className="flex min-h-11 cursor-pointer items-center underline">{rested.length - SHOWN} more</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center underline">{t('rested.more', { count: rested.length - SHOWN })}</summary>
       <MuscleList muscles={rested.slice(SHOWN)} />
     </details>}
-    {resting.length > 0 && <p>Still resting: {names(resting)}.</p>}
-    {done.length > 0 && <p>Done for the week: {names(done)}.</p>}
+    {resting.length > 0 && <p>{t('rested.resting', { muscles: names(resting) })}</p>}
+    {done.length > 0 && <p>{t('rested.done', { muscles: names(done) })}</p>}
   </>
 }
 
@@ -60,9 +61,9 @@ export default function RestedMuscles({ version = 0 }: { version?: number }): Re
   }, [version])
 
   return <section className="grid gap-2">
-    <h2 className="text-xl font-semibold">Ready to train</h2>
-    {failed && <p>Unable to load your muscles.</p>}
-    {!failed && !muscles && <p>Loading...</p>}
+    <h2 className="text-xl font-semibold">{t('rested.title')}</h2>
+    {failed && <p>{t('rested.loadFailed')}</p>}
+    {!failed && !muscles && <p>{t('plan.loading')}</p>}
     {muscles && <Muscles muscles={muscles} />}
   </section>
 }
