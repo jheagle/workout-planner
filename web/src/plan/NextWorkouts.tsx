@@ -26,10 +26,12 @@ type NextWorkoutsProps = {
   /** A new number reads the plan again, after it changed. */
   version?: number,
   /** Do this planned day now. */
-  onStart: (day: DateString) => void
+  onStart: (day: DateString) => void,
+  /** Called with how many days are planned, each time they're read. Keep it the same function: a new one reads them again. */
+  onLoaded?: ((days: number) => void) | undefined
 }
 
-function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
+function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +46,7 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
 
         if (isMounted) {
           setPlannedDays(days)
+          onLoaded?.(days.length)
         }
       } catch (err) {
         if (isMounted) {
@@ -62,7 +65,7 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
     return () => {
       isMounted = false
     }
-  }, [version])
+  }, [version, onLoaded])
 
   if (loading) {
     return <p>{t('plan.loading')}</p>
@@ -96,10 +99,10 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
 }
 
 /** The next days of the user's plan. */
-export default function NextWorkouts({ version = 0, onStart }: NextWorkoutsProps): ReactNode {
+export default function NextWorkouts({ version = 0, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section className="grid gap-4">
     <h2 className="text-xl font-semibold">{t('plan.next')}</h2>
-    <PlannedDayList version={version} onStart={onStart} />
+    <PlannedDayList version={version} onStart={onStart} onLoaded={onLoaded} />
   </section>
 }

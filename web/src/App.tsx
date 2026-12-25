@@ -7,8 +7,7 @@ import { isIntroDue, saveIntroSeen } from './intro/introSeen'
 import CopyEntries from './logging/CopyEntries'
 import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
 import WorkoutGroups from './logging/WorkoutGroups'
-import NextWorkouts from './plan/NextWorkouts'
-import RestedMuscles from './plan/RestedMuscles'
+import PlanScreen from './plan/PlanScreen'
 import Privacy from './privacy/Privacy'
 import ProgressCharts from './progress/ProgressCharts'
 import BottomBar from './screens/BottomBar'
@@ -62,10 +61,7 @@ export default function App() {
     <TopBar back={isPrivacy ? beforePrivacy : isSettings ? mainScreen : undefined} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
-        plan: <>
-          <RestedMuscles version={dataVersion} />
-          <NextWorkouts version={dataVersion} onStart={startDay} />
-        </>,
+        plan: <PlanScreen version={dataVersion} onStart={startDay} />,
         today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} />,
         progress: <ProgressCharts version={dataVersion} />
       }} />
