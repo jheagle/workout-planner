@@ -94,7 +94,7 @@ test('another day can be done today, from the Plan screen', async () => {
 
 test('nothing planned shows nothing', async () => {
   render(<App />)
-  expect(await screen.findByText('Nothing logged today yet.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Log your first exercise' })).toBeInTheDocument()
   expect(screen.queryByText(/^Planned for today/)).not.toBeInTheDocument()
 })
 

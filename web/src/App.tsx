@@ -69,7 +69,6 @@ export default function App() {
         <div className="mx-auto grid max-w-3xl gap-4">
           <div className="card"><UnitSelector /></div>
           <Backup onRestored={reloadLog} />
-          <CopyEntries onRemoved={reloadLog} />
           <div className="card grid justify-items-start gap-1 py-2">
             <button type="button" className="button-quiet px-0" onClick={() => {
               // The tour points at parts of Today
@@ -78,6 +77,10 @@ export default function App() {
             }}>{t('settings.showTour')}</button>
             <a href="#privacy" className="flex min-h-11 items-center font-medium text-accent">{t('screens.privacy')}</a>
           </div>
+          <details>
+            <summary className="cursor-pointer px-1 py-3 font-medium text-accent">{t('settings.more')}</summary>
+            <CopyEntries onRemoved={reloadLog} />
+          </details>
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
             // Start over as a new person, with nothing of the old data left in memory
             window.history.replaceState(null, '', window.location.pathname)

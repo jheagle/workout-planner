@@ -42,7 +42,7 @@ test('shows a new person around, points at each part, and never comes back by it
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   cleanup()
   render(<App />)
-  await screen.findByText('Nothing logged today yet.')
+  await screen.findByRole('heading', { name: 'Log your first exercise' })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 

@@ -9,6 +9,7 @@ import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { t } from '../text/t'
+import PlanningLater from './PlanningLater'
 
 function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
   if (plannedExercises.length === 0) {
@@ -95,7 +96,7 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
         </article>
       }
     )
-    : <p className="text-muted">{t('plan.none')}</p>
+    : <PlanningLater />
 }
 
 /** The next days of the user's plan. */

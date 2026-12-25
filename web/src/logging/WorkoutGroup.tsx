@@ -10,6 +10,7 @@ import { saveEntry } from '../data/entries/saveEntry'
 import { plannedLine } from '../../../core/src/plan/plannedLine'
 import type { DateString } from '../../../core/src/dates/types'
 import PlannedWorkout from '../plan/PlannedWorkout'
+import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
 import TodayEntries from './TodayEntries'
 import { t } from '../text/t'
@@ -37,6 +38,9 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const [problem, setProblem] = useState('')
   const today = localDate()
   const todayEntries = entries.filter(({ date }) => date === today)
+  // Workouts from before the app aren't entries, but they do give an exercise its last session
+  const isNew = todayEntries.length === entries.length && !exercises.some(({ lastSession }) => lastSession)
+  const isStart = isNew && entries.length === 0
 
   const remove = async (entry: SavedEntry): Promise<void> => {
     if (!window.confirm(t('log.confirmRemove'))) return
@@ -59,7 +63,16 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
 
   return <section aria-labelledby={headingId} className="flex flex-col gap-4">
     <h2 id={headingId} className="text-xl font-semibold">{t(`log.type.${type}`)}</h2>
-    <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />
+    {isStart
+      ? <div className="grid gap-1">
+        <h3 className="font-semibold">{t('first.log')}</h3>
+        <p>{t('first.today')}</p>
+      </div>
+      : <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />}
+    {isNew && !isStart && <div className="grid gap-3 rounded-xl bg-tint p-4">
+      <p>{t('first.done')}</p>
+      <a href="#plan" className="link font-semibold">{t('first.seePlan')}</a>
+    </div>}
     <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
     {/* Plans are all strength for now */}
     <PlannedWorkout
@@ -89,5 +102,6 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       onSave={(exercise, line) => log(exercise._id, line)}
       onAddExercise={onAddExercise}
     />
+    {isStart && <ExampleEntries />}
   </section>
 }

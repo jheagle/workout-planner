@@ -34,7 +34,8 @@ describe('NextWorkouts', () => {
   test('renders with no planned workouts', async () => {
     render(<NextWorkouts onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
-    expect(await screen.findByText('No plan saved yet')).toBeInTheDocument()
+    expect(await screen.findByText(/Planning your own weeks/)).toHaveTextContent('Coming later')
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 
   test('renders days with no planned exercises', async () => {

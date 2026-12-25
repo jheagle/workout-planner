@@ -33,8 +33,10 @@ test('lists the rested muscles in order, with the rest a tap away, and names the
 test('says what to do when nothing was logged, and when everything rests', async () => {
   vi.mocked(readMusclePriority).mockResolvedValueOnce([])
   const { rerender } = render(<RestedMuscles version={0} />)
-  expect(await screen.findByText(/^Log a workout/)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Log your first exercise' })).toHaveAttribute('href', '#today')
+  expect(screen.getByRole('figure')).toHaveTextContent(/^Example/)
   vi.mocked(readMusclePriority).mockResolvedValueOnce([muscle('Chest', { needsPriority: false, daysSinceLastWorked: 0 })])
   rerender(<RestedMuscles version={1} />)
   expect(await screen.findByText(/^Everything is resting/)).toBeInTheDocument()
+  expect(screen.queryByRole('figure')).not.toBeInTheDocument()
 })
