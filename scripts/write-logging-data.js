@@ -1,11 +1,11 @@
 /**
- * Write what everyone's app has in common, from database/: the exercises, the muscles, and which muscles each exercise
- * works. The app reads it without a server, and keeps it on the phone for when there's no signal (WP-69).
+ * Write what everyone's app has in common, from database/: the exercises, the muscles, the equipment, and which muscles
+ * and equipment each exercise uses. The app reads it without a server, and keeps it on the phone for when there's no signal (WP-69).
  * Nobody's workouts are in it: those are only on the user's phone (WP-47).
  *
  *   npm run data:logging [-- <file>]      default: web/public/data/shared.json
  *
- * The file isn't committed: run this again after an exercise or muscle changes.
+ * The file isn't committed: run this again after an exercise, a muscle or equipment changes.
  */
 import fs from 'fs'
 import path from 'path'
@@ -13,11 +13,16 @@ import { query } from '../assets/js/data/index.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
 
 const file = process.argv[2] || 'web/public/data/shared.json'
-const [[exercises], [muscles], [exerciseMuscle]] = await Promise.all([query('read exercises'), query('read muscles'), query('read exercise_muscle')])
+const [[exercises], [muscles], [exerciseMuscle], [equipment], [exerciseEquipment]] = await Promise.all(
+  ['exercises', 'muscles', 'exercise_muscle', 'equipment', 'exercise_equipment'].map(record => query(`read ${record}`))
+)
+const byName = (a, b) => a.name.localeCompare(b.name, 'en')
 const data = {
-  exercises: exercises.map(({ _id, name }) => ({ _id, name })).toSorted((a, b) => a.name.localeCompare(b.name, 'en')),
+  exercises: exercises.map(({ _id, name }) => ({ _id, name })).toSorted(byName),
   muscles: muscles.map(({ _id, key, name, parent_id }) => ({ _id, key, name, parent_id })),
   exerciseMuscle,
+  equipment: equipment.map(({ _id, name }) => ({ _id, name: name[0].toUpperCase() + name.slice(1) })).toSorted(byName),
+  exerciseEquipment: exerciseEquipment.map(({ exercise_id, equipment_id }) => ({ exercise_id, equipment_id })),
   // Only which exercises are done with the body's weight, and which with help. That's the same for everyone
   loadKinds: Object.fromEntries([
     ...Object.keys({ ...joshuaProfile.repMaxes, ...joshuaProfile.addedWeight }).map(id => [id, 'body']),

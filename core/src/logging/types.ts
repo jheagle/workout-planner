@@ -1,5 +1,5 @@
 import type { DateString } from '../dates/types.ts'
-import type { Exercise, ExerciseId, MuscleByExercise, WorkoutId } from '../records/types.ts'
+import type { EquipmentId, Exercise, ExerciseId, MuscleByExercise, WorkoutId } from '../records/types.ts'
 import type { WorkoutType } from '../records/workoutTypes.ts'
 import type { Weight, WeightUnit } from '../units/types.ts'
 
@@ -34,6 +34,8 @@ export type LoggingExercise = {
   name: string,
   /** The muscles it works, where they're known. */
   muscles?: MuscleByExercise[],
+  /** What it's done with, where that's known. Empty when it needs nothing. */
+  equipment?: EquipmentId[],
   lastSession?: LastSession
 }
 

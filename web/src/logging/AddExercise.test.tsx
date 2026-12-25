@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -47,7 +47,7 @@ test('a new exercise can be logged right away, and is in the list the next time'
   unmount()
   render(<WorkoutGroups onStartDay={vi.fn()} />)
   await userEvent.click(await picker())
-  expect(screen.getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Bench Press', 'Cable row', 'Pull-ups'])
+  expect(within(screen.getByRole('listbox')).getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Bench Press', 'Cable row', 'Pull-ups'])
 })
 
 test('a name that is in the list picks that one, and adds nothing', async () => {

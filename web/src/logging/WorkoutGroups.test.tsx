@@ -13,6 +13,8 @@ import WorkoutGroups from './WorkoutGroups'
 
 vi.mock('../data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn() }))
 
+vi.mock('../data/exercises/readExerciseFilters', () => ({ readExerciseFilters: vi.fn(() => Promise.resolve({ muscles: [], equipment: [] })) }))
+
 vi.mock('../data/plan/readPlannedDays', () => ({ readPlannedDays: vi.fn(() => Promise.resolve([])) }))
 
 const BENCH = testEntry().exercise_id

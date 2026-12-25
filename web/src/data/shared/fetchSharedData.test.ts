@@ -30,6 +30,7 @@ test('throws when the file is missing', async () => {
 test.each([
   ['an exercise', { exercises: [{ name: 'Squat' }] }],
   ['a muscle', { muscles: [{ _id: 'x' }] }],
+  ['equipment', { equipment: [{ _id: 'x' }] }],
   ['a link', { exerciseMuscle: [{ exercise_id: 'x', muscle_id: 'y', muscle_rank: '100' }] }],
   ['a kind of load', { loadKinds: { x: 'heavy' } }]
 ])('throws when %s is wrong', async (_, wrong) => {

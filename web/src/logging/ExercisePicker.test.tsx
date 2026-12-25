@@ -1,23 +1,27 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { LoggingExercise } from '../../../core/src/logging/types'
 import ExercisePicker from './ExercisePicker'
 
-const [bench, pullUps, pushUps] = ['Bench Press', 'Pull-ups', 'Push-ups'].map(name => ({ _id: crypto.randomUUID(), name })) as [LoggingExercise, LoggingExercise, LoggingExercise]
+const [chest, back, bar] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()]
+const bench: LoggingExercise = { _id: crypto.randomUUID(), name: 'Bench Press', muscles: [{ _id: chest, rank: 80 }], equipment: [bar] }
+const pullUps: LoggingExercise = { _id: crypto.randomUUID(), name: 'Pull-ups', muscles: [{ _id: back, rank: 100 }], equipment: [bar] }
+const pushUps: LoggingExercise = { _id: crypto.randomUUID(), name: 'Push-ups', muscles: [{ _id: chest, rank: 100 }], equipment: [] }
+const filters = { muscles: [{ _id: back, name: 'Back', muscles: [back] }, { _id: chest, name: 'Chest', muscles: [chest] }], equipment: [{ _id: bar, name: 'Bar' }] }
 
 afterEach(cleanup)
 
 const show = (chosen?: LoggingExercise) => {
   const [onChoose, onAdd, onSubmit] = [vi.fn(), vi.fn(), vi.fn()]
   const { container } = render(<form onSubmit={onSubmit}>
-    <ExercisePicker groups={[{ exercises: [bench] }, { label: 'Others', exercises: [pullUps, pushUps] }]} chosen={chosen} nameOf={({ name }) => name} onChoose={onChoose} onAdd={onAdd} />
+    <ExercisePicker groups={[{ exercises: [bench] }, { label: 'Others', exercises: [pullUps, pushUps] }]} filters={filters} chosen={chosen} nameOf={({ name }) => name} onChoose={onChoose} onAdd={onAdd} />
     <button type="submit">After</button>
   </form>)
   return { container, onChoose, onAdd, onSubmit, field: screen.getByRole('combobox', { name: 'Exercise' }) }
 }
-const options = () => screen.queryAllByRole('option').map(({ textContent }) => textContent)
+const options = () => screen.queryAllByRole('listbox').flatMap(list => within(list).queryAllByRole('option')).map(({ textContent }) => textContent)
 
 test('typing narrows the list, and a tap picks one', async () => {
   const { container, field, onChoose } = show()
@@ -76,4 +80,26 @@ test('when nothing fits, the button adds what was typed', async () => {
   expect(await axe(container)).toHaveNoViolations()
   await userEvent.click(screen.getByRole('button', { name: 'Add your own exercise' }))
   expect(onAdd).toHaveBeenCalledExactlyOnceWith('Swimming')
+})
+
+test('filters by muscle and equipment, together with the search, and stay on for the next one', async () => {
+  const { container, field, onChoose } = show()
+  expect(screen.queryByRole('combobox', { name: 'Muscle' })).not.toBeInTheDocument()
+  await userEvent.click(field)
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Muscle' }), 'Chest')
+  expect(options()).toEqual(['Bench Press', 'Push-ups'])
+  expect(screen.getByText('2 found')).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Equipment' }), 'No equipment')
+  expect(options()).toEqual(['Push-ups'])
+  expect(await axe(container)).toHaveNoViolations()
+  await userEvent.type(field, 'pull')
+  expect(screen.getByText('Nothing fits "pull" with these filters.')).toBeInTheDocument()
+  await userEvent.clear(field)
+  await userEvent.click(screen.getByRole('option', { name: 'Push-ups' }))
+  expect(onChoose).toHaveBeenCalledExactlyOnceWith(pushUps)
+  // Closed, a filter that is on still shows
+  expect(options()).toEqual([])
+  expect(screen.getByRole('combobox', { name: 'Equipment' })).toHaveDisplayValue('No equipment')
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Equipment' }), 'Bar')
+  expect(options()).toEqual(['Bench Press'])
 })

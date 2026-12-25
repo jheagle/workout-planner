@@ -8,6 +8,7 @@ import { readLine } from '../../../core/src/logging/readLine'
 import { startingLine } from '../../../core/src/logging/startingLine'
 import type { LineFields, LoggedLine, LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import type { WeightUnit } from '../../../core/src/units/types'
+import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatLine } from './format/formatLine'
 import AddExercise from './AddExercise'
@@ -26,6 +27,8 @@ type LogFormProps = {
    */
   only?: { exercise: LoggingExercise, line: LoggedLine, instead?: LoggingExercise | undefined },
   exercises: LoggingExercise[],
+  /** What the exercise list can be filtered by. */
+  filters: ExerciseFilters,
   /** Every entry on this phone, for the last session and today's lines. */
   entries: SavedEntry[],
   /** Stores the line. When it fails, the form keeps its numbers. */
@@ -35,7 +38,7 @@ type LogFormProps = {
 }
 
 /** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
-export default function LogForm({ only, exercises, entries, onSave, onAddExercise }: LogFormProps): ReactNode {
+export default function LogForm({ only, exercises, filters, entries, onSave, onAddExercise }: LogFormProps): ReactNode {
   const id = useId()
   const today = localDate()
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
@@ -135,6 +138,7 @@ export default function LogForm({ only, exercises, entries, onSave, onAddExercis
     <div data-tour={only ? undefined : 'log'}>
       <ExercisePicker
         groups={groups}
+        filters={filters}
         chosen={exercise}
         nameOf={({ _id, name }) => _id === only?.exercise._id ? `${name} (planned)` : name}
         onChoose={choose}

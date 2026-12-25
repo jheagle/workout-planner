@@ -5,11 +5,13 @@ import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
 import { listAllEntries } from '../data/entries/listAllEntries'
+import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
+import { readExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { saveExercise } from '../data/exercises/saveExercise'
 import WorkoutGroup from './WorkoutGroup'
 
-type Loaded = { exercises: LoggingExercise[], entries: SavedEntry[] }
+type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries: SavedEntry[] }
 
 /**
  * Today's workout by type, and the form to log it.
@@ -27,8 +29,8 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
 
   useEffect(() => {
     let isMounted = true
-    Promise.all([readLoggingExercises(localDate()), listAllEntries()]).then(
-      ([exercises, entries]) => { if (isMounted) setLoaded({ exercises, entries }) },
+    Promise.all([readLoggingExercises(localDate()), listAllEntries(), readExerciseFilters()]).then(
+      ([exercises, entries, filters]) => { if (isMounted) setLoaded({ exercises, entries, filters }) },
       () => { if (isMounted) setFailed(true) }
     )
     return () => { isMounted = false }
@@ -54,6 +56,7 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
     key={type}
     type={type}
     exercises={loaded.exercises}
+    filters={loaded.filters}
     startedDay={startedDay}
     onStartDay={onStartDay}
     entries={entriesByType[type] ?? []}
