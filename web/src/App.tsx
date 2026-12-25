@@ -17,6 +17,7 @@ import { HOME_SCREEN } from './screens/screens'
 import SwipeScreens from './screens/SwipeScreens'
 import TopBar from './screens/TopBar'
 import { useScreen } from './screens/useScreen'
+import { t } from './text/t'
 import YourData from './yourData/YourData'
 
 const goTo = (screen: MainScreen): void => { window.location.hash = screen }
@@ -68,7 +69,7 @@ export default function App() {
         today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} />,
         progress: <ProgressCharts version={dataVersion} />
       }} />
-      {isSettings && <section aria-label="Settings" className="relative col-start-1 row-start-1 overflow-y-auto p-4">
+      {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-8">
           <UnitSelector />
           <Backup onRestored={reloadLog} />
@@ -77,8 +78,8 @@ export default function App() {
             // The tour points at parts of Today
             goTo(HOME_SCREEN)
             setIsIntro(true)
-          }}>Show the tour</button>
-          <a href="#privacy" className="flex min-h-11 items-center justify-self-start underline">Privacy and security</a>
+          }}>{t('settings.showTour')}</button>
+          <a href="#privacy" className="flex min-h-11 items-center justify-self-start underline">{t('screens.privacy')}</a>
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
             // Start over as a new person, with nothing of the old data left in memory
             window.history.replaceState(null, '', window.location.pathname)
@@ -86,7 +87,7 @@ export default function App() {
           }} />
         </div>
       </section>}
-      {isPrivacy && <section aria-label="Privacy and security" className="relative col-start-1 row-start-1 overflow-y-auto p-4 motion-safe:scroll-smooth">
+      {isPrivacy && <section aria-label={t('screens.privacy')} className="relative col-start-1 row-start-1 overflow-y-auto p-4 motion-safe:scroll-smooth">
         <Privacy />
       </section>}
     </main>

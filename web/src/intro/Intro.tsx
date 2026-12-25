@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import UnitSelector from '../components/UnitSelector'
+import { t } from '../text/t'
+import { tNodes } from '../text/tNodes'
 import { useTarget } from './useTarget'
 
 type Step = 'welcome' | 'returning' | 'basics' | 'log' | 'screens' | 'settings'
@@ -38,34 +40,34 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
   const title = (text: string): ReactNode => <h2 id={id} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{text}</h2>
   const steps: Record<Step, () => ReactNode> = {
     welcome: () => <>
-      {title('Welcome to Relevo Fit')}
-      <p>Log your workouts, and see what to train next. Have you used it before?</p>
-      <button type="button" className="font-semibold" onClick={() => { setStep('basics') }}>I'm new: show me around</button>
-      <button type="button" onClick={() => { setStep('returning') }}>I've used it before</button>
-      <p>Your workouts stay on your phone. <a href="#privacy" className="underline">Privacy and security</a></p>
+      {title(t('intro.welcome.title', { app: t('app.name') }))}
+      <p>{t('intro.welcome.text')}</p>
+      <button type="button" className="font-semibold" onClick={() => { setStep('basics') }}>{t('intro.welcome.new')}</button>
+      <button type="button" onClick={() => { setStep('returning') }}>{t('intro.welcome.returning')}</button>
+      <p>{tNodes('intro.welcome.privacy', { link: <a href="#privacy" className="underline">{t('screens.privacy')}</a> })}</p>
     </>,
     returning: () => <>
-      {title('Welcome back')}
-      <p>Your workouts are only on the phone you logged them on. If you saved a backup there, you can put it back here.</p>
-      <button type="button" className="font-semibold" onClick={onRestore}>Put back a backup</button>
-      <button type="button" onClick={onClose}>Start without one</button>
+      {title(t('intro.returning.title'))}
+      <p>{t('intro.returning.text')}</p>
+      <button type="button" className="font-semibold" onClick={onRestore}>{t('intro.returning.restore')}</button>
+      <button type="button" onClick={onClose}>{t('intro.returning.start')}</button>
     </>,
     basics: () => <>
-      {title('Before you start')}
+      {title(t('intro.basics.title'))}
       <UnitSelector />
-      <p>There's no account. Your workouts stay on this phone, so save a backup now and then.</p>
+      <p>{t('intro.basics.text')}</p>
     </>,
     log: () => <>
-      {title('Log as you go')}
-      <p>Pick an exercise and press Save after your sets. Next time, the same numbers are filled in for you.</p>
+      {title(t('intro.log.title'))}
+      <p>{t('intro.log.text')}</p>
     </>,
     screens: () => <>
-      {title('Three screens')}
-      <p>Plan has your next workouts, and Progress has your charts. Tap here, or swipe sideways.</p>
+      {title(t('intro.screens.title'))}
+      <p>{t('intro.screens.text')}</p>
     </>,
     settings: () => <>
-      {title('Settings')}
-      <p>Kilograms or pounds, backups, and this tour again.</p>
+      {title(t('intro.settings.title'))}
+      <p>{t('intro.settings.text')}</p>
     </>
   }
 
@@ -90,10 +92,10 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
     <div className={`grid gap-4 rounded-lg bg-white p-4 text-black ${target ? 'absolute inset-x-4 mx-auto max-w-md' : 'w-full max-w-md'}`} style={boxPlace}>
       {steps[step]()}
       <div className="flex items-center justify-between gap-4">
-        <button type="button" className="border-transparent underline" onClick={onClose}>{step === 'settings' || step === 'returning' ? 'Close' : 'Skip'}</button>
+        <button type="button" className="border-transparent underline" onClick={onClose}>{step === 'settings' || step === 'returning' ? t('intro.close') : t('intro.skip')}</button>
         {at >= 0 && <>
-          <span>{at + 1} of {TOUR.length}</span>
-          <button type="button" className="font-semibold" onClick={() => { if (next) setStep(next); else onClose() }}>{next ? 'Next' : 'Start logging'}</button>
+          <span>{t('intro.position', { at: at + 1, count: TOUR.length })}</span>
+          <button type="button" className="font-semibold" onClick={() => { if (next) setStep(next); else onClose() }}>{next ? t('intro.next') : t('intro.start')}</button>
         </>}
       </div>
     </div>

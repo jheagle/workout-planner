@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { t } from '../text/t'
 import { applyUpdate } from './applyUpdate'
 import { watchForUpdate } from './watchForUpdate'
 
@@ -23,7 +24,7 @@ export default function UpdateNotice({ registration }: { registration: Promise<S
   // The empty status is always there, so a screen reader reads the notice out when it comes
   return <div role="status">
     {waiting && <p>
-      A new version is ready. <button type="button" className="underline" onClick={() => { applyUpdate(waiting) }}>Update</button>
+      {t('update.ready')} <button type="button" className="underline" onClick={() => { applyUpdate(waiting) }}>{t('update.apply')}</button>
     </p>}
   </div>
 }
