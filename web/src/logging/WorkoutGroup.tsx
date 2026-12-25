@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggedLine, LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import type { ExerciseId } from '../../../core/src/records/types'
@@ -9,6 +9,8 @@ import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
 import { plannedLine } from '../../../core/src/plan/plannedLine'
 import type { DateString } from '../../../core/src/dates/types'
+import Celebration from '../celebration/Celebration'
+import { nextCelebration } from '../celebration/nextCelebration'
 import PlannedWorkout from '../plan/PlannedWorkout'
 import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
@@ -35,7 +37,10 @@ type WorkoutGroupProps = {
 /** One type of workout: what's logged today, then the form to add to it. */
 export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
+  const [celebration, setCelebration] = useState<number>()
+  const celebrate = (): void => { setCelebration(nextCelebration()) }
   const today = localDate()
   const todayEntries = entries.filter(({ date }) => date === today)
   // Workouts from before the app aren't entries, but they do give an exercise its last session
@@ -62,7 +67,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const doneFor = new Map(todayEntries.map(({ exercise_id, instead_of }) => [instead_of ?? exercise_id, exercises.find(({ _id }) => _id === exercise_id)]))
 
   return <section aria-labelledby={headingId} className="flex flex-col gap-4">
-    <h2 id={headingId} className="text-xl font-semibold">{t(`log.type.${type}`)}</h2>
+    <h2 id={headingId} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t(`log.type.${type}`)}</h2>
     {isStart
       ? <div className="grid gap-1">
         <h3 className="font-semibold">{t('first.log')}</h3>
@@ -80,6 +85,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? t('log.unknownExercise')]))}
       onStart={onStartDay}
       onStop={() => { onStartDay(undefined) }}
+      onAllDone={celebrate}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
@@ -103,5 +109,17 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       onAddExercise={onAddExercise}
     />
     {isStart && <ExampleEntries />}
+    {/* A planned workout is finished with its last exercise */}
+    {todayEntries.length > 0 && !startedDay && <button type="button" className="button-tint" onClick={celebrate}>{t('celebrate.finish')}</button>}
+    {celebration !== undefined && <Celebration
+      number={celebration}
+      exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}
+      sets={todayEntries.reduce((sum, { sets = 1 }) => sum + sets, 0)}
+      onClose={() => {
+        setCelebration(undefined)
+        // What was pressed last may be gone, such as the form's Save
+        heading.current?.focus()
+      }}
+    />}
   </section>
 }

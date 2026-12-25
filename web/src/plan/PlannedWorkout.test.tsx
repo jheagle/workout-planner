@@ -65,16 +65,26 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   await press('Less: Reps')
   await press('Save')
   expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'Well done!' })).toHaveTextContent('Today: 2 exercises, 6 sets')
   // The line is saved a moment before the form closes and the focus goes back
   await waitFor(() => { expect(screen.getByRole('button', { name: 'Add a line: Pull-ups' })).toHaveFocus() })
   expect(screen.queryByRole('form', { name: 'Log Pull-ups' })).not.toBeInTheDocument()
+  await press('Thanks!')
   // A last set with fewer reps is a line of its own
   await press('Add a line: Pull-ups')
   await press('Save')
   await vi.waitFor(async () => { expect(await listAllEntries()).toHaveLength(3) })
+  // Once is enough
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }, { exercise_id: pullUps, sets: 3, reps: 8 }])
+  cleanup()
+  // Opening the app again with everything done isn't finishing it
+  render(<App />)
+  expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await press('Close this workout')
   expect(screen.queryByRole('region', { name: 'Planned workout' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Planned for today' })).not.toBeInTheDocument()
 })
 
 test('another day can be done today, from the Plan screen', async () => {
