@@ -6,8 +6,9 @@ import type { ExerciseId } from '../../../core/src/records/types'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatPlannedDay } from './format/formatPlannedDay'
-import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { PlannedDay, PlannedExercise } from './types'
+import PlannedExerciseLine from './PlannedExerciseLine'
+import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
 type PlannedWorkoutProps = {
@@ -48,9 +49,12 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   const exercises = day?.exercises ?? []
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
-    return <div className="card flex items-center justify-between gap-4">
-      <p>{t('plan.today', { count: exercises.length })}</p>
-      <button type="button" className="button-tint shrink-0" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
+    return <div className="card grid gap-3">
+      <div className="grid gap-1">
+        <h3 className="text-sm text-muted">{t('plan.today')}</h3>
+        <WorkoutSummary day={day} withTop />
+      </div>
+      <button type="button" className="button-tint" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
     </div>
   }
 
@@ -78,7 +82,7 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
         const isOpen = openId === exerciseId
         const action = isOpen ? t('plan.cancel') : isLogged ? t('plan.addLine') : t('plan.change')
         return <li key={exerciseId} className="grid gap-2 py-3">
-          <span className="tabular-nums">{formatPlannedExercise(exercise, unit)}</span>
+          <PlannedExerciseLine exercise={exercise} unit={unit} />
           <span className="flex flex-wrap items-center gap-2">
             {isLogged && <span className="me-2 font-semibold text-accent">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
             {!isLogged && !isOpen && <button type="button" className="button-tint" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}

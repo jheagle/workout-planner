@@ -1,5 +1,5 @@
 import type { DateString } from '../dates/types.ts'
-import type { Exercise, Plan, PlannedDay, PlannedWorkout } from '../records/types.ts'
+import type { Exercise, Plan, PlannedDay, PlannedExercise, PlannedWorkout } from '../records/types.ts'
 
 /**
  * The next days of the active plan, each with its exercises in order.
@@ -14,7 +14,7 @@ export const plannedDays = (plans: Plan[], plannedWorkouts: PlannedWorkout[], ex
   const plan = plans.filter(({ status }) => status === 'active').toSorted((a, b) => b.created.localeCompare(a.created))[0]
   if (!plan) return []
   const names = new Map(exercises.map(({ _id, name }) => [_id, name]))
-  const days = new Map<DateString, Required<PlannedDay>>()
+  const days = new Map<DateString, PlannedDay & { exercises: PlannedExercise[] }>()
   const rows = plannedWorkouts
     .filter(({ plan_id, date }) => plan_id === plan._id && date >= from)
     .toSorted((a, b) => a.date.localeCompare(b.date) || a.order - b.order)

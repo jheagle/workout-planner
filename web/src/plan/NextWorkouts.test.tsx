@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { PlannedDay, PlannedExercise } from './types'
 import NextWorkouts from './NextWorkouts'
@@ -87,8 +88,26 @@ describe('NextWorkouts', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByRole('list')).toBeInTheDocument()
-    expect(screen.getByText('Squat: 3x5 at 100 kg')).toBeInTheDocument()
-    expect(screen.getByText('Bench Press: 3x5 at 80 kg')).toBeInTheDocument()
+    expect(screen.getByText('Squat').closest('li')).toHaveTextContent('Squat 3x5 at 100 kg')
+    expect(screen.getByText('Bench Press').closest('li')).toHaveTextContent('Bench Press 3x5 at 80 kg')
+  })
+
+  test('sums up a long workout, and opens and closes its full list', async () => {
+    const names = ['Squat', 'Deadlift', 'Leg press', 'Calf raise']
+    savePlannedDays([{
+      date: '2024-06-01', week: 1, kind: 'build', focus: ['legs', 'glutes'],
+      exercises: names.map((name, index) => ({ exercise_id: `${String(index)}1111111-1111-4111-8111-111111111111`, name, sets: 3, reps: 5 }))
+    }])
+    const { container } = render(<NextWorkouts onStart={vi.fn()} />)
+    expect(await screen.findByText('Legs and glutes')).toHaveProperty('parentElement.textContent', 'Legs and glutes, 4 exercises, 12 sets')
+    expect(screen.getByText('Squat, Deadlift, Leg press')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 4 exercises: 2024-06-01', expanded: false }))
+    expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual(names.map(name => `${name} 3x5`))
+    expect(screen.queryByText('Squat, Deadlift, Leg press')).not.toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(screen.getByRole('button', { name: 'Show less: 2024-06-01', expanded: true }))
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   test('renders with the preferred unit and original in brackets', async () => {
@@ -122,8 +141,8 @@ describe('NextWorkouts', () => {
     savePlannedDays(plannedDays)
     render(<NextWorkouts onStart={vi.fn()} />)
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
-    expect(screen.getByText('Squat: 3x5 at 220.5 lbs (100 kg)')).toBeInTheDocument()
-    expect(screen.getByText('Bench Press: 3x5 at 176.4 lbs (80 kg)')).toBeInTheDocument()
+    expect(screen.getByText('Squat').closest('li')).toHaveTextContent('Squat 3x5 at 220.5 lbs (100 kg)')
+    expect(screen.getByText('Bench Press').closest('li')).toHaveTextContent('Bench Press 3x5 at 176.4 lbs (80 kg)')
   })
 
   test('accessibility with axe', async () => {

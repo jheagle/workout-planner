@@ -145,5 +145,12 @@ export type PlannedDay = {
   date: DateString,
   week: number,
   kind: DayKind,
-  exercises?: PlannedExercise[]
+  exercises?: PlannedExercise[],
+  /** What it's mostly for, where that's known. */
+  focus?: WorkoutFocus
 }
+
+export type WorkoutFocusArea = 'legs' | 'glutes' | 'chest' | 'back' | 'shoulders' | 'arms' | 'core'
+
+/** One or two areas, or a half of the body, or all of it. The app has the words. */
+export type WorkoutFocus = [WorkoutFocusArea, WorkoutFocusArea?] | 'upper' | 'lower' | 'full'

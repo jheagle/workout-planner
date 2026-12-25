@@ -1,6 +1,7 @@
 import type { DateString } from '../../../../core/src/dates/types'
 import { plannedDays } from '../../../../core/src/plan/plannedDays'
 import type { Plan, PlannedDay, PlannedWorkout } from '../../../../core/src/records/types'
+import { workoutFocus } from '../../../../core/src/rules/workoutFocus'
 import { withOwnExercises } from '../exercises/withOwnExercises'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
@@ -12,6 +13,10 @@ import { userStore } from '../store/userStore'
  * @throws When the exercises or the user's data can't be read.
  */
 export const readPlannedDays = async (from: DateString): Promise<PlannedDay[]> => {
-  const [{ exercises }, store] = await Promise.all([fetchSharedData(), userStore()])
-  return plannedDays(store.read('plans') as Plan[], store.read('planned_workouts') as PlannedWorkout[], withOwnExercises(exercises, store), from)
+  const [{ exercises, muscles, exerciseMuscle }, store] = await Promise.all([fetchSharedData(), userStore()])
+  const days = plannedDays(store.read('plans') as Plan[], store.read('planned_workouts') as PlannedWorkout[], withOwnExercises(exercises, store), from)
+  return days.map(day => {
+    const focus = workoutFocus(day.exercises ?? [], muscles, exerciseMuscle)
+    return focus ? { ...day, focus } : day
+  })
 }
