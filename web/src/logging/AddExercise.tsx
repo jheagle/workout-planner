@@ -4,6 +4,8 @@ import { readExerciseName } from '../../../core/src/exercises/readExerciseName'
 import type { LoggingExercise } from '../../../core/src/logging/types'
 
 type AddExerciseProps = {
+  /** What was typed in the search already: the name starts as this. */
+  typed: string,
   /** Every exercise in the list already. */
   exercises: LoggingExercise[],
   /** Stores a new one. When it fails, the name stays in the field. */
@@ -14,10 +16,10 @@ type AddExerciseProps = {
 }
 
 /** Add an exercise that isn't in the list, by name. */
-export default function AddExercise({ exercises, onAdd, onChosen, onCancel }: AddExerciseProps): ReactNode {
+export default function AddExercise({ typed, exercises, onAdd, onChosen, onCancel }: AddExerciseProps): ReactNode {
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(typed)
   const [adding, setAdding] = useState(false)
   const [problem, setProblem] = useState('')
 

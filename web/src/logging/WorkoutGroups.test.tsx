@@ -38,8 +38,9 @@ const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.c
 const open = async (exercise?: string) => {
   const user = userEvent.setup()
   const { container } = render(<WorkoutGroups onStartDay={vi.fn()} />)
-  const picker = await screen.findByRole('combobox', { name: 'Exercise' })
-  if (exercise) await user.selectOptions(picker, exercise)
+  await user.click(await screen.findByRole('combobox', { name: 'Exercise' }))
+  if (exercise) await user.click(screen.getByRole('option', { name: exercise }))
+  else await user.keyboard('{Escape}')
   return { user, container }
 }
 

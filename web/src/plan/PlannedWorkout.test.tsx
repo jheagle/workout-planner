@@ -113,17 +113,22 @@ test('another exercise can be done instead, similar ones first, and the planned 
   await press('Change: Bench Press')
   const form = within(within(await list()).getByRole('form', { name: 'Log Bench Press' }))
   const picker = form.getByRole('combobox', { name: 'Exercise' })
+  const pick = async (name: string) => {
+    await userEvent.click(picker)
+    await userEvent.click(form.getByRole('option', { name }))
+  }
   const group = (name: string) => within(form.getByRole('group', { name })).getAllByRole('option').map(({ textContent }) => textContent)
+  await userEvent.click(picker)
   expect([group('Similar'), group('All the others')]).toEqual([['Push-ups'], ['Pull-ups']])
   expect(await axe(container)).toHaveNoViolations()
 
   // Never done before: the plan's sets and reps, and no weight, since the planned one is for another exercise
-  await userEvent.selectOptions(picker, 'Push-ups')
+  await pick('Push-ups')
   const values = () => form.getAllByRole('textbox').map(field => (field as HTMLInputElement).value)
   expect(values()).toEqual(['', '3', '5'])
-  await userEvent.selectOptions(picker, 'Bench Press (planned)')
+  await pick('Bench Press (planned)')
   expect(values()).toEqual(['145', '3', '5'])
-  await userEvent.selectOptions(picker, 'Push-ups')
+  await pick('Push-ups')
   await press('Save')
 
   expect(await within(await list()).findByText('✓ Logged: Push-ups')).toBeInTheDocument()
