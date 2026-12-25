@@ -70,16 +70,18 @@ export default function App() {
         progress: <ProgressCharts version={dataVersion} />
       }} />
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
-        <div className="mx-auto grid max-w-3xl gap-8">
-          <UnitSelector />
+        <div className="mx-auto grid max-w-3xl gap-4">
+          <div className="card"><UnitSelector /></div>
           <Backup onRestored={reloadLog} />
           <CopyEntries onRemoved={reloadLog} />
-          <button type="button" className="justify-self-start" onClick={() => {
-            // The tour points at parts of Today
-            goTo(HOME_SCREEN)
-            setIsIntro(true)
-          }}>{t('settings.showTour')}</button>
-          <a href="#privacy" className="flex min-h-11 items-center justify-self-start underline">{t('screens.privacy')}</a>
+          <div className="card grid justify-items-start gap-1 py-2">
+            <button type="button" className="button-quiet px-0" onClick={() => {
+              // The tour points at parts of Today
+              goTo(HOME_SCREEN)
+              setIsIntro(true)
+            }}>{t('settings.showTour')}</button>
+            <a href="#privacy" className="flex min-h-11 items-center font-medium text-accent">{t('screens.privacy')}</a>
+          </div>
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
             // Start over as a new person, with nothing of the old data left in memory
             window.history.replaceState(null, '', window.location.pathname)

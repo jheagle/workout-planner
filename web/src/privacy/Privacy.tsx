@@ -10,7 +10,7 @@ const GITHUB_PAGES = 'https://docs.github.com/en/pages/getting-started-with-gith
 const LAST_CHANGED = new Date(2026, 11, 24)
 
 /** A link that leaves the app, in a tab of its own. */
-const away = (href: string, text: string): ReactNode => <a href={href} target="_blank" rel="noreferrer" className="underline">{text}</a>
+const away = (href: string, text: string): ReactNode => <a href={href} target="_blank" rel="noreferrer" className="link">{text}</a>
 
 type Part = { title: string, body: ReactNode }
 
@@ -71,15 +71,15 @@ export default function Privacy(): ReactNode {
     part?.scrollIntoView({ block: 'start' })
   }
 
-  return <article className="mx-auto grid max-w-3xl gap-8">
+  return <article className="mx-auto grid max-w-3xl gap-4">
     <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t('screens.privacy')}</h2>
     <nav aria-label={t('privacy.jump')} className="grid gap-2 sm:grid-cols-2">
-      {PARTS.map(({ title }, index) => <button key={title} type="button" onClick={() => { jump(index) }}>{title}</button>)}
+      {PARTS.map(({ title }, index) => <button key={title} type="button" className="button-tint min-h-12 py-2" onClick={() => { jump(index) }}>{title}</button>)}
     </nav>
-    {PARTS.map(({ title, body }, index) => <section key={title} className="grid gap-4">
-      <h2 ref={element => { parts.current[index] = element }} tabIndex={-1} className="scroll-mt-4 text-xl font-semibold outline-none">{title}</h2>
+    {PARTS.map(({ title, body }, index) => <section key={title} className="card grid gap-4">
+      <h2 ref={element => { parts.current[index] = element }} tabIndex={-1} className="scroll-mt-8 text-lg font-semibold outline-none">{title}</h2>
       {body}
     </section>)}
-    <p>{t('privacy.changed', { date: LAST_CHANGED.toLocaleDateString(LOCALE, { dateStyle: 'long' }) })}</p>
+    <p className="text-sm text-muted">{t('privacy.changed', { date: LAST_CHANGED.toLocaleDateString(LOCALE, { dateStyle: 'long' }) })}</p>
   </article>
 }

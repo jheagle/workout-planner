@@ -56,21 +56,21 @@ export default function DeleteDialog({ onClose, onBackup, onDeleted }: DeleteDia
     }
   }
 
-  return <dialog ref={dialog} aria-labelledby={`${id}-heading`} onClose={onClose} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-card p-4 backdrop:bg-black/60">
+  return <dialog ref={dialog} aria-labelledby={`${id}-heading`} onClose={onClose} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-card p-4 text-foreground backdrop:bg-black/60">
     <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void deleteAll() }}>
       <h2 id={`${id}-heading`} className="text-xl font-semibold">{t('delete.title')}</h2>
       <p>{t('delete.warning')}</p>
       <p className="font-semibold">{last ? t('delete.lastBackup', { date: last }) : t('delete.noBackup')}</p>
-      <button type="button" className="font-semibold" onClick={() => { void backUp() }}>{t('delete.backUp')}</button>
+      <button type="button" className="button-tint" onClick={() => { void backUp() }}>{t('delete.backUp')}</button>
       <p role="status">{message}</p>
       <div>
-        <label htmlFor={`${id}-word`}>{t('delete.typeWord', { word: WORD })}</label>
+        <label htmlFor={`${id}-word`} className="field-label">{t('delete.typeWord', { word: WORD })}</label>
         <input id={`${id}-word`} type="text" autoComplete="off" autoCapitalize="none" className="w-full" value={typed} onChange={event => { setTyped(event.target.value) }} />
       </div>
       <p role="alert" className="font-semibold">{problem}</p>
       <div className="flex flex-wrap justify-between gap-4">
-        <button type="button" onClick={onClose}>{t('delete.cancel')}</button>
-        <button type="submit" aria-disabled={deleting} className="border-red-700 bg-red-700 font-semibold text-white">{t('delete.confirm')}</button>
+        <button type="button" className="button-quiet" onClick={onClose}>{t('delete.cancel')}</button>
+        <button type="submit" aria-disabled={deleting} className="button-danger bg-danger text-card">{t('delete.confirm')}</button>
       </div>
     </form>
   </dialog>

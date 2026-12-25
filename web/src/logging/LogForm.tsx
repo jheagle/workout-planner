@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import { similarExercises } from '../../../core/src/exercises/similarExercises'
 import { latestSession } from '../../../core/src/logging/latestSession'
@@ -16,6 +16,7 @@ import type { ExerciseGroup } from './ExercisePicker'
 import ExercisePicker from './ExercisePicker'
 import NumberField from './NumberField'
 import { t } from '../text/t'
+import UnitToggle from '../components/UnitToggle'
 
 /** The usual smallest step up on the equipment. */
 const WEIGHT_STEP: Record<WeightUnit, number> = { kg: 2.5, lbs: 5 }
@@ -40,7 +41,6 @@ type LogFormProps = {
 
 /** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
 export default function LogForm({ only, exercises, filters, entries, onSave, onAddExercise }: LogFormProps): ReactNode {
-  const id = useId()
   const today = localDate()
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
   /** What the form starts from: the planned line, else what was done last. One never done has the plan's sets and reps. */
@@ -153,13 +153,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
           : t('log.noEarlier')}
       </p>
       <NumberField label={t('log.weight', { unit: t(`units.${fields.unit}`) })} value={fields.weight} step={WEIGHT_STEP[fields.unit]} min={0} onChange={weight => { update({ weight }) }}>
-        <fieldset className="flex rounded-lg border border-edge bg-card p-0.5">
-          <legend className="sr-only">{t('log.unit')}</legend>
-          {(['kg', 'lbs'] as const).map(unit => <label key={unit} className="grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-md px-2 text-muted has-checked:bg-tint has-checked:font-semibold has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
-            <input type="radio" className="sr-only" name={`${id}-unit`} checked={fields.unit === unit} onChange={() => { update({ unit }) }} />
-            {t(`units.${unit}`)}
-          </label>)}
-        </fieldset>
+        <UnitToggle legend={t('log.unit')} isLegendHidden unit={fields.unit} onChange={unit => { update({ unit }) }} />
       </NumberField>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-4">
         <NumberField label={t('log.sets')} value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
