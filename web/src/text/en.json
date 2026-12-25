@@ -15,6 +15,7 @@
   "units.lbsLong": "(pounds)",
   "update.ready": "A new version is ready.",
   "update.apply": "Update",
+  "update.later": "Later",
   "intro.welcome.title": "Welcome to {app}",
   "intro.welcome.text": "Log your workouts, and see what to train next. Have you used it before?",
   "intro.welcome.new": "I'm new: show me around",
