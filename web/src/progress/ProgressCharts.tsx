@@ -10,6 +10,8 @@ import { weightPhases } from '../../../core/src/progress/weightPhases'
 import { convertWeight } from '../../../core/src/units/convertWeight'
 import { readProgress } from '../data/progress/readProgress'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
+import NextStep from '../screens/NextStep'
+import ExampleChart from './ExampleChart'
 import MuscleSetsTable from './MuscleSetsTable'
 import ProgressChart from './ProgressChart'
 import TrainingDaysChart from './TrainingDaysChart'
@@ -56,8 +58,15 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
     <ProgressChart title={t('progress.bodyWeight')} points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
     {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}
     {lifting.length > 0 && progress.muscles.length > 0 && <MuscleSetsTable muscles={progress.muscles} weeks={weeks.slice(-MUSCLE_WEEKS_SHOWN).map(({ week }) => week)} />}
-    {!lift && hasTraining && <p>{t('progress.needsDays', { days: FEWEST_DAYS })}</p>}
-    {!lift && !bodyWeight.length && !hasTraining && <p className="text-muted">{t('progress.nothing')}</p>}
+    {!lift && hasTraining && <div className="card grid gap-3">
+      <p><strong>{t('first.soon')}</strong> {t('progress.needsDays', { days: FEWEST_DAYS })}</p>
+      <ExampleChart />
+    </div>}
+    {!lift && !bodyWeight.length && !hasTraining && <div className="card grid gap-3">
+      <p>{t('first.progress')}</p>
+      <ExampleChart />
+      <NextStep screen="today">{t('first.log')}</NextStep>
+    </div>}
   </>
 }
 

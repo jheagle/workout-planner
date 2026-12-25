@@ -90,7 +90,7 @@ describe('App', () => {
     ]
     savePlannedDays(plannedDays)
     const { container } = render(<App />)
-    await screen.findByRole('heading', { level: 3 })
+    await screen.findByRole('heading', { name: 'Log your first exercise' })
     expect(await axe(container)).toHaveNoViolations()
     goTo('#settings')
     expect(await axe(container)).toHaveNoViolations()
@@ -100,7 +100,7 @@ describe('App', () => {
     const entry = testEntry({ date: localDate() })
     vi.mocked(importBackup).mockResolvedValueOnce({ added: 1, already: 0 })
     render(<App />)
-    await screen.findByText('Nothing logged today yet.')
+    await screen.findByRole('heading', { name: 'Log your first exercise' })
     vi.mocked(listAllEntries).mockResolvedValueOnce([{ ...entry, _id: entry.exercise_id, order: 1, saved_at: '2026-12-24T15:00:00.000Z' }])
     goTo('#settings')
     await userEvent.upload(screen.getByLabelText(/^Put back a backup/), new File(['{}'], 'backup.json'))

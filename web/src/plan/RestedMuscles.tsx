@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { MusclePriorityStat } from '../../../core/src/records/types'
 import { readMusclePriority } from '../data/plan/readMusclePriority'
+import Example from '../components/Example'
+import NextStep from '../screens/NextStep'
 import { t } from '../text/t'
 
 /** Enough for a session, and short enough to read at a glance. */
@@ -13,7 +15,9 @@ const lastWorked = (days: number): string => {
   return days === 1 ? t('rested.yesterday') : t('rested.daysAgo', { count: days })
 }
 
-function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
+type LastWorked = { muscleId: string, name: string, daysSinceLastWorked: number }
+
+function MuscleList({ muscles }: { muscles: LastWorked[] }): ReactNode {
   return <ul className="divide-y divide-rule">
     {muscles.map(({ muscleId, name, daysSinceLastWorked }) => <li key={muscleId} className="flex justify-between gap-4 py-1.5">
       <span>{name}</span> <span className="shrink-0 text-muted">{lastWorked(daysSinceLastWorked)}</span>
@@ -21,8 +25,23 @@ function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
   </ul>
 }
 
+/** Before anything is logged: what this is for, what it looks like, and what to do. */
+function NothingLogged(): ReactNode {
+  return <>
+    <p>{t('first.ready')}</p>
+    <Example caption={t('example.muscles')}>
+      <MuscleList muscles={[
+        { muscleId: 'legs', name: t('example.legs'), daysSinceLastWorked: 5 },
+        { muscleId: 'back', name: t('example.back'), daysSinceLastWorked: 4 },
+        { muscleId: 'chest', name: t('example.chest'), daysSinceLastWorked: 3 }
+      ]} />
+    </Example>
+    <NextStep screen="today">{t('first.log')}</NextStep>
+  </>
+}
+
 function Muscles({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
-  if (muscles.length === 0) return <p>{t('rested.empty')}</p>
+  if (muscles.length === 0) return <NothingLogged />
   const rested = muscles.filter(({ needsPriority }) => needsPriority)
   const others = muscles.filter(({ needsPriority }) => !needsPriority)
   const isDone = ({ weeklySets, weeklyTarget }: MusclePriorityStat): boolean => weeklySets >= weeklyTarget
@@ -64,6 +83,6 @@ export default function RestedMuscles({ version = 0 }: { version?: number }): Re
     <h2 className="text-xl font-semibold">{t('rested.title')}</h2>
     {failed && <p>{t('rested.loadFailed')}</p>}
     {!failed && !muscles && <p>{t('plan.loading')}</p>}
-    {muscles && <div className="card grid gap-3 pt-2 not-has-[ul]:pt-4"><Muscles muscles={muscles} /></div>}
+    {muscles && <div className="card grid gap-3"><Muscles muscles={muscles} /></div>}
   </section>
 }
