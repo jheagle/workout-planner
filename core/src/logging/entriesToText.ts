@@ -13,6 +13,6 @@ export const ENTRIES_VERSION = 1
  */
 export const entriesToText = (entries: SavedEntry[], ownExercises: Exercise[] = []): string => {
   const used = new Set(entries.map(entry => entry.exercise_id))
-  const exercises = ownExercises.filter(({ _id }) => used.has(_id)).map(({ _id, name }) => ({ _id, name }))
+  const exercises = ownExercises.filter(({ _id }) => used.has(_id)).map(({ _id, name, muscles = [] }) => ({ _id, name, ...(muscles.length > 0 ? { muscles } : {}) }))
   return `{"workoutPlanner":${String(ENTRIES_VERSION)},${exercises.length > 0 ? `"exercises":${JSON.stringify(exercises)},` : ''}"entries":[\n${entries.map(entry => JSON.stringify(entry)).join(',\n')}\n]}`
 }

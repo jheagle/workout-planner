@@ -23,7 +23,9 @@ export type Exercise = {
   _id: ExerciseId,
   name: string,
   description?: string,
-  custom?: boolean
+  custom?: boolean,
+  /** The muscles one of the user's own works, on the phone. A shared one has them in ExerciseMuscle rows */
+  muscles?: MuscleByExercise[]
 }
 
 export type ExerciseMuscleId = UUID

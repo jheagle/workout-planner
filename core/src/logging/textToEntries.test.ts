@@ -34,7 +34,7 @@ describe('entriesToText and textToEntries', () => {
   })
 
   test("the user's own exercises go with the entries that use them", () => {
-    const own = { _id: crypto.randomUUID(), name: 'Zercher squat' }
+    const own = { _id: crypto.randomUUID(), name: 'Zercher squat', muscles: [{ _id: crypto.randomUUID(), rank: 100 }] }
     const entries = [entry(1, { exercise_id: own._id }), entry(2)]
     const text = entriesToText(entries, [{ ...own, custom: true }, { _id: crypto.randomUUID(), name: 'Not logged' }])
     expect(textToEntries(text)).toEqual({ entries, exercises: [own] })
@@ -49,6 +49,11 @@ describe('textToEntries', () => {
   test('refuses other text, and a version it does not know', () => {
     expect(() => textToEntries('[]')).toThrow("isn't from the workout planner")
     expect(() => textToEntries('{"workoutPlanner":2,"entries":[]}')).toThrow("Can't read version 2")
+  })
+
+  test('refuses an exercise with a muscle that can\'t be right', () => {
+    const own = { _id: crypto.randomUUID(), name: 'Cable row', muscles: [{ _id: crypto.randomUUID(), rank: 101 }] }
+    expect(() => textToEntries(JSON.stringify({ workoutPlanner: 1, exercises: [own], entries: [] }))).toThrow("exercises in this text can't be read")
   })
 
   test('refuses an exercise with no name', () => {

@@ -24,10 +24,13 @@ const main = async () => {
   if (!file) throw new Error('Usage: node scripts/import-entries.js <file, or - to paste it> [--database database/] [--dry-run]')
   const { entries, exercises } = textToEntries(fs.readFileSync(file === '-' ? 0 : file, 'utf8'))
   configure({ databasePath })
-  const { added, skipped, changed, newExercises } = await importEntries(query, quote, entries, { exercises, dryRun })
-  if ((added.length || newExercises.length) && !dryRun) await packDatabase()
+  const { added, skipped, changed, newExercises, newMuscles } = await importEntries(query, quote, entries, { exercises, dryRun })
+  if ((added.length || newExercises.length || newMuscles.length) && !dryRun) await packDatabase()
   console.log([`${dryRun ? 'Dry run: would add' : 'Added'} ${added.length} entries (${skipped} already stored, skipped).`, ...added.map(line)].join('\n'))
-  if (newExercises.length) console.log(`${dryRun ? 'Would add' : 'Added'} to the exercises: ${newExercises.map(({ name }) => name).join(', ')}.\nThey go in everyone's list with the next publish, and work no muscles until exercise_muscle has them.`)
+  if (newExercises.length) console.log(`${dryRun ? 'Would add' : 'Added'} to the exercises: ${newExercises.map(({ name }) => name).join(', ')}.\nThey go in everyone's list with the next publish.`)
+  if (newMuscles.length) console.log(`${dryRun ? 'Would add' : 'Added'} ${newMuscles.length} muscles picked for exercises.`)
+  const withoutMuscles = newExercises.filter(({ _id }) => !newMuscles.some(link => link.exercise_id === _id))
+  if (withoutMuscles.length) console.log(`These work no muscles until exercise_muscle has them: ${withoutMuscles.map(({ name }) => name).join(', ')}.`)
   if (changed.length) console.log(['\nChanged on the phone after they were imported. The stored ones were kept; fix these by hand:', ...changed.map(line)].join('\n'))
 }
 
