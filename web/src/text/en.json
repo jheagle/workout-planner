@@ -123,10 +123,30 @@
   "plan.kind.taper": "taper",
   "plan.kind.test": "test",
   "plan.exercise": "{name}: {sets}x{reps}",
-  "plan.today": {
-    "one": "Planned for today: {count} exercise.",
-    "other": "Planned for today: {count} exercises."
+  "plan.today": "Planned for today",
+  "plan.size": "{exercises}, {sets}",
+  "plan.exerciseCount": {
+    "one": "{count} exercise",
+    "other": "{count} exercises"
   },
+  "plan.setCount": {
+    "one": "{count} set",
+    "other": "{count} sets"
+  },
+  "plan.showAll": "Show all {count} exercises",
+  "plan.showLess": "Show less",
+  "plan.listOf": "{action}: {date}",
+  "focus.legs": "legs",
+  "focus.glutes": "glutes",
+  "focus.chest": "chest",
+  "focus.back": "back",
+  "focus.shoulders": "shoulders",
+  "focus.arms": "arms",
+  "focus.core": "core",
+  "focus.two": "{first} and {second}",
+  "focus.upper": "Upper body",
+  "focus.lower": "Lower body",
+  "focus.full": "Full body",
   "plan.label": "Planned workout",
   "plan.addLine": "Add a line",
   "plan.change": "Change",

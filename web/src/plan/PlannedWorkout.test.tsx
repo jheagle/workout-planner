@@ -43,7 +43,7 @@ afterEach(cleanup)
 test("today's planned day is ticked off, one as planned and one changed, and survives closing the app", async () => {
   await savePlan(localDate())
   const { container, unmount } = render(<App />)
-  expect(await screen.findByText('Planned for today: 2 exercises.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Planned for today' })).toBeInTheDocument()
   await press('Do this workout')
   expect(within(await list()).getByText('2 to go.')).toBeInTheDocument()
   expect(await listAllEntries()).toEqual([])

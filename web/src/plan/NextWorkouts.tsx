@@ -8,18 +8,36 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
+import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
-function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
-  if (plannedExercises.length === 0) {
+/** A longer list than this starts closed. */
+const SHORT_LIST = 3
+
+function PlannedExercisesList({ day, preferredUnit }: { day: PlannedDay; preferredUnit: WeightUnit }): ReactNode {
+  const [isOpen, setIsOpen] = useState(false)
+  const { date, exercises = [] } = day
+  if (exercises.length === 0) {
     return <p className="text-muted">{t('plan.noExercises')}</p>
   }
-  return <ol className="grid gap-1 tabular-nums">
-    {plannedExercises.map(
-      (exercise: PlannedExercise): ReactNode =>
-        <li key={exercise.name}>{formatPlannedExercise(exercise, preferredUnit)}</li>
-    )}
-  </ol>
+  const isLong = exercises.length > SHORT_LIST
+  const action = isOpen ? t('plan.showLess') : t('plan.showAll', { count: exercises.length })
+  return <div className="grid gap-1">
+    <WorkoutSummary day={day} withTop={isLong && !isOpen} />
+    {(isOpen || !isLong) && <ol className="grid gap-1 tabular-nums">
+      {exercises.map(
+        (exercise: PlannedExercise): ReactNode =>
+          <li key={exercise.exercise_id}>{formatPlannedExercise(exercise, preferredUnit)}</li>
+      )}
+    </ol>}
+    {isLong && <button
+      type="button"
+      className="button-quiet -ms-3 justify-self-start"
+      aria-label={t('plan.listOf', { action, date })}
+      aria-expanded={isOpen}
+      onClick={() => { setIsOpen(!isOpen) }}
+    >{action}</button>}
+  </div>
 }
 
 type NextWorkoutsProps = {
@@ -84,7 +102,7 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
       (plannedDay: PlannedDay, index): ReactNode => {
         return <article key={plannedDay.date} className="card grid gap-3">
           <h3 className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
-          <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={preferredUnit} />
+          <PlannedExercisesList day={plannedDay} preferredUnit={preferredUnit} />
           {(plannedDay.exercises ?? []).length > 0 && <button
             type="button"
             // The next one is the one to do

@@ -8,6 +8,7 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatPlannedDay } from './format/formatPlannedDay'
 import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { PlannedDay, PlannedExercise } from './types'
+import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
 type PlannedWorkoutProps = {
@@ -48,9 +49,12 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   const exercises = day?.exercises ?? []
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
-    return <div className="card flex items-center justify-between gap-4">
-      <p>{t('plan.today', { count: exercises.length })}</p>
-      <button type="button" className="button-tint shrink-0" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
+    return <div className="card grid gap-3">
+      <div className="grid gap-1">
+        <h3 className="text-sm text-muted">{t('plan.today')}</h3>
+        <WorkoutSummary day={day} withTop />
+      </div>
+      <button type="button" className="button-tint" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
     </div>
   }
 
