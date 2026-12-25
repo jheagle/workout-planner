@@ -1,7 +1,7 @@
 import { addDays } from '../dates/addDays.ts'
 import { mondayOf } from '../dates/mondayOf.ts'
 import type { DateString } from '../dates/types.ts'
-import type { ExerciseMuscle, Muscle, Workout } from '../records/types.ts'
+import type { MuscleLink, Muscle, Workout } from '../records/types.ts'
 import { rankedMuscles } from '../rules/rankedMuscles.ts'
 import type { MuscleWeeks } from './types.ts'
 
@@ -14,7 +14,7 @@ import type { MuscleWeeks } from './types.ts'
  * @param count - how many weeks to give, up to the last one with a workout
  * @returns every muscle that is counted, in the order given, with only the weeks it was worked in, oldest first
  */
-export const muscleWeeks = (muscles: Muscle[], links: ExerciseMuscle[], workouts: Workout[], count: number): MuscleWeeks[] => {
+export const muscleWeeks = (muscles: Muscle[], links: MuscleLink[], workouts: Workout[], count: number): MuscleWeeks[] => {
   const last = workouts.reduce<DateString | undefined>((latest, { date }) => date && (!latest || date > latest) ? date : latest, undefined)
   const first = last && addDays(mondayOf(last), (1 - count) * 7)
   const sets = new Map<string, Map<DateString, number>>()

@@ -9,6 +9,7 @@ import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
 import WorkoutGroups from './logging/WorkoutGroups'
 import PlanScreen from './plan/PlanScreen'
 import Privacy from './privacy/Privacy'
+import OwnExercises from './ownExercises/OwnExercises'
 import ProgressCharts from './progress/ProgressCharts'
 import BottomBar from './screens/BottomBar'
 import type { MainScreen, Screen } from './screens/screens'
@@ -68,6 +69,7 @@ export default function App() {
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">
           <div className="card"><UnitSelector /></div>
+          <OwnExercises version={dataVersion} onChanged={reloadLog} />
           <Backup onRestored={reloadLog} />
           <div className="card grid justify-items-start gap-1 py-2">
             <button type="button" className="button-quiet px-0" onClick={() => {

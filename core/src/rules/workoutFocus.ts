@@ -1,4 +1,4 @@
-import type { ExerciseMuscle, Muscle, MuscleId, PlannedExercise, WorkoutFocus, WorkoutFocusArea } from '../records/types.ts'
+import type { MuscleLink, Muscle, MuscleId, PlannedExercise, WorkoutFocus, WorkoutFocusArea } from '../records/types.ts'
 
 /** The area of each main muscle, by its key. The parts of a muscle count for their main one. */
 const AREAS: Readonly<Record<string, WorkoutFocusArea>> = {
@@ -20,7 +20,7 @@ const MOST = 0.75
  * @returns The one or two areas most of the sets are for, the most first; or else which half of the body, or all of
  * it. Nothing when the muscles of too many exercises aren't known.
  */
-export const workoutFocus = (exercises: Pick<PlannedExercise, 'exercise_id' | 'sets'>[], muscles: Muscle[], links: ExerciseMuscle[]): WorkoutFocus | undefined => {
+export const workoutFocus = (exercises: Pick<PlannedExercise, 'exercise_id' | 'sets'>[], muscles: Muscle[], links: MuscleLink[]): WorkoutFocus | undefined => {
   const byId = new Map(muscles.map(muscle => [muscle._id, muscle]))
   const areaOf = (id: MuscleId): WorkoutFocusArea | undefined => {
     const muscle = byId.get(id)

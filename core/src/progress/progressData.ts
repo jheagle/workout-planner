@@ -1,6 +1,6 @@
 import type { NewActivity } from '../activities/types.ts'
 import type { DateString } from '../dates/types.ts'
-import type { BodyWeight, Exercise, ExerciseId, ExerciseMuscle, Muscle, Workout } from '../records/types.ts'
+import type { BodyWeight, Exercise, ExerciseId, MuscleLink, Muscle, Workout } from '../records/types.ts'
 import type { WeightUnit } from '../units/types.ts'
 import { activeDays } from './activeDays.ts'
 import { bodyWeightPoints } from './bodyWeightPoints.ts'
@@ -19,7 +19,7 @@ type Rows = {
   bodyWeights: BodyWeight[],
   activities: NewActivity[],
   muscles: Muscle[],
-  exerciseMuscle: ExerciseMuscle[],
+  exerciseMuscle: MuscleLink[],
   /** The lifts whose logged weight isn't the whole load */
   loadKinds?: Map<ExerciseId, LoadKind>,
   /** The days a lift was first done on another machine */

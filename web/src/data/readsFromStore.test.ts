@@ -7,6 +7,7 @@ import { saveEntry } from './entries/saveEntry'
 import { exportCsv } from './backup/exportCsv'
 import { readLoggingExercises } from './exercises/readLoggingExercises'
 import { saveExercise } from './exercises/saveExercise'
+import { updateExercise } from './exercises/updateExercise'
 import { readMusclePriority } from './plan/readMusclePriority'
 import { readPlannedDays } from './plan/readPlannedDays'
 import { readProgress } from './progress/readProgress'
@@ -73,6 +74,16 @@ test("the user's own exercise has its name everywhere", async () => {
   expect(await readLoggingExercises('2026-12-24')).toContainEqual(expect.objectContaining({ _id, name, lastSession: expect.anything() as unknown }))
   expect((await readProgress()).lifts).toMatchObject([{ name }])
   expect(await exportCsv()).toContain(`2026-12-21,strength,${name},`)
+})
+
+test("the muscles picked for the user's own exercise count everywhere", async () => {
+  const [{ _id: chest } = { _id: crypto.randomUUID() }] = testShared.muscles
+  const { _id } = await saveExercise('Cable fly')
+  await updateExercise(_id, 'Cable fly', [{ _id: chest, rank: 50 }])
+  await saveEntry(testEntry({ exercise_id: _id, date: '2026-12-21' }))
+  expect(await readLoggingExercises('2026-12-24')).toContainEqual(expect.objectContaining({ _id, muscles: [{ _id: chest, rank: 50 }] }))
+  expect(await readMusclePriority(new Date(2026, 11, 22))).toMatchObject([{ weeklySets: 1.5, daysSinceLastWorked: 1 }])
+  expect((await readProgress()).muscles).toMatchObject([{ weeks: [{ sets: 1.5 }] }])
 })
 
 test('one that has joined the shared list since is there once', async () => {

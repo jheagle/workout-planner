@@ -3,6 +3,7 @@ import { plannedDays } from '../../../../core/src/plan/plannedDays'
 import type { Plan, PlannedDay, PlannedWorkout } from '../../../../core/src/records/types'
 import { workoutFocus } from '../../../../core/src/rules/workoutFocus'
 import { withOwnExercises } from '../exercises/withOwnExercises'
+import { withOwnMuscles } from '../exercises/withOwnMuscles'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
@@ -15,8 +16,9 @@ import { userStore } from '../store/userStore'
 export const readPlannedDays = async (from: DateString): Promise<PlannedDay[]> => {
   const [{ exercises, muscles, exerciseMuscle }, store] = await Promise.all([fetchSharedData(), userStore()])
   const days = plannedDays(store.read('plans') as Plan[], store.read('planned_workouts') as PlannedWorkout[], withOwnExercises(exercises, store), from)
+  const links = withOwnMuscles(exerciseMuscle, store)
   return days.map(day => {
-    const focus = workoutFocus(day.exercises ?? [], muscles, exerciseMuscle)
+    const focus = workoutFocus(day.exercises ?? [], muscles, links)
     return focus ? { ...day, focus } : day
   })
 }

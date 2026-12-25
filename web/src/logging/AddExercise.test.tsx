@@ -36,7 +36,7 @@ test('a new exercise can be logged right away, and is in the list the next time'
   expect(await picker()).toHaveDisplayValue('Cable row')
   // On to its numbers, not in a field: the phone's keyboard would cover them
   expect(screen.getByRole('group', { name: 'Cable row' })).toHaveFocus()
-  expect(screen.getByText('Added Cable row.')).toBeInTheDocument()
+  expect(screen.getByText('Added Cable row. You can pick its muscles in Settings.')).toBeInTheDocument()
   await userEvent.type(screen.getByRole('textbox', { name: 'Reps' }), '12')
   await press('Save')
   expect(await screen.findByRole('heading', { name: 'Cable row' })).toBeInTheDocument()

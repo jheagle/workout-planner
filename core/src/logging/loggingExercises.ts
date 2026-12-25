@@ -1,4 +1,4 @@
-import type { EquipmentId, Exercise, ExerciseEquipment, ExerciseId, ExerciseMuscle, MuscleByExercise, Workout } from '../records/types.ts'
+import type { EquipmentId, Exercise, ExerciseEquipment, ExerciseId, MuscleLink, MuscleByExercise, Workout } from '../records/types.ts'
 import { lastSessions } from './lastSessions.ts'
 import type { LoggingExercise } from './types.ts'
 
@@ -11,7 +11,7 @@ import type { LoggingExercise } from './types.ts'
  * @param equipmentLinks - what each exercise is done with
  * @returns the exercises in name order
  */
-export const loggingExercises = (exercises: Exercise[], workouts: Workout[], links: ExerciseMuscle[] = [], equipmentLinks: ExerciseEquipment[] = []): LoggingExercise[] => {
+export const loggingExercises = (exercises: Exercise[], workouts: Workout[], links: MuscleLink[] = [], equipmentLinks: ExerciseEquipment[] = []): LoggingExercise[] => {
   const sessions = lastSessions(workouts)
   const muscles = new Map<ExerciseId, MuscleByExercise[]>()
   for (const { exercise_id, muscle_id, muscle_rank } of links) {
