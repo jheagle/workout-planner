@@ -38,7 +38,7 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
   const title = (text: string): ReactNode => <h2 id={id} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{text}</h2>
   const steps: Record<Step, () => ReactNode> = {
     welcome: () => <>
-      {title('Welcome to Workout Planner')}
+      {title('Welcome to Relevo Fit')}
       <p>Log your workouts, and see what to train next. Have you used it before?</p>
       <button type="button" className="font-semibold" onClick={() => { setStep('basics') }}>I'm new: show me around</button>
       <button type="button" onClick={() => { setStep('returning') }}>I've used it before</button>

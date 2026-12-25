@@ -39,5 +39,5 @@ test('a new person can read it from the intro, which is still there after', asyn
   await page()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await follow('Done')
-  expect(await screen.findByRole('dialog', { name: 'Welcome to Workout Planner' })).toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'Welcome to Relevo Fit' })).toBeInTheDocument()
 })
