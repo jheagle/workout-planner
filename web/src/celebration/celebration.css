@@ -1,0 +1,43 @@
+/* Each one plays for two to three seconds and ends as the still picture, which is all that people who turned motion off
+   see */
+.celebration {
+  --blue: light-dark(#257de0, #3b8ae6);
+  --amber: light-dark(#f2a600, #f5b93a);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebration-clap {
+    animation: clap 0.45s ease-in-out 5;
+  }
+
+  .celebration-burst {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: burst 1.2s ease-out 2 backwards;
+  }
+
+  .celebration-pat {
+    /* The shoulder of the one who pats */
+    transform-origin: 106px 76px;
+    animation: pat 0.5s ease-in-out 5;
+  }
+}
+
+@keyframes clap {
+  50% {
+    transform: scale(1.2) rotate(-8deg);
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}
+
+@keyframes pat {
+  50% {
+    transform: rotate(9deg);
+  }
+}

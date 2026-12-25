@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import type { DateString } from '../../../core/src/dates/types'
 import type { ExerciseId } from '../../../core/src/records/types'
@@ -18,6 +18,8 @@ type PlannedWorkoutProps = {
   logged: ReadonlyMap<ExerciseId, string>,
   onStart: (day: DateString) => void,
   onStop: () => void,
+  /** Called when the last exercise that was left gets logged, not when it's opened with everything done. */
+  onAllDone: () => void,
   /** Log it as planned. */
   onDone: (exercise: PlannedExercise) => Promise<void>,
   /** The form to log one exercise another way, or another one in its place. It calls close once that's saved. */
@@ -25,7 +27,7 @@ type PlannedWorkoutProps = {
 }
 
 /** A planned day as a list to tick off while training. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onDone, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onAllDone, onDone, form }: PlannedWorkoutProps): ReactNode {
   const [day, setDay] = useState<PlannedDay>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -47,8 +49,20 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   }, [date])
 
   const exercises = day?.exercises ?? []
+  const left = exercises.filter(({ exercise_id }) => !logged.has(exercise_id)).length
+  // Only while a day is being done
+  const doing = startedDay && day?.date === date ? date : undefined
+  const before = useRef<{ doing: DateString | undefined, left: number }>({ doing: undefined, left: 0 })
+  const allDone = useEffectEvent(onAllDone)
+  useEffect(() => {
+    if (doing && before.current.doing === doing && before.current.left > 0 && left === 0) allDone()
+    before.current = { doing, left }
+  }, [doing, left])
+
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
+    // Done already: nothing to offer
+    if (left === 0) return null
     return <div className="card grid gap-3">
       <div className="grid gap-1">
         <h3 className="text-sm text-muted">{t('plan.today')}</h3>
@@ -71,7 +85,6 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     }
   }
   const unit = readPreferredUnit()
-  const left = exercises.filter(({ exercise_id }) => !logged.has(exercise_id)).length
 
   return <section aria-label={t('plan.label')} className="card flex flex-col gap-3">
     <h3 className="font-semibold">{formatPlannedDay(day)}</h3>
