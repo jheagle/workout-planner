@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { PlannedDay, PlannedExercise } from './types'
 import { formatPlannedDay } from './format/formatPlannedDay'
-import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
+import PlannedExerciseLine from './PlannedExerciseLine'
 import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
@@ -24,10 +24,10 @@ function PlannedExercisesList({ day, preferredUnit }: { day: PlannedDay; preferr
   const action = isOpen ? t('plan.showLess') : t('plan.showAll', { count: exercises.length })
   return <div className="grid gap-1">
     <WorkoutSummary day={day} withTop={isLong && !isOpen} />
-    {(isOpen || !isLong) && <ol className="grid gap-1 tabular-nums">
+    {(isOpen || !isLong) && <ol className="divide-y divide-rule">
       {exercises.map(
         (exercise: PlannedExercise): ReactNode =>
-          <li key={exercise.exercise_id}>{formatPlannedExercise(exercise, preferredUnit)}</li>
+          <li key={exercise.exercise_id} className="py-2"><PlannedExerciseLine exercise={exercise} unit={preferredUnit} /></li>
       )}
     </ol>}
     {isLong && <button

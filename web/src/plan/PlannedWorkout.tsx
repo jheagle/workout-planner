@@ -6,8 +6,8 @@ import type { ExerciseId } from '../../../core/src/records/types'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatPlannedDay } from './format/formatPlannedDay'
-import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { PlannedDay, PlannedExercise } from './types'
+import PlannedExerciseLine from './PlannedExerciseLine'
 import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
@@ -82,7 +82,7 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
         const isOpen = openId === exerciseId
         const action = isOpen ? t('plan.cancel') : isLogged ? t('plan.addLine') : t('plan.change')
         return <li key={exerciseId} className="grid gap-2 py-3">
-          <span className="tabular-nums">{formatPlannedExercise(exercise, unit)}</span>
+          <PlannedExerciseLine exercise={exercise} unit={unit} />
           <span className="flex flex-wrap items-center gap-2">
             {isLogged && <span className="me-2 font-semibold text-accent">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
             {!isLogged && !isOpen && <button type="button" className="button-tint" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}

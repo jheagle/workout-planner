@@ -122,7 +122,7 @@
   "plan.kind.lighter": "lighter",
   "plan.kind.taper": "taper",
   "plan.kind.test": "test",
-  "plan.exercise": "{name}: {sets}x{reps}",
+  "plan.amount": "{sets}x{reps}",
   "plan.today": "Planned for today",
   "plan.size": "{exercises}, {sets}",
   "plan.exerciseCount": {
