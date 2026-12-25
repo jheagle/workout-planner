@@ -88,6 +88,30 @@ test('an exercise added on the phone comes with its entries, once', async () => 
   expect(await importCopied()).toMatchObject({ added: [], skipped: 1, newExercises: [] })
 })
 
+test('the muscles picked on the phone come along, also when the exercise was imported before', async () => {
+  const [[{ _id: muscle }]] = await query("read muscles where key = 'chest'")
+  const own = { _id: crypto.randomUUID(), name: 'Cable row' }
+  const withMuscle = { ...own, muscles: [{ _id: muscle, rank: 100 }] }
+  const line = entry(1, { exercise_id: own._id })
+  const importWith = (exercise, options) => importEntries(query, quote, [line], { exercises: textToEntries(entriesToText([line], [exercise])).exercises, ...options })
+  const links = async () => (await query(`read exercise_muscle where exercise_id = ${quote(own._id)}`))[0]
+
+  await importWith(own)
+  expect(await links()).toEqual([])
+  expect((await importWith(withMuscle, { dryRun: true })).newMuscles).toHaveLength(1)
+  expect(await links()).toEqual([])
+  await importWith(withMuscle)
+  expect(await links()).toEqual([{ _id: expect.any(String), exercise_id: own._id, muscle_id: muscle, muscle_rank: 100 }])
+  expect((await importWith(withMuscle)).newMuscles).toEqual([])
+  expect(await links()).toHaveLength(1)
+})
+
+test('a muscle the database does not have stops the import', async () => {
+  const own = { _id: crypto.randomUUID(), name: 'Cable row', muscles: [{ _id: crypto.randomUUID(), rank: 100 }] }
+  await expect(importEntries(query, quote, [entry(1, { exercise_id: own._id })], { exercises: [own] })).rejects.toThrow('nothing was added: muscle')
+  expect(await storedOn('2024-06-05')).toHaveLength(3)
+})
+
 test('a new exercise with the name of another stops the import', async () => {
   const own = { _id: crypto.randomUUID(), name: 'squat' }
   await expect(importEntries(query, quote, [entry(1, { exercise_id: own._id })], { exercises: [own] })).rejects.toThrow('another exercise named squat')

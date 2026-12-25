@@ -23,8 +23,12 @@ const isSavedEntry = (value: unknown): value is SavedEntry =>
   isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) &&
   isWeight(value.weight)
 
+const isMuscle = (value: unknown): boolean =>
+  isRecord(value) && typeof value._id === 'string' && typeof value.rank === 'number' && value.rank > 0 && value.rank <= 100
+
 const isOwnExercise = (value: unknown): value is OwnExercise =>
-  isRecord(value) && typeof value._id === 'string' && typeof value.name === 'string' && value.name.trim() !== ''
+  isRecord(value) && typeof value._id === 'string' && typeof value.name === 'string' && value.name.trim() !== '' &&
+  (value.muscles === undefined || (Array.isArray(value.muscles) && value.muscles.every(isMuscle)))
 
 const parse = (text: string): unknown => {
   try {

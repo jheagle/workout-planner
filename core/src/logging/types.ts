@@ -58,7 +58,7 @@ export type SavedEntry = LoggedEntry & {
 }
 
 /** An exercise the user added, as it's copied off the phone with the entries. */
-export type OwnExercise = Pick<Exercise, '_id' | 'name'>
+export type OwnExercise = Pick<Exercise, '_id' | 'name' | 'muscles'>
 
 /** What the text copied off the phone holds. */
 export type CopiedEntries = { entries: SavedEntry[], exercises: OwnExercise[] }
