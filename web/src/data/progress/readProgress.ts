@@ -4,6 +4,7 @@ import { progressData } from '../../../../core/src/progress/progressData'
 import type { LoadKind, ProgressData } from '../../../../core/src/progress/types'
 import type { BodyWeight, ExerciseId, MachineChange, Workout } from '../../../../core/src/records/types'
 import { withOwnExercises } from '../exercises/withOwnExercises'
+import { withOwnMuscles } from '../exercises/withOwnMuscles'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
@@ -20,7 +21,7 @@ export const readProgress = async (): Promise<ProgressData> => {
   return progressData({
     exercises: withOwnExercises(exercises, store),
     muscles,
-    exerciseMuscle,
+    exerciseMuscle: withOwnMuscles(exerciseMuscle, store),
     workouts: store.read('workouts') as Workout[],
     bodyWeights: store.read('body_weights') as BodyWeight[],
     activities: store.read('activities') as Activity[],

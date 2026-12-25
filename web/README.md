@@ -86,7 +86,11 @@ and how much). An entry done in place of a planned one has its _id in `instead_o
 
 "Add your own exercise", under the list in the log, saves one on the phone (the `exercises` table, `custom: true`).
 Anything that shows exercises has to read them through `withOwnExercises()`, or these are missing. The copied text carries
-the ones it uses, and `scripts/import-entries.js` adds them to `database/` with the same `_id`. They work no muscles yet.
+the ones it uses, and `scripts/import-entries.js` adds them to `database/` with the same `_id`.
+
+Settings lists them (`src/ownExercises/`), to rename one, pick its muscles, or remove it when nothing is logged or planned
+with it. The muscles are in the exercise's own record: the main one counts for whole sets, the others for half
+(`core/src/exercises/exerciseMuscles.ts`). Anything that counts muscles has to read them through `withOwnMuscles()`.
 
 ## Your data, encrypted
 

@@ -1,6 +1,7 @@
 import type { MusclePriorityStat, Workout } from '../../../../core/src/records/types'
 import { musclePriority } from '../../../../core/src/rules/musclePriority'
 import { withMuscles } from '../../../../core/src/rules/withMuscles'
+import { withOwnMuscles } from '../exercises/withOwnMuscles'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
@@ -13,5 +14,5 @@ import { userStore } from '../store/userStore'
 export const readMusclePriority = async (today: Date): Promise<MusclePriorityStat[]> => {
   const [{ muscles, exerciseMuscle }, store] = await Promise.all([fetchSharedData(), userStore()])
   const workouts = store.read('workouts') as Workout[]
-  return workouts.length === 0 ? [] : musclePriority(muscles, withMuscles(workouts, exerciseMuscle), today)
+  return workouts.length === 0 ? [] : musclePriority(muscles, withMuscles(workouts, withOwnMuscles(exerciseMuscle, store)), today)
 }

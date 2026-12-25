@@ -23,7 +23,9 @@ export type Exercise = {
   _id: ExerciseId,
   name: string,
   description?: string,
-  custom?: boolean
+  custom?: boolean,
+  /** The muscles one of the user's own works, on the phone. A shared one has them in ExerciseMuscle rows */
+  muscles?: MuscleByExercise[]
 }
 
 export type ExerciseMuscleId = UUID
@@ -34,6 +36,9 @@ export type ExerciseMuscle = {
   muscle_id: MuscleId,
   muscle_rank: number
 }
+
+/** That an exercise works a muscle, and how much (0-100). */
+export type MuscleLink = Omit<ExerciseMuscle, '_id'> & { _id?: ExerciseMuscleId }
 
 export type EquipmentId = UUID
 
