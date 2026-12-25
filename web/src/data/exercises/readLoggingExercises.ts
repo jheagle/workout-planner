@@ -12,6 +12,9 @@ import { withOwnExercises } from './withOwnExercises'
  * @throws When the exercises or the user's data can't be read.
  */
 export const readLoggingExercises = async (today: DateString): Promise<LoggingExercise[]> => {
-  const [{ exercises, exerciseMuscle }, store] = await Promise.all([fetchSharedData(), userStore()])
-  return loggingExercises(withOwnExercises(exercises, store), (store.read('workouts') as Workout[]).filter(({ date }) => date && date < today), exerciseMuscle)
+  const [{ exercises, exerciseMuscle, exerciseEquipment }, store] = await Promise.all([fetchSharedData(), userStore()])
+  const shared = new Set(exercises.map(({ _id }) => _id))
+  return loggingExercises(withOwnExercises(exercises, store), (store.read('workouts') as Workout[]).filter(({ date }) => date && date < today), exerciseMuscle, exerciseEquipment)
+    // What a shared one needs is known, also when that is nothing. One of the user's own could need anything
+    .map(exercise => shared.has(exercise._id) ? { equipment: [], ...exercise } : exercise)
 }

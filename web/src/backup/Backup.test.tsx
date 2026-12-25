@@ -11,6 +11,7 @@ import { updateEntry } from '../data/entries/updateEntry'
 import { fetchSharedData } from '../data/shared/fetchSharedData'
 import { forgetStore } from '../data/store/userStore'
 import { testEntry } from '../test/testEntry'
+import { testShared } from '../test/testShared'
 import Backup from './Backup'
 import { downloadText } from './downloadText'
 
@@ -82,7 +83,7 @@ test('a file that is no backup changes nothing and says why', async () => {
 
 test('the spreadsheet has the exercise names', async () => {
   const { exercise_id } = await saveEntry(testEntry())
-  vi.mocked(fetchSharedData).mockResolvedValue({ exercises: [{ _id: exercise_id, name: 'Bench Press' }], muscles: [], exerciseMuscle: [], loadKinds: {} })
+  vi.mocked(fetchSharedData).mockResolvedValue({ ...testShared, exercises: [{ _id: exercise_id, name: 'Bench Press' }] })
   render(<Backup onRestored={onRestored} />)
   await press('Save as a spreadsheet (CSV)')
   expect(await screen.findByText(/^Spreadsheet made/)).toBeInTheDocument()

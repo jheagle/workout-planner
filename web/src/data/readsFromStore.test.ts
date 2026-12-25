@@ -28,7 +28,7 @@ beforeEach(() => {
 test('a new user has every exercise, and nothing of anyone else', async () => {
   const [benchPress, pullUps] = testShared.exercises
   const muscles = testShared.exerciseMuscle.map(({ muscle_id, muscle_rank }) => ({ _id: muscle_id, rank: muscle_rank }))
-  expect(await readLoggingExercises('2026-12-24')).toEqual([{ ...benchPress, muscles }, pullUps])
+  expect(await readLoggingExercises('2026-12-24')).toEqual([{ ...benchPress, muscles, equipment: testShared.equipment.map(({ _id }) => _id) }, { ...pullUps, equipment: [] }])
   expect(await readPlannedDays('2026-12-24')).toEqual([])
   expect(await readMusclePriority(new Date(2026, 11, 24))).toEqual([])
   expect(await readProgress()).toEqual({ unit: 'kg', bodyWeight: [], lifts: [], activeDays: { lifting: [], other: [] }, muscles: [{ name: 'Chest', weeks: [] }] })
@@ -78,5 +78,5 @@ test("the user's own exercise has its name everywhere", async () => {
 test('one that has joined the shared list since is there once', async () => {
   const own = await saveExercise('Cable row')
   vi.mocked(fetchSharedData).mockResolvedValue({ ...testShared, exercises: [{ _id: own._id, name: 'Seated cable row' }] })
-  expect(await readLoggingExercises('2026-12-24')).toEqual([{ _id: own._id, name: 'Seated cable row' }])
+  expect(await readLoggingExercises('2026-12-24')).toEqual([{ _id: own._id, name: 'Seated cable row', equipment: [] }])
 })

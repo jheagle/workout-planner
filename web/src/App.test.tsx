@@ -23,6 +23,8 @@ vi.mock('./data/progress/readProgress', () => ({
 
 vi.mock('./data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn(() => Promise.resolve([])) }))
 
+vi.mock('./data/exercises/readExerciseFilters', () => ({ readExerciseFilters: vi.fn(() => Promise.resolve({ muscles: [], equipment: [] })) }))
+
 vi.mock('./data/entries/listAllEntries', () => ({ listAllEntries: vi.fn(() => Promise.resolve([])) }))
 
 vi.mock('./data/backup/importBackup', () => ({ importBackup: vi.fn() }))

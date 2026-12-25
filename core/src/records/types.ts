@@ -35,6 +35,18 @@ export type ExerciseMuscle = {
   muscle_rank: number
 }
 
+export type EquipmentId = UUID
+
+export type Equipment = {
+  _id: EquipmentId,
+  name: string
+}
+
+export type ExerciseEquipment = {
+  exercise_id: ExerciseId,
+  equipment_id: EquipmentId
+}
+
 export type WorkoutId = UUID
 
 export type Workout = {

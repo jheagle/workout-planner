@@ -4,6 +4,7 @@ import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggedLine, LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import type { ExerciseId } from '../../../core/src/records/types'
 import type { WorkoutType } from '../../../core/src/records/workoutTypes'
+import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
 import { plannedLine } from '../../../core/src/plan/plannedLine'
@@ -17,6 +18,8 @@ const HEADINGS: Record<WorkoutType, string> = { strength: 'Strength' }
 type WorkoutGroupProps = {
   type: WorkoutType,
   exercises: LoggingExercise[],
+  /** What the exercise list can be filtered by. */
+  filters: ExerciseFilters,
   /** Every entry of this type on this phone. */
   entries: SavedEntry[],
   onSaved: (entry: SavedEntry) => void,
@@ -30,7 +33,7 @@ type WorkoutGroupProps = {
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const [problem, setProblem] = useState('')
   const today = localDate()
@@ -71,6 +74,7 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
         return exercise && <LogForm
           only={{ exercise, line: plannedLine(planned), instead: doneFor.get(exercise._id) }}
           exercises={exercises}
+          filters={filters}
           entries={entries}
           onSave={async (chosen, line) => {
             await log(chosen._id, line, exercise._id)
@@ -81,6 +85,7 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
     />
     <LogForm
       exercises={exercises}
+      filters={filters}
       entries={entries}
       onSave={(exercise, line) => log(exercise._id, line)}
       onAddExercise={onAddExercise}

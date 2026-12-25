@@ -1,7 +1,9 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { filterExercises } from '../../../core/src/exercises/filterExercises'
 import { searchExercises } from '../../../core/src/exercises/searchExercises'
 import type { LoggingExercise } from '../../../core/src/logging/types'
+import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 
 export type ExerciseGroup = {
   /** Shown above the group. Without it, its exercises are just in the list. */
@@ -11,6 +13,7 @@ export type ExerciseGroup = {
 
 type ExercisePickerProps = {
   groups: ExerciseGroup[],
+  filters: ExerciseFilters,
   chosen: LoggingExercise | undefined,
   /** The name to show for an exercise. */
   nameOf: (exercise: LoggingExercise) => string,
@@ -22,22 +25,34 @@ type ExercisePickerProps = {
 /** Pressing the list or the button keeps the field focused, or the list would close before the tap lands. */
 const keepFocus = (event: MouseEvent): void => { event.preventDefault() }
 
-/** Pick an exercise: type to search, or go through the list. */
-export default function ExercisePicker({ groups, chosen, nameOf, onChoose, onAdd }: ExercisePickerProps): ReactNode {
+/** The filter values that aren't an _id. */
+const ANY = ''
+const NO_EQUIPMENT = 'none'
+
+/** Pick an exercise: type to search, filter by muscle or equipment, or go through the list. */
+export default function ExercisePicker({ groups, filters, chosen, nameOf, onChoose, onAdd }: ExercisePickerProps): ReactNode {
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [text, setText] = useState('')
+  const [muscle, setMuscle] = useState(ANY)
+  const [equipment, setEquipment] = useState(ANY)
+  /** A press inside is on its way to a filter: some phones don't say where the focus goes. */
+  const isPressing = useRef(false)
   /** The option the arrow keys are on; Enter picks it. */
   const [active, setActive] = useState<LoggingExercise>()
 
   const inGroups = (typed: string): ExerciseGroup[] => {
-    const found = searchExercises(typed, groups.flatMap(({ exercises }) => exercises))
+    const found = searchExercises(typed, filterExercises(groups.flatMap(({ exercises }) => exercises), {
+      muscles: filters.muscles.find(({ _id }) => _id === muscle)?.muscles,
+      equipment: equipment === NO_EQUIPMENT ? null : filters.equipment.find(({ _id }) => _id === equipment)?._id
+    }))
     return groups
       .map(group => ({ ...group, exercises: found.filter(exercise => group.exercises.includes(exercise)) }))
       .filter(({ exercises }) => exercises.length > 0)
   }
   const shown = inGroups(text)
+  const isFiltered = muscle !== ANY || equipment !== ANY
   const chosenName = chosen ? nameOf(chosen) : ''
   const options = shown.flatMap(({ exercises }) => exercises)
   const optionId = (exercise: LoggingExercise): string => `${id}-${exercise._id}`
@@ -91,7 +106,31 @@ export default function ExercisePicker({ groups, chosen, nameOf, onChoose, onAdd
     }
   }
 
-  return <div onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close() }}>
+  const onBlur = (event: FocusEvent): void => {
+    const isGoingToFilter = isPressing.current
+    isPressing.current = false
+    // A phone's own list for a filter can take the focus without saying so: only the search field closes the list then
+    if (isGoingToFilter || event.currentTarget.contains(event.relatedTarget) || (event.relatedTarget === null && event.target !== field.current)) return
+    close()
+  }
+  const filter = (label: string, value: string, onChange: (value: string) => void, choices: readonly { _id: string, name: string }[]): ReactNode => <div className="min-w-0">
+    <label htmlFor={`${id}-${label}`}>{label}</label>
+    <select
+      id={`${id}-${label}`}
+      className="w-full"
+      value={value}
+      onChange={event => {
+        onChange(event.target.value)
+        setActive(undefined)
+        setIsOpen(true)
+      }}
+    >
+      <option value={ANY}>Any</option>
+      {choices.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
+    </select>
+  </div>
+
+  return <div onBlur={onBlur}>
     <label htmlFor={`${id}-field`}>Exercise</label>
     <input
       ref={field}
@@ -112,6 +151,10 @@ export default function ExercisePicker({ groups, chosen, nameOf, onChoose, onAdd
       onChange={event => { search(event.target.value) }}
       onKeyDown={onKeyDown}
     />
+    {(isOpen || isFiltered) && <div className="mt-2 grid grid-cols-2 gap-2" onPointerDown={() => { isPressing.current = document.activeElement === field.current }}>
+      {filter('Muscle', muscle, setMuscle, filters.muscles)}
+      {filter('Equipment', equipment, setEquipment, [{ _id: NO_EQUIPMENT, name: 'No equipment' }, ...filters.equipment])}
+    </div>}
     <div id={`${id}-list`} role="listbox" aria-label="Exercises" tabIndex={-1} onMouseDown={keepFocus} hidden={!isOpen || options.length === 0} className="mt-1 max-h-[45dvh] overflow-y-auto rounded-md border">
       {isOpen && shown.map(({ label, exercises }) => <div key={label ?? ''} role={label ? 'group' : 'presentation'} aria-label={label}>
         {label && <div aria-hidden className="px-3 pt-3 text-sm font-semibold">{label}</div>}
@@ -128,7 +171,9 @@ export default function ExercisePicker({ groups, chosen, nameOf, onChoose, onAdd
       </div>)}
     </div>
     <p role="status" className={options.length > 0 ? 'sr-only' : 'mt-2'}>
-      {isOpen && text.trim() !== '' && (options.length > 0 ? `${String(options.length)} found` : `Nothing fits "${text.trim()}".`)}
+      {isOpen && (text.trim() !== '' || isFiltered) && (options.length > 0
+        ? `${String(options.length)} found`
+        : `Nothing fits${text.trim() === '' ? '' : ` "${text.trim()}"`}${isFiltered ? ' with these filters' : ''}.`)}
     </p>
     {onAdd && <>
       {isOpen && <p className="mt-2">Don&apos;t see the exercise you need?</p>}
