@@ -139,8 +139,8 @@
   "plan.left": {
     "other": "{count} to go."
   },
-  "plan.close": "Close the plan",
-  "plan.stop": "Stop following the plan",
+  "plan.close": "Close this workout",
+  "plan.stop": "Pause this workout",
   "rested.title": "Ready to train",
   "rested.loadFailed": "Unable to load your muscles.",
   "rested.empty": "Log a workout, and the muscles that are rested show here.",

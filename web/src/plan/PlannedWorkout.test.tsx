@@ -72,7 +72,7 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   await press('Save')
   await vi.waitFor(async () => { expect(await listAllEntries()).toHaveLength(3) })
   expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }, { exercise_id: pullUps, sets: 3, reps: 8 }])
-  await press('Close the plan')
+  await press('Close this workout')
   expect(screen.queryByRole('region', { name: 'Planned workout' })).not.toBeInTheDocument()
 })
 
