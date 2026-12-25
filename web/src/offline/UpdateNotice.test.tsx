@@ -23,6 +23,14 @@ test('offers a waiting version, and uses it only when asked', async () => {
   expect(applyUpdate).toHaveBeenCalledExactlyOnceWith(waiting)
 })
 
+test('goes away for later, and the new version stays unused', async () => {
+  vi.mocked(applyUpdate).mockClear()
+  render(<UpdateNotice registration={registered(new EventTarget())} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Later' }))
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  expect(applyUpdate).not.toHaveBeenCalled()
+})
+
 test('says nothing when there is no new version, or no service worker', async () => {
   const none = registered(null)
   const failed = Promise.resolve(undefined)
