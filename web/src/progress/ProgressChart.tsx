@@ -82,8 +82,8 @@ export default function ProgressChart({ title, points, trend, phases, newMachine
     setPicked(nearest)
   }
 
-  return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
-    <figcaption id={titleId} className="font-semibold">{title}</figcaption>
+  return <figure className="progress-chart card text-(--chart-ink)" aria-labelledby={titleId}>
+    <figcaption id={titleId} className="font-heading font-semibold">{title}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
       {tNodes('chart.reading', {
         amount: <strong className="text-base text-(--chart-ink)">{withUnit(shown.amount)}</strong>
@@ -141,7 +141,7 @@ export default function ProgressChart({ title, points, trend, phases, newMachine
       {machineDays.length > 0 && <li><span aria-hidden="true" className="mr-1 inline-block h-4 border-l border-dashed border-(--chart-ink-quiet) align-middle" />{t('chart.newMachine')}</li>}
     </ul>
     <details className="text-sm">
-      <summary>{t('chart.table')}</summary>
+      <summary className="cursor-pointer py-3 font-medium text-accent">{t('chart.table')}</summary>
       <table className="tabular-nums">
         <thead><tr><th scope="col">{t('chart.date')}</th><th scope="col">{t(`units.${unit}`)}</th><th scope="col">{t('chart.trend')}</th><th scope="col">{t('chart.phase')}</th></tr></thead>
         <tbody>

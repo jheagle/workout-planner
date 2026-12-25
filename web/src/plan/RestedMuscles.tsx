@@ -14,8 +14,8 @@ const lastWorked = (days: number): string => {
 }
 
 function MuscleList({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
-  return <ul>
-    {muscles.map(({ muscleId, name, daysSinceLastWorked }) => <li key={muscleId} className="flex justify-between gap-4 py-1">
+  return <ul className="divide-y divide-rule">
+    {muscles.map(({ muscleId, name, daysSinceLastWorked }) => <li key={muscleId} className="flex justify-between gap-4 py-1.5">
       <span>{name}</span> <span className="shrink-0 text-muted">{lastWorked(daysSinceLastWorked)}</span>
     </li>)}
   </ul>
@@ -35,11 +35,11 @@ function Muscles({ muscles }: { muscles: MusclePriorityStat[] }): ReactNode {
       ? <p>{t('rested.none')}</p>
       : <MuscleList muscles={rested.slice(0, SHOWN)} />}
     {rested.length > SHOWN && <details>
-      <summary className="flex min-h-11 cursor-pointer items-center underline">{t('rested.more', { count: rested.length - SHOWN })}</summary>
+      <summary className="cursor-pointer py-3 font-medium text-accent">{t('rested.more', { count: rested.length - SHOWN })}</summary>
       <MuscleList muscles={rested.slice(SHOWN)} />
     </details>}
-    {resting.length > 0 && <p>{t('rested.resting', { muscles: names(resting) })}</p>}
-    {done.length > 0 && <p>{t('rested.done', { muscles: names(done) })}</p>}
+    {resting.length > 0 && <p className="text-sm text-muted">{t('rested.resting', { muscles: names(resting) })}</p>}
+    {done.length > 0 && <p className="text-sm text-muted">{t('rested.done', { muscles: names(done) })}</p>}
   </>
 }
 
@@ -60,10 +60,10 @@ export default function RestedMuscles({ version = 0 }: { version?: number }): Re
     return () => { isMounted = false }
   }, [version])
 
-  return <section className="grid gap-2">
+  return <section className="grid gap-4">
     <h2 className="text-xl font-semibold">{t('rested.title')}</h2>
     {failed && <p>{t('rested.loadFailed')}</p>}
     {!failed && !muscles && <p>{t('plan.loading')}</p>}
-    {muscles && <Muscles muscles={muscles} />}
+    {muscles && <div className="card grid gap-3 pt-2 not-has-[ul]:pt-4"><Muscles muscles={muscles} /></div>}
   </section>
 }

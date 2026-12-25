@@ -45,17 +45,19 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
 
   return <>
     {lift && <>
-      <label htmlFor={selectId}>{t('progress.exercise')} </label>
-      <select id={selectId} value={lift._id} onChange={event => { setPickedId(event.target.value) }}>
-        {progress.lifts.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
-      </select>
+      <div>
+        <label htmlFor={selectId} className="field-label">{t('progress.exercise')}</label>
+        <select id={selectId} className="w-full" value={lift._id} onChange={event => { setPickedId(event.target.value) }}>
+          {progress.lifts.map(({ _id, name }) => <option key={_id} value={_id}>{name}</option>)}
+        </select>
+      </div>
       <ProgressChart key={lift._id} title={t('progress.oneRepMax', { name: lift.name })} points={liftPoints} trend={liftTrend} phases={phases} newMachine={lift.newMachine} unit={unit} />
     </>}
     <ProgressChart title={t('progress.bodyWeight')} points={bodyWeight} trend={weightTrend} phases={phases} unit={unit} />
     {hasTraining && <TrainingDaysChart weeks={weeks} lastOther={other.at(-1)} />}
     {lifting.length > 0 && progress.muscles.length > 0 && <MuscleSetsTable muscles={progress.muscles} weeks={weeks.slice(-MUSCLE_WEEKS_SHOWN).map(({ week }) => week)} />}
     {!lift && hasTraining && <p>{t('progress.needsDays', { days: FEWEST_DAYS })}</p>}
-    {!lift && !bodyWeight.length && !hasTraining && <p>{t('progress.nothing')}</p>}
+    {!lift && !bodyWeight.length && !hasTraining && <p className="text-muted">{t('progress.nothing')}</p>}
   </>
 }
 
@@ -75,7 +77,7 @@ export default function ProgressCharts({ version = 0 }: { version?: number }): R
     return () => { isMounted = false }
   }, [version])
 
-  return <section>
+  return <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
     <h2 className="text-xl font-semibold">{t('progress.title')}</h2>
     {failed && <p>{t('progress.loadFailed')}</p>}
     {!failed && !progress && <p>{t('progress.loading')}</p>}

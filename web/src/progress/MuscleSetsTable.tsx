@@ -37,8 +37,8 @@ export default function MuscleSetsTable({ muscles, weeks }: Props): ReactNode {
     })
     .toSorted((a, b) => b.total - a.total || a.name.localeCompare(b.name, LOCALE))
 
-  return <figure className="progress-chart my-4 text-(--chart-ink)" aria-labelledby={titleId}>
-    <figcaption id={titleId} className="font-semibold">{t('muscleSets.title')}</figcaption>
+  return <figure className="progress-chart card text-(--chart-ink)" aria-labelledby={titleId}>
+    <figcaption id={titleId} className="font-heading font-semibold">{t('muscleSets.title')}</figcaption>
     <p className="text-sm text-(--chart-ink-quiet)">
       {t('muscleSets.about', { target: WEEKLY_SET_TARGET })}
     </p>
@@ -47,10 +47,10 @@ export default function MuscleSetsTable({ muscles, weeks }: Props): ReactNode {
       <li><span aria-hidden="true" className="sets-half mr-1 inline-block size-3 align-middle" />{t('muscleSets.orMore', { sets: WEEKLY_SET_TARGET / 2 })}</li>
       <li><span aria-hidden="true" className="sets-target mr-1 inline-block size-3 align-middle" />{t('muscleSets.reached')}</li>
     </ul>
-    <table className="w-full max-w-3xl table-fixed border-separate border-spacing-px text-xs">
+    <table className="-mx-3 w-[calc(100%+1.5rem)] max-w-3xl table-fixed border-separate border-spacing-px text-xs">
       <thead>
         <tr>
-          <th scope="col" className="w-28 text-left align-bottom font-normal sm:w-56">{t('muscleSets.muscle')}</th>
+          <th scope="col" className="w-24 text-left align-bottom font-normal sm:w-56">{t('muscleSets.muscle')}</th>
           {weeks.map((week, index) => {
             // A phone has no room for the month in every column, so it's seen only where it changes
             const isNewMonth = week.slice(0, 7) !== weeks[index - 1]?.slice(0, 7)

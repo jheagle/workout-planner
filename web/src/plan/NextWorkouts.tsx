@@ -12,9 +12,9 @@ import { t } from '../text/t'
 
 function PlannedExercisesList({ plannedExercises = [], preferredUnit }: { plannedExercises?: PlannedExercise[] | undefined; preferredUnit: WeightUnit }): ReactNode {
   if (plannedExercises.length === 0) {
-    return <p>{t('plan.noExercises')}</p>
+    return <p className="text-muted">{t('plan.noExercises')}</p>
   }
-  return <ol>
+  return <ol className="grid gap-1 tabular-nums">
     {plannedExercises.map(
       (exercise: PlannedExercise): ReactNode =>
         <li key={exercise.name}>{formatPlannedExercise(exercise, preferredUnit)}</li>
@@ -78,26 +78,27 @@ function PlannedDayList({ version, onStart }: NextWorkoutsProps): ReactNode {
 
   return plannedDays.length
     ? plannedDays.map(
-      (plannedDay: PlannedDay): ReactNode => {
-        return <article key={plannedDay.date} className="grid gap-1 pb-4">
+      (plannedDay: PlannedDay, index): ReactNode => {
+        return <article key={plannedDay.date} className="card grid gap-3">
           <h3 className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
           <PlannedExercisesList plannedExercises={plannedDay.exercises} preferredUnit={preferredUnit} />
           {(plannedDay.exercises ?? []).length > 0 && <button
             type="button"
-            className="justify-self-start"
+            // The next one is the one to do
+            className={index === 0 ? 'button-main' : 'button-tint'}
             aria-label={t('plan.doDay', { date: plannedDay.date })}
             onClick={() => { onStart(plannedDay.date) }}
           >{t('plan.do')}</button>}
         </article>
       }
     )
-    : <p>{t('plan.none')}</p>
+    : <p className="text-muted">{t('plan.none')}</p>
 }
 
 /** The next days of the user's plan. */
 export default function NextWorkouts({ version = 0, onStart }: NextWorkoutsProps): ReactNode {
   // Consider flag for subscribed (canUsePlans)
-  return <section className="grid gap-2">
+  return <section className="grid gap-4">
     <h2 className="text-xl font-semibold">{t('plan.next')}</h2>
     <PlannedDayList version={version} onStart={onStart} />
   </section>
