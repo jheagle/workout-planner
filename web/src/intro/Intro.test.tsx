@@ -25,7 +25,7 @@ afterEach(cleanup)
 
 test('shows a new person around, points at each part, and never comes back by itself', async () => {
   render(<App />)
-  const dialog = await step('Welcome to Workout Planner')
+  const dialog = await step('Welcome to Relevo Fit')
   expect(await axe(dialog)).toHaveNoViolations()
   await press("I'm new: show me around")
   await step('Before you start')
@@ -48,7 +48,7 @@ test('shows a new person around, points at each part, and never comes back by it
 
 test('someone who used it before can go straight to putting a backup back', async () => {
   render(<App />)
-  await step('Welcome to Workout Planner')
+  await step('Welcome to Relevo Fit')
   await press("I've used it before")
   await step('Welcome back')
   await press('Put back a backup')
@@ -63,7 +63,7 @@ test("someone with workouts here isn't asked, and can open the tour from Setting
   await screen.findByText('Nothing logged today yet.')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await press('Show the tour')
-  await step('Welcome to Workout Planner')
+  await step('Welcome to Relevo Fit')
   await press('Skip')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(window.location.hash).toBe('#today')
