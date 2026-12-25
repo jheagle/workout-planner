@@ -52,8 +52,8 @@ test('reads a comma, and no weight or 0 as bodyweight', () => {
 })
 
 test('says what to fix', () => {
-  for (const weight of ['heavy', '-5', '1.2.3', '.', '1e3']) expect(readLine({ ...fields, weight })).toEqual({ problem: expect.stringContaining('Weight') as string })
-  for (const sets of ['', '0', '2.5']) expect(readLine({ ...fields, sets })).toEqual({ problem: expect.stringContaining('Sets') as string })
-  expect(readLine({ ...fields, count: '' })).toEqual({ problem: expect.stringContaining('Reps') as string })
-  expect(readLine({ ...fields, count: '', timed: true })).toEqual({ problem: expect.stringContaining('Seconds') as string })
+  for (const weight of ['heavy', '-5', '1.2.3', '.', '1e3']) expect(readLine({ ...fields, weight })).toEqual({ problem: 'weight' })
+  for (const sets of ['', '0', '2.5']) expect(readLine({ ...fields, sets })).toEqual({ problem: 'sets' })
+  expect(readLine({ ...fields, count: '' })).toEqual({ problem: 'reps' })
+  expect(readLine({ ...fields, count: '', timed: true })).toEqual({ problem: 'seconds' })
 })

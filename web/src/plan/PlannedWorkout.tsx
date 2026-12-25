@@ -8,6 +8,7 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatPlannedDay } from './format/formatPlannedDay'
 import { formatPlannedExercise } from './format/formatPlannedExercise'
 import type { PlannedDay, PlannedExercise } from './types'
+import { t } from '../text/t'
 
 type PlannedWorkoutProps = {
   /** The planned day being done; without one, it only offers today's. */
@@ -48,8 +49,8 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
     return <div className="flex items-center justify-between gap-4">
-      <p>Planned for today: {exercises.length} exercises.</p>
-      <button type="button" onClick={() => { onStart(day.date) }}>Do this workout</button>
+      <p>{t('plan.today', { count: exercises.length })}</p>
+      <button type="button" onClick={() => { onStart(day.date) }}>{t('plan.do')}</button>
     </div>
   }
 
@@ -60,7 +61,7 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     try {
       await onDone(exercise)
     } catch {
-      setProblem("Couldn't save on this phone. Try again.")
+      setProblem(t('plan.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -68,29 +69,29 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   const unit = readPreferredUnit()
   const left = exercises.filter(({ exercise_id }) => !logged.has(exercise_id)).length
 
-  return <section aria-label="Planned workout" className="grid gap-2 rounded-lg border border-neutral-300 p-3">
+  return <section aria-label={t('plan.label')} className="grid gap-2 rounded-lg border border-neutral-300 p-3">
     <h3 className="font-semibold">{formatPlannedDay(day)}</h3>
     <ol className="grid gap-3">
       {exercises.map(exercise => {
         const { exercise_id: exerciseId, name } = exercise
         const isLogged = logged.has(exerciseId)
         const isOpen = openId === exerciseId
-        const open = isLogged ? 'Add a line' : 'Change'
+        const action = isOpen ? t('plan.cancel') : isLogged ? t('plan.addLine') : t('plan.change')
         return <li key={exerciseId} className="grid gap-1">
           <span>{formatPlannedExercise(exercise, unit)}</span>
           <span className="flex flex-wrap items-center gap-2">
-            {isLogged && <span className="me-2 font-semibold">✓ Logged{logged.get(exerciseId) === name ? '' : `: ${logged.get(exerciseId) ?? ''}`}</span>}
-            {!isLogged && !isOpen && <button type="button" aria-label={`Done as planned: ${name}`} aria-disabled={saving} onClick={() => { void done(exercise) }}>Done as planned</button>}
+            {isLogged && <span className="me-2 font-semibold">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
+            {!isLogged && !isOpen && <button type="button" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}
             <button
               id={`${id}-${exerciseId}`}
               type="button"
-              aria-label={`${isOpen ? 'Cancel' : open}: ${name}`}
+              aria-label={t('plan.action', { action, name })}
               aria-expanded={isOpen}
               onClick={() => {
                 setOpenId(isOpen ? undefined : exerciseId)
                 setClosedId(undefined)
               }}
-            >{isOpen ? 'Cancel' : open}</button>
+            >{action}</button>
           </span>
           {isOpen && <div className="my-2 border-s-4 border-neutral-300 ps-3">{form(exercise, () => {
             setOpenId(undefined)
@@ -99,8 +100,8 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
         </li>
       })}
     </ol>
-    <p role="status">{left === 0 ? 'All done!' : `${String(left)} to go.`}</p>
+    <p role="status">{left === 0 ? t('plan.allDone') : t('plan.left', { count: left })}</p>
     <p role="alert" className="font-semibold">{problem}</p>
-    <button type="button" className="justify-self-start" onClick={onStop}>{left === 0 ? 'Close the plan' : 'Stop following the plan'}</button>
+    <button type="button" className="justify-self-start" onClick={onStop}>{t(left === 0 ? 'plan.close' : 'plan.stop')}</button>
   </section>
 }

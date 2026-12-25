@@ -12,8 +12,7 @@ import type { DateString } from '../../../core/src/dates/types'
 import PlannedWorkout from '../plan/PlannedWorkout'
 import LogForm from './LogForm'
 import TodayEntries from './TodayEntries'
-
-const HEADINGS: Record<WorkoutType, string> = { strength: 'Strength' }
+import { t } from '../text/t'
 
 type WorkoutGroupProps = {
   type: WorkoutType,
@@ -40,13 +39,13 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const todayEntries = entries.filter(({ date }) => date === today)
 
   const remove = async (entry: SavedEntry): Promise<void> => {
-    if (!window.confirm('Remove this line?')) return
+    if (!window.confirm(t('log.confirmRemove'))) return
     try {
       await removeEntry(entry._id)
       setProblem('')
       onRemoved(entry)
     } catch {
-      setProblem("Couldn't remove it from this phone. Try again.")
+      setProblem(t('log.removeFailed'))
     }
   }
 
@@ -59,13 +58,13 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const doneFor = new Map(todayEntries.map(({ exercise_id, instead_of }) => [instead_of ?? exercise_id, exercises.find(({ _id }) => _id === exercise_id)]))
 
   return <section aria-labelledby={headingId} className="grid gap-4">
-    <h2 id={headingId} className="text-xl font-semibold">{HEADINGS[type]}</h2>
+    <h2 id={headingId} className="text-xl font-semibold">{t(`log.type.${type}`)}</h2>
     <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />
     <p role="alert">{problem}</p>
     {/* Plans are all strength for now */}
     <PlannedWorkout
       startedDay={startedDay}
-      logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? 'Unknown exercise']))}
+      logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? t('log.unknownExercise')]))}
       onStart={onStartDay}
       onStop={() => { onStartDay(undefined) }}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}

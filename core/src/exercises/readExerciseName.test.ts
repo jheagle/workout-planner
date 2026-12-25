@@ -12,7 +12,7 @@ test('a name that is there already gives that exercise, whatever the capitals', 
 })
 
 test('says what is wrong with no name, or one too long', () => {
-  expect(readExerciseName('  ', [])).toEqual({ problem: 'Type a name for the exercise.' })
+  expect(readExerciseName('  ', [])).toEqual({ problem: 'empty' })
   expect(readExerciseName('a'.repeat(LONGEST_NAME), [])).toHaveProperty('name')
-  expect(readExerciseName('a'.repeat(LONGEST_NAME + 1), [])).toHaveProperty('problem')
+  expect(readExerciseName('a'.repeat(LONGEST_NAME + 1), [])).toEqual({ problem: 'tooLong' })
 })

@@ -5,8 +5,9 @@ import type { SavedEntry } from '../../../core/src/logging/types'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { removeCopiedEntries } from '../data/entries/removeCopiedEntries'
 import { listOwnExercises } from '../data/exercises/listOwnExercises'
+import { t } from '../text/t'
 
-const count = (entries: number): string => entries === 1 ? '1 entry' : `${String(entries)} entries`
+const entriesOf = (count: number): string => t('copy.entries', { count })
 
 /**
  * Copies every entry on this phone as text, to import on the computer (scripts/import-entries.js). They stay on the
@@ -23,43 +24,41 @@ export default function CopyEntries({ onRemoved }: { onRemoved: () => void }): R
     try {
       const entries = await listAllEntries()
       if (entries.length === 0) {
-        setMessage('Nothing to copy yet.')
+        setMessage(t('copy.nothing'))
         return
       }
       const entriesText = entriesToText(entries, await listOwnExercises())
       setCopied(entries)
       try {
         await navigator.clipboard.writeText(entriesText)
-        setMessage(`Copied ${count(entries.length)}.`)
+        setMessage(t('copy.copied', { entries: entriesOf(entries.length) }))
       } catch {
         setText(entriesText)
-        setMessage("Couldn't copy by itself. Select the text below and copy it.")
+        setMessage(t('copy.byHand'))
       }
     } catch {
-      setMessage("Couldn't read the entries on this phone.")
+      setMessage(t('copy.readFailed'))
     }
   }
 
   const remove = async (): Promise<void> => {
-    if (!window.confirm(`Remove ${count(copied.length)} from this phone? Check that the copy is saved somewhere first.`)) return
+    if (!window.confirm(t('copy.confirmRemove', { entries: entriesOf(copied.length) }))) return
     try {
       const removed = await removeCopiedEntries(copied)
       onRemoved()
       setCopied([])
       setText('')
-      setMessage(removed === copied.length
-        ? `Removed ${count(removed)}.`
-        : `Removed ${count(removed)}. The ones changed since you copied them are still here.`)
+      setMessage(t(removed === copied.length ? 'copy.removed' : 'copy.removedSome', { entries: entriesOf(removed) }))
     } catch {
-      setMessage("Couldn't remove the entries.")
+      setMessage(t('copy.removeFailed'))
     }
   }
 
   return <section className="grid justify-items-start gap-4">
-    <h2 className="text-xl font-semibold">Copy workouts to the computer</h2>
-    <button type="button" onClick={() => { void copy() }}>Copy all entries</button>
+    <h2 className="text-xl font-semibold">{t('copy.title')}</h2>
+    <button type="button" onClick={() => { void copy() }}>{t('copy.all')}</button>
     <p role="status">{message}</p>
-    {text && <textarea aria-label="Copied entries" readOnly value={text} onFocus={event => { event.target.select() }} />}
-    {copied.length > 0 && <button type="button" onClick={() => { void remove() }}>Remove copied entries from this phone</button>}
+    {text && <textarea aria-label={t('copy.text')} readOnly value={text} onFocus={event => { event.target.select() }} />}
+    {copied.length > 0 && <button type="button" onClick={() => { void remove() }}>{t('copy.remove')}</button>}
   </section>
 }
