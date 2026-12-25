@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { t } from '../text/t'
 import type { MainScreen } from './screens'
-import { MAIN_SCREENS, SCREEN_NAMES } from './screens'
+import { MAIN_SCREENS } from './screens'
 
 /** A swipe is over when nothing has moved for this long. */
 const SETTLED_MS = 120
@@ -58,7 +59,7 @@ export default function SwipeScreens({ current, isCovered, onSwiped, content }: 
   >
     {MAIN_SCREENS.map(screen => <section
       key={screen}
-      aria-label={SCREEN_NAMES[screen]}
+      aria-label={t(`screens.${screen}`)}
       inert={screen !== current}
       // relative: keeps text hidden for screen readers inside its own screen, or it makes the whole page scroll
       className="relative w-full shrink-0 snap-start snap-always overflow-y-auto p-4"

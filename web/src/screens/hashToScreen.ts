@@ -1,5 +1,5 @@
 import type { Screen } from './screens'
-import { HOME_SCREEN, SCREEN_NAMES } from './screens'
+import { HOME_SCREEN, SCREENS } from './screens'
 
 /**
  * The screen an address is for.
@@ -8,5 +8,5 @@ import { HOME_SCREEN, SCREEN_NAMES } from './screens'
  */
 export const hashToScreen = (hash: string): Screen => {
   const name = hash.slice(1)
-  return Object.hasOwn(SCREEN_NAMES, name) ? name as Screen : HOME_SCREEN
+  return (SCREENS as readonly string[]).includes(name) ? name as Screen : HOME_SCREEN
 }

@@ -8,6 +8,10 @@ import reactX from 'eslint-plugin-react-x'
 import reactDom from 'eslint-plugin-react-dom'
 import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 
+/** Folders whose text is all in src/text/en.json. Add each one as its text moves there (WP-61). */
+const IN_CATALOG = ['src/App.tsx', 'src/{components,intro,offline,privacy,screens}/**/*.tsx']
+const USE_CATALOG = 'Put text for people in src/text/en.json, and use t().'
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -30,6 +34,17 @@ export default defineConfig([
     },
     rules: {
       '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
+    }
+  },
+  {
+    files: IN_CATALOG,
+    ignores: ['**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: 'JSXText[value=/[a-z]/i]', message: USE_CATALOG },
+        { selector: 'JSXAttribute[name.name=/^(aria-label|alt|label|placeholder|title)$/] > Literal', message: USE_CATALOG },
+        { selector: 'JSXExpressionContainer > ConditionalExpression > Literal[value=/^[A-Z].*[a-z]/]', message: USE_CATALOG },
+      ],
     }
   },
 ])
