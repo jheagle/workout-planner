@@ -76,6 +76,12 @@ The logging screen saves on the device, encrypted (see the next section), so it 
 `src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
 a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
 
+### Another exercise in place of a planned one
+
+**Change** on a planned exercise lists the similar ones first (`core/src/exercises/similarExercises.ts`: the muscles they work,
+and how much). An entry done in place of a planned one has its _id in `instead_of`, and ticks that one off. The import to
+`database/` leaves the field out.
+
 ### Exercises of your own
 
 "Add your own exercise", under the list in the log, saves one on the phone (the `exercises` table, `custom: true`).

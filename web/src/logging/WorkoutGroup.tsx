@@ -47,9 +47,13 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
     }
   }
 
-  const log = async (exerciseId: ExerciseId, line: LoggedLine): Promise<void> => {
-    onSaved(await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type }))
+  const log = async (exerciseId: ExerciseId, line: LoggedLine, planned?: ExerciseId): Promise<void> => {
+    const instead = planned === undefined || planned === exerciseId ? {} : { instead_of: planned }
+    onSaved(await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type, ...instead }))
   }
+
+  // What was done for each planned exercise: itself, or another in its place
+  const doneFor = new Map(todayEntries.map(({ exercise_id, instead_of }) => [instead_of ?? exercise_id, exercises.find(({ _id }) => _id === exercise_id)]))
 
   return <section aria-labelledby={headingId} className="grid gap-4">
     <h2 id={headingId} className="text-xl font-semibold">{HEADINGS[type]}</h2>
@@ -58,18 +62,18 @@ export default function WorkoutGroup({ type, exercises, entries, onSaved, onRemo
     {/* Plans are all strength for now */}
     <PlannedWorkout
       startedDay={startedDay}
-      logged={new Set(todayEntries.map(entry => entry.exercise_id))}
+      logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? 'Unknown exercise']))}
       onStart={onStartDay}
       onStop={() => { onStartDay(undefined) }}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
         return exercise && <LogForm
-          only={{ exercise, line: plannedLine(planned) }}
+          only={{ exercise, line: plannedLine(planned), instead: doneFor.get(exercise._id) }}
           exercises={exercises}
           entries={entries}
-          onSave={async (_, line) => {
-            await log(exercise._id, line)
+          onSave={async (chosen, line) => {
+            await log(chosen._id, line, exercise._id)
             close()
           }}
         />

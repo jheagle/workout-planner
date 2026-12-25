@@ -57,10 +57,10 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   render(<App />)
   expect(within(await list()).getByText('✓ Logged')).toBeInTheDocument()
   await press('Change: Pull-ups')
-  // Right there in the list, and only for that exercise
+  // Right there in the list, with that exercise picked
   const form = within(await list()).getByRole('form', { name: 'Log Pull-ups' })
   expect(form).toHaveFocus()
-  expect(within(form).queryByRole('combobox')).not.toBeInTheDocument()
+  expect(within(form).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Pull-ups (planned)')
   expect(await axe(form)).toHaveNoViolations()
   await press('Less: Reps')
   await press('Save')
@@ -95,4 +95,42 @@ test('nothing planned shows nothing', async () => {
   render(<App />)
   expect(await screen.findByText('Nothing logged today yet.')).toBeInTheDocument()
   expect(screen.queryByText(/^Planned for today/)).not.toBeInTheDocument()
+})
+
+test('another exercise can be done instead, similar ones first, and the planned one counts as done', async () => {
+  const pushUps = { _id: crypto.randomUUID(), name: 'Push-ups' }
+  const [benchWorks] = testShared.exerciseMuscle
+  if (!benchWorks) throw new Error('testShared has no muscles')
+  vi.mocked(fetchSharedData).mockResolvedValue({
+    ...testShared,
+    exercises: [...testShared.exercises, pushUps],
+    exerciseMuscle: [benchWorks, { ...benchWorks, _id: crypto.randomUUID(), exercise_id: pushUps._id }]
+  })
+  await savePlan(localDate())
+  const { container } = render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  await list()
+  await press('Change: Bench Press')
+  const form = within(within(await list()).getByRole('form', { name: 'Log Bench Press' }))
+  const picker = form.getByRole('combobox', { name: 'Exercise' })
+  const group = (name: string) => within(form.getByRole('group', { name })).getAllByRole('option').map(({ textContent }) => textContent)
+  expect([group('Similar'), group('All the others')]).toEqual([['Push-ups'], ['Pull-ups']])
+  expect(await axe(container)).toHaveNoViolations()
+
+  // Never done before: the plan's sets and reps, and no weight, since the planned one is for another exercise
+  await userEvent.selectOptions(picker, 'Push-ups')
+  const values = () => form.getAllByRole('textbox').map(field => (field as HTMLInputElement).value)
+  expect(values()).toEqual(['', '3', '5'])
+  await userEvent.selectOptions(picker, 'Bench Press (planned)')
+  expect(values()).toEqual(['145', '3', '5'])
+  await userEvent.selectOptions(picker, 'Push-ups')
+  await press('Save')
+
+  expect(await within(await list()).findByText('✓ Logged: Push-ups')).toBeInTheDocument()
+  expect(within(await list()).getByText('1 to go.')).toBeInTheDocument()
+  const [entry] = await listAllEntries()
+  expect(entry).toMatchObject({ exercise_id: pushUps._id, instead_of: bench, sets: 3, reps: 5, weight: null })
+  // One more line is for the same one again
+  await press('Add a line: Bench Press')
+  expect(within(await list()).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Push-ups')
 })

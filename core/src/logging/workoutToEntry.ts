@@ -7,13 +7,14 @@ import type { SavedEntry } from './types.ts'
  * @returns Null for a record that wasn't logged on a phone: it has no date, or no time it was saved.
  */
 export const workoutToEntry = (workout: Workout): SavedEntry | null => {
-  const { _id, exercise_id, date, saved_at, order = 0, type = 'strength', sets, reps, seconds } = workout
+  const { _id, exercise_id, date, saved_at, order = 0, type = 'strength', instead_of, sets, reps, seconds } = workout
   if (!date || !saved_at) return null
   return {
     _id,
     exercise_id,
     date,
     type,
+    ...(instead_of === undefined ? {} : { instead_of }),
     ...(sets === undefined ? {} : { sets }),
     ...(reps === undefined ? {} : { reps }),
     ...(seconds === undefined ? {} : { seconds }),

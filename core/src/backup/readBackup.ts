@@ -14,6 +14,7 @@ const isAmount = isMissingOr(value => (typeof value === 'number' || (typeof valu
 /** What the app reads from a workout, so a damaged one can't break a screen. */
 const isWorkout = (row: Record<string, unknown>): boolean =>
   isId(row.exercise_id) &&
+  isMissingOr(isId)(row.instead_of) &&
   isMissingOr(value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))(row.date) &&
   isMissingOr(value => typeof value === 'string' && !Number.isNaN(Date.parse(value)))(row.saved_at) &&
   isMissingOr(value => workoutTypes.some(type => type === value))(row.type) &&

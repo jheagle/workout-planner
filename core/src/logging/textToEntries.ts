@@ -15,6 +15,7 @@ const isSavedEntry = (value: unknown): value is SavedEntry =>
   isRecord(value) &&
   typeof value._id === 'string' &&
   typeof value.exercise_id === 'string' &&
+  (value.instead_of === undefined || typeof value.instead_of === 'string') &&
   typeof value.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
   isWorkoutType(value.type) &&
   typeof value.saved_at === 'string' && !Number.isNaN(Date.parse(value.saved_at)) &&

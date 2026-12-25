@@ -1,5 +1,5 @@
 import type { DateString } from '../dates/types.ts'
-import type { Exercise, ExerciseId, WorkoutId } from '../records/types.ts'
+import type { Exercise, ExerciseId, MuscleByExercise, WorkoutId } from '../records/types.ts'
 import type { WorkoutType } from '../records/workoutTypes.ts'
 import type { Weight, WeightUnit } from '../units/types.ts'
 
@@ -32,6 +32,8 @@ export type LastSession = {
 export type LoggingExercise = {
   _id: ExerciseId,
   name: string,
+  /** The muscles it works, where they're known. */
+  muscles?: MuscleByExercise[],
   lastSession?: LastSession
 }
 
@@ -39,7 +41,9 @@ export type LoggingExercise = {
 export type LoggedEntry = LoggedLine & {
   exercise_id: ExerciseId,
   date: DateString,
-  type: WorkoutType
+  type: WorkoutType,
+  /** The planned exercise this was done in place of. */
+  instead_of?: ExerciseId
 }
 
 /** An entry kept on the phone. It keeps its _id in the database, so importing it twice adds it once. */
