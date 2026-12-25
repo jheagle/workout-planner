@@ -42,15 +42,15 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
     welcome: () => <>
       {title(t('intro.welcome.title', { app: t('app.name') }))}
       <p>{t('intro.welcome.text')}</p>
-      <button type="button" className="font-semibold" onClick={() => { setStep('basics') }}>{t('intro.welcome.new')}</button>
-      <button type="button" onClick={() => { setStep('returning') }}>{t('intro.welcome.returning')}</button>
-      <p>{tNodes('intro.welcome.privacy', { link: <a href="#privacy" className="underline">{t('screens.privacy')}</a> })}</p>
+      <button type="button" className="button-main" onClick={() => { setStep('basics') }}>{t('intro.welcome.new')}</button>
+      <button type="button" className="button-tint" onClick={() => { setStep('returning') }}>{t('intro.welcome.returning')}</button>
+      <p>{tNodes('intro.welcome.privacy', { link: <a href="#privacy" className="link">{t('screens.privacy')}</a> })}</p>
     </>,
     returning: () => <>
       {title(t('intro.returning.title'))}
       <p>{t('intro.returning.text')}</p>
-      <button type="button" className="font-semibold" onClick={onRestore}>{t('intro.returning.restore')}</button>
-      <button type="button" onClick={onClose}>{t('intro.returning.start')}</button>
+      <button type="button" className="button-main" onClick={onRestore}>{t('intro.returning.restore')}</button>
+      <button type="button" className="button-tint" onClick={onClose}>{t('intro.returning.start')}</button>
     </>,
     basics: () => <>
       {title(t('intro.basics.title'))}
@@ -89,13 +89,13 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
       className="pointer-events-none absolute rounded-lg outline-3 outline-white shadow-[0_0_0_200vmax_rgb(0_0_0/0.6)]"
       style={{ top: target.top - EDGE, left: target.left - EDGE, width: target.width + EDGE * 2, height: target.height + EDGE * 2 }}
     />}
-    <div className={`grid gap-4 rounded-lg bg-white p-4 text-black ${target ? 'absolute inset-x-4 mx-auto max-w-md' : 'w-full max-w-md'}`} style={boxPlace}>
+    <div className={`grid gap-4 rounded-xl bg-card p-4 text-foreground ${target ? 'absolute inset-x-4 mx-auto max-w-md' : 'w-full max-w-md'}`} style={boxPlace}>
       {steps[step]()}
       <div className="flex items-center justify-between gap-4">
-        <button type="button" className="border-transparent underline" onClick={onClose}>{step === 'settings' || step === 'returning' ? t('intro.close') : t('intro.skip')}</button>
+        <button type="button" className="button-quiet -ms-3" onClick={onClose}>{step === 'settings' || step === 'returning' ? t('intro.close') : t('intro.skip')}</button>
         {at >= 0 && <>
-          <span>{t('intro.position', { at: at + 1, count: TOUR.length })}</span>
-          <button type="button" className="font-semibold" onClick={() => { if (next) setStep(next); else onClose() }}>{next ? t('intro.next') : t('intro.start')}</button>
+          <span className="text-sm text-muted">{t('intro.position', { at: at + 1, count: TOUR.length })}</span>
+          <button type="button" className="button-main" onClick={() => { if (next) setStep(next); else onClose() }}>{next ? t('intro.next') : t('intro.start')}</button>
         </>}
       </div>
     </div>

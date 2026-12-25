@@ -84,7 +84,7 @@ test('an exercise never done starts empty, and says what is missing', async () =
   await press(user, 'Save')
   expect(screen.getByText('Reps should be a whole number, 1 or more.')).toBeInTheDocument()
   expect(await listAllEntries()).toEqual([])
-  await user.click(screen.getByRole('radio', { name: 'kg' }))
+  await user.click(screen.getByRole('radio', { name: /^kg/ }))
   await user.type(field(/^Weight/), '42,5')
   await user.type(field(/^Reps/), '3{Enter}')
   expect(await screen.findByText('Saved Snatch: 1 x 3 at 93.7 lbs (42.5 kg).')).toBeInTheDocument()

@@ -49,17 +49,17 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
     return t('backup.restored', { count: added })
   }, reason => t('backup.restoreFailed', { file: file.name, size: file.size, reason }))
 
-  return <section aria-labelledby={`${fileId}-heading`} className="grid justify-items-start gap-4">
-    <h2 id={`${fileId}-heading`} className="text-xl font-semibold">{t('backup.title')}</h2>
+  return <section aria-labelledby={`${fileId}-heading`} className="card flex flex-col gap-4">
+    <h2 id={`${fileId}-heading`} className="text-lg font-semibold">{t('backup.title')}</h2>
     <p>
       {t('backup.about')}{' '}
       {last ? t('backup.last', { date: last }) : t('backup.none')}{isDue && <strong> {t('backup.due')}</strong>}
     </p>
-    <button type="button" onClick={() => { void save() }}>{t('backup.save')}</button>
-    <button type="button" onClick={() => { void saveCsv() }}>{t('backup.saveCsv')}</button>
-    <p>{t('backup.warning')}</p>
-    <div>
-      <label htmlFor={fileId}>{t('backup.restore')}</label>
+    <button type="button" className="button-main" onClick={() => { void save() }}>{t('backup.save')}</button>
+    <button type="button" className="button-tint" onClick={() => { void saveCsv() }}>{t('backup.saveCsv')}</button>
+    <p className="text-sm text-muted">{t('backup.warning')}</p>
+    <div className="border-t border-rule pt-4">
+      <label htmlFor={fileId} className="field-label">{t('backup.restore')}</label>
       <input
         id={fileId}
         // No accept: a phone that doesn't know a .json file is JSON may leave it out of its list
@@ -72,7 +72,7 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
         }}
       />
     </div>
-    <p role="status">{message}</p>
-    <p role="alert" className="font-semibold">{problem}</p>
+    <p role="status" className="empty:-mt-4">{message}</p>
+    <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
   </section>
 }

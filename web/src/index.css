@@ -15,6 +15,8 @@
   --color-on-accent: light-dark(#ffffff, #1c1b22);
   /* Behind something chosen, or a quiet button */
   --color-tint: color-mix(in oklab, var(--color-accent) 10%, var(--color-card));
+  /* What can't be undone */
+  --color-danger: light-dark(var(--color-red-700), var(--color-red-400));
   --color-rule: color-mix(in oklab, var(--color-foreground) 14%, var(--color-card));
   /* Around fields: dark enough to find them */
   --color-edge: color-mix(in oklab, var(--color-foreground) 55%, var(--color-card));
@@ -100,6 +102,18 @@
     background-color: var(--color-tint);
     color: var(--color-accent);
     font-weight: 600;
+  }
+
+  .button-danger {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
   /* There when it's looked for */

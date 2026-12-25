@@ -54,10 +54,10 @@ export default function CopyEntries({ onRemoved }: { onRemoved: () => void }): R
     }
   }
 
-  return <section className="grid justify-items-start gap-4">
-    <h2 className="text-xl font-semibold">{t('copy.title')}</h2>
-    <button type="button" onClick={() => { void copy() }}>{t('copy.all')}</button>
-    <p role="status">{message}</p>
+  return <section className="card flex flex-col gap-4">
+    <h2 className="text-lg font-semibold">{t('copy.title')}</h2>
+    <button type="button" className="button-tint" onClick={() => { void copy() }}>{t('copy.all')}</button>
+    <p role="status" className="empty:-mt-4">{message}</p>
     {text && <textarea aria-label={t('copy.text')} readOnly value={text} onFocus={event => { event.target.select() }} />}
     {copied.length > 0 && <button type="button" onClick={() => { void remove() }}>{t('copy.remove')}</button>}
   </section>

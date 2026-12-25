@@ -47,16 +47,16 @@ export default function YourData({ version, onBackup, onDeleted }: YourDataProps
   }, [version])
 
   return <>
-    <section aria-labelledby={`${id}-data`} className="grid gap-2">
-      <h2 id={`${id}-data`} className="text-xl font-semibold">{t('data.title')}</h2>
+    <section aria-labelledby={`${id}-data`} className="card grid gap-2">
+      <h2 id={`${id}-data`} className="text-lg font-semibold">{t('data.title')}</h2>
       {failed && <p>{t('data.loadFailed')}</p>}
       {tables?.length === 0 && <p>{t('data.nothing')}</p>}
-      {tables && tables.length > 0 && <ul>{tables.map(table => <li key={table.table}>{describe(table)}</li>)}</ul>}
+      {tables && tables.length > 0 && <ul className="grid gap-1 text-sm">{tables.map(table => <li key={table.table}>{describe(table)}</li>)}</ul>}
     </section>
-    <section aria-labelledby={`${id}-danger`} className="grid justify-items-start gap-4 rounded-lg border-2 border-red-700 p-4">
-      <h2 id={`${id}-danger`} className="text-xl font-semibold text-red-700">{t('delete.zone')}</h2>
+    <section aria-labelledby={`${id}-danger`} className="card grid justify-items-start gap-4 border-danger">
+      <h2 id={`${id}-danger`} className="text-lg font-semibold text-danger">{t('delete.zone')}</h2>
       <p>{t('delete.about')}</p>
-      <button type="button" className="border-red-700 font-semibold text-red-700" onClick={() => { setIsDeleting(true) }}>{t('delete.open')}</button>
+      <button type="button" className="button-danger" onClick={() => { setIsDeleting(true) }}>{t('delete.open')}</button>
     </section>
     {isDeleting && <DeleteDialog onClose={() => { setIsDeleting(false) }} onBackup={onBackup} onDeleted={onDeleted} />}
   </>

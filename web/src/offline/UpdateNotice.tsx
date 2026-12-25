@@ -23,8 +23,8 @@ export default function UpdateNotice({ registration }: { registration: Promise<S
 
   // The empty status is always there, so a screen reader reads the notice out when it comes
   return <div role="status">
-    {waiting && <p>
-      {t('update.ready')} <button type="button" className="underline" onClick={() => { applyUpdate(waiting) }}>{t('update.apply')}</button>
+    {waiting && <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-tint px-4 py-2">
+      {t('update.ready')} <button type="button" className="button-main" onClick={() => { applyUpdate(waiting) }}>{t('update.apply')}</button>
     </p>}
   </div>
 }
