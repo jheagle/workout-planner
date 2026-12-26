@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { DateString } from '../../../core/src/dates/types'
-import { localDate } from '../../../core/src/dates/localDate'
 import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
 import { listAllEntries } from '../data/entries/listAllEntries'
@@ -9,6 +8,7 @@ import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { saveExercise } from '../data/exercises/saveExercise'
+import { useToday } from '../screens/useToday'
 import WorkoutGroup from './WorkoutGroup'
 import { t } from '../text/t'
 
@@ -25,17 +25,18 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
   startedDay?: DateString | undefined,
   onStartDay: (day: DateString | undefined) => void
 }): ReactNode {
+  const today = useToday()
   const [loaded, setLoaded] = useState<Loaded>()
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    Promise.all([readLoggingExercises(localDate()), listAllEntries(), readExerciseFilters()]).then(
+    Promise.all([readLoggingExercises(today), listAllEntries(), readExerciseFilters()]).then(
       ([exercises, entries, filters]) => { if (isMounted) setLoaded({ exercises, entries, filters }) },
       () => { if (isMounted) setFailed(true) }
     )
     return () => { isMounted = false }
-  }, [])
+  }, [today])
 
   if (failed) return <p role="alert">{t('log.loadFailed')}</p>
   if (!loaded) return <p>{t('log.loading')}</p>

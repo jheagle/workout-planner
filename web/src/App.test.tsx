@@ -147,3 +147,20 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '#plan')
   })
 })
+
+test('on a new day, a planned day started yesterday is over and the plan is read again', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 20) })
+  try {
+    window.localStorage.setItem('workoutPlanner.startedDay', '2026-12-21 2026-12-23')
+    render(<App />)
+    await waitFor(() => { expect(readPlannedDays).toHaveBeenCalledWith('2026-12-23') })
+    vi.mocked(readPlannedDays).mockClear()
+    vi.setSystemTime(new Date(2026, 11, 22, 8))
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    // The Plan screen and Today, both from the new day
+    await waitFor(() => { expect(vi.mocked(readPlannedDays).mock.calls).toEqual([['2026-12-22'], ['2026-12-22']]) })
+  } finally {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  }
+})
