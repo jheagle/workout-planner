@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import { similarExercises } from '../../../core/src/exercises/similarExercises'
 import { latestSession } from '../../../core/src/logging/latestSession'
@@ -11,6 +11,7 @@ import type { WeightUnit } from '../../../core/src/units/types'
 import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatLine } from './format/formatLine'
+import Icon from '../components/Icon'
 import AddExercise from './AddExercise'
 import type { ExerciseGroup } from './ExercisePicker'
 import ExercisePicker from './ExercisePicker'
@@ -36,11 +37,18 @@ type LogFormProps = {
   /** Stores the line. When it fails, the form keeps its numbers. */
   onSave: (exercise: LoggingExercise, line: LoggedLine) => Promise<void>,
   /** Stores a new exercise of the user's own. Without it, the list has no button to add one. */
-  onAddExercise?: (name: string) => Promise<LoggingExercise>
+  onAddExercise?: (name: string) => Promise<LoggingExercise>,
+  /** Called with the exercise whose numbers were changed but not saved, and with nothing once there is none. */
+  onUnsaved?: (exercise: LoggingExercise | undefined) => void,
+  /** Nothing was ever logged: say hello to someone new. */
+  isFirst?: boolean
 }
 
-/** Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. */
-export default function LogForm({ only, exercises, filters, entries, onSave, onAddExercise }: LogFormProps): ReactNode {
+/**
+ * Log one line of an exercise. It starts from last time's numbers, so a repeat is one tap on Save. After that it closes
+ * to a message with a button for another set.
+ */
+export default function LogForm({ only, exercises, filters, entries, onSave, onAddExercise, onUnsaved, isFirst = false }: LogFormProps): ReactNode {
   const today = localDate()
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
   /** What the form starts from: the planned line, else what was done last. One never done has the plan's sets and reps. */
@@ -48,7 +56,11 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     ? only.line
     : startingLine(latestSession(chosen, entries, today), todayLines(chosen)) ?? (only && { ...only.line, weight: null })
   const [exercise, setExercise] = useState(only?.instead ?? only?.exercise)
-  const [fields, setFields] = useState<LineFields>(() => lineFields(only?.instead ? lineFor(only.instead) : only?.line, readPreferredUnit()))
+  /** The numbers the form opened with. */
+  const [start, setStart] = useState<LineFields>(() => lineFields(only?.instead ? lineFor(only.instead) : only?.line, readPreferredUnit()))
+  const [fields, setFields] = useState(start)
+  /** What was saved last, to add another set of it. */
+  const [last, setLast] = useState<{ exercise: LoggingExercise, fields: LineFields }>()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [problem, setProblem] = useState('')
@@ -77,14 +89,20 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     part?.focus()
   })
 
+  const unsaved = exercise && JSON.stringify(fields) !== JSON.stringify(start) ? exercise : undefined
+  const tellUnsaved = useEffectEvent((changed: LoggingExercise | undefined) => { onUnsaved?.(changed) })
+  useEffect(() => { tellUnsaved(unsaved) }, [unsaved])
+
   const lastSession = exercise && latestSession(exercise, entries, today)
   const update = (change: Partial<LineFields>): void => { setFields(current => ({ ...current, ...change })) }
 
-  const choose = (chosen: LoggingExercise): void => {
+  const choose = (chosen: LoggingExercise, numbersFrom = lineFields(lineFor(chosen), readPreferredUnit())): void => {
     setExercise(chosen)
+    setLast(undefined)
     setSaved('')
     setProblem('')
-    setFields(lineFields(lineFor(chosen), readPreferredUnit()))
+    setStart(numbersFrom)
+    setFields(numbersFrom)
     goTo.current = 'numbers'
   }
 
@@ -101,7 +119,10 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     try {
       await onSave(exercise, read.line)
       setSaved(t('log.saved', { name: exercise.name, line: formatLine(read.line, readPreferredUnit()) }))
-      setFields(lineFields(startingLine(lastSession, [...todayLines(exercise), read.line]), fields.unit))
+      setLast({ exercise, fields })
+      setExercise(undefined)
+      // The button is gone: to the message
+      goTo.current = 'form'
     } catch {
       setProblem(t('log.saveFailed'))
     } finally {
@@ -136,13 +157,22 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
   }
 
   return <form ref={form} tabIndex={-1} aria-label={only && t('log.form', { name: only.exercise.name })} className={`flex flex-col gap-4 outline-none ${only ? '' : 'card'}`} onSubmit={event => { event.preventDefault(); void save() }}>
+    {/* Always there, or a screen reader wouldn't hear the message come in */}
+    <div className={last ? 'grid gap-3 rounded-xl bg-tint p-4' : saved ? '' : '-mb-4'}>
+      <p role="status" className={last ? 'flex items-start gap-2 font-semibold' : ''}>{last && <Icon name="done" />}{saved}</p>
+      {last && <button type="button" className="button-main" onClick={() => { choose(last.exercise, last.fields) }}>{t('log.another')}</button>}
+    </div>
+    {!only && <div className="grid gap-1">
+      <h3 className="font-semibold">{t(isFirst ? 'first.log' : 'log.new')}</h3>
+      {!exercise && <p className={isFirst ? '' : 'text-muted'}>{t(isFirst ? 'first.today' : 'log.newHint')}</p>}
+    </div>}
     <div data-tour={only ? undefined : 'log'}>
       <ExercisePicker
         groups={groups}
         filters={filters}
         chosen={exercise}
         nameOf={({ _id, name }) => _id === only?.exercise._id ? t('log.planned', { name }) : name}
-        onChoose={choose}
+        onChoose={chosen => { choose(chosen) }}
         onAdd={onAddExercise && setAdding}
       />
     </div>
@@ -165,7 +195,6 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
       </label>
       <button type="submit" className="button-main min-h-14 text-lg" aria-disabled={saving}>{t('log.save')}</button>
     </div>}
-    <p role="status" className="empty:-mt-4">{saved}</p>
     <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
   </form>
 }

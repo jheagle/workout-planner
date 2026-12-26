@@ -46,24 +46,28 @@ const open = async (exercise?: string) => {
   return { user, container }
 }
 
-test("starts from last time's lines, one after the other, and lists what's saved", async () => {
+test("starts from last time's numbers, closes after Save, and brings the same numbers back for another set", async () => {
   const { user, container } = await open('Bench Press')
   expect(screen.getByText('Last time, 2026-12-19: 1 x 10 at 135 lbs, 3 x 5 at 185 lbs')).toBeInTheDocument()
   expect(numbers()).toEqual(['135', '1', '10'])
   await press(user, 'Save')
-  expect(await screen.findByText('Saved Bench Press: 1 x 10 at 135 lbs.')).toBeInTheDocument()
-  expect(numbers()).toEqual(['185', '3', '5'])
+  expect(await screen.findByText('Saved: Bench Press, 1 x 10 at 135 lbs')).toBeInTheDocument()
+  // The form is closed, with the message in view of a screen reader and the keyboard
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: 'Exercise' })).toHaveValue('')
+  expect(await axe(container)).toHaveNoViolations()
+  await press(user, 'Add another set')
+  expect(numbers()).toEqual(['135', '1', '10'])
+  expect(screen.queryByText(/^Saved:/)).not.toBeInTheDocument()
   await press(user, 'More: Weight in lbs, empty for bodyweight')
   await press(user, 'Less: Reps')
   await press(user, 'Save')
-  // Past the end of last time: the line just logged
-  expect(await screen.findByText('Saved Bench Press: 3 x 4 at 190 lbs.')).toBeInTheDocument()
-  expect(numbers()).toEqual(['190', '3', '4'])
+  expect(await screen.findByText('Saved: Bench Press, 1 x 9 at 140 lbs')).toBeInTheDocument()
   const lines = within(screen.getByRole('article')).getAllByRole('listitem').map(item => item.firstChild?.textContent)
-  expect(lines).toEqual(['1 x 10 at 135 lbs', '3 x 4 at 190 lbs'])
+  expect(lines).toEqual(['1 x 10 at 135 lbs', '1 x 9 at 140 lbs'])
   expect(await listAllEntries()).toMatchObject([
     { exercise_id: BENCH, date: localDate(), type: 'strength', sets: 1, reps: 10, weight: { amount: 135, unit: 'lbs' } },
-    { sets: 3, reps: 4, weight: { amount: 190, unit: 'lbs' } }
+    { sets: 1, reps: 9, weight: { amount: 140, unit: 'lbs' } }
   ])
   expect(await axe(container)).toHaveNoViolations()
 })
@@ -73,7 +77,7 @@ test('logs a timed hold, and bodyweight when the weight is empty', async () => {
   expect(numbers()).toEqual(['', '2', '45'])
   await press(user, 'More: Seconds')
   await press(user, 'Save')
-  expect(await screen.findByText('Saved Plank: 2 x 50 seconds.')).toBeInTheDocument()
+  expect(await screen.findByText('Saved: Plank, 2 x 50 seconds')).toBeInTheDocument()
   expect(await listAllEntries()).toMatchObject([{ sets: 2, seconds: 50, weight: null }])
 })
 
@@ -87,7 +91,7 @@ test('an exercise never done starts empty, and says what is missing', async () =
   await user.click(screen.getByRole('radio', { name: /^kg/ }))
   await user.type(field(/^Weight/), '42,5')
   await user.type(field(/^Reps/), '3{Enter}')
-  expect(await screen.findByText('Saved Snatch: 1 x 3 at 93.7 lbs (42.5 kg).')).toBeInTheDocument()
+  expect(await screen.findByText('Saved: Snatch, 1 x 3 at 93.7 lbs (42.5 kg)')).toBeInTheDocument()
 })
 
 test('a save that fails says so and keeps the numbers', async () => {
@@ -100,7 +104,7 @@ test('a save that fails says so and keeps the numbers', async () => {
   expect(numbers()).toEqual(['135', '1', '11'])
   vi.stubGlobal('indexedDB', working)
   await press(user, 'Save')
-  expect(await screen.findByText(/^Saved Bench Press: 1 x 11/)).toBeInTheDocument()
+  expect(await screen.findByText(/^Saved: Bench Press, 1 x 11/)).toBeInTheDocument()
   expect(screen.queryByText(/^Couldn't save/)).not.toBeInTheDocument()
 })
 
@@ -173,4 +177,45 @@ test('a workout without a plan is finished with a button, with new words each ti
   expect(screen.getByRole('heading', { name: 'Strength' })).toHaveFocus()
   await press(user, 'Finish workout')
   expect(screen.getByRole('dialog', { name: "That's a workout!" })).toBeInTheDocument()
+})
+
+test('the empty form says what comes next, and picking an exercise again starts from the next line of last time', async () => {
+  const { user } = await open()
+  expect(screen.getByRole('heading', { name: 'Log an exercise' })).toBeInTheDocument()
+  const hint = 'Pick an exercise, then fill in its weight, sets and reps.'
+  expect(screen.getByText(hint)).toBeInTheDocument()
+  const pick = async () => {
+    await user.click(screen.getByRole('combobox', { name: 'Exercise' }))
+    await user.click(screen.getByRole('option', { name: 'Bench Press' }))
+  }
+  await pick()
+  expect(screen.queryByText(hint)).not.toBeInTheDocument()
+  await press(user, 'Save')
+  await screen.findByText(/^Saved:/)
+  await pick()
+  expect(numbers()).toEqual(['185', '3', '5'])
+})
+
+test('Finish closes an open form, and asks first when changed numbers are not saved', async () => {
+  await saveEntry(testEntry({ date: localDate() }))
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const { user } = await open('Bench Press')
+  await press(user, 'More: Reps')
+  await press(user, 'Finish workout')
+  expect(confirm).toHaveBeenCalledExactlyOnceWith("The numbers you changed for Bench Press aren't saved yet. Finish without them?")
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  await press(user, 'Finish workout')
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})
+
+test('Finish does not ask when the numbers were not changed', async () => {
+  await saveEntry(testEntry({ date: localDate() }))
+  const confirm = vi.spyOn(window, 'confirm')
+  const { user } = await open('Bench Press')
+  await press(user, 'Finish workout')
+  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
