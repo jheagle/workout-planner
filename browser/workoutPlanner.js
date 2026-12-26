@@ -2322,7 +2322,7 @@ var workoutPlanner = (() => {
           };
         });
         const todayNumber = dayNumber((0, _localDate2.localDate)(today));
-        const weekAgo = todayNumber - 7;
+        const weekStart = todayNumber - 6;
         workoutsWithMuscles.forEach((workout) => {
           const workoutDate = dayNumber(workout.date);
           if (workoutDate > todayNumber) {
@@ -2345,14 +2345,14 @@ var workoutPlanner = (() => {
           const workedDays = [...setsByDay].filter(([, sets]) => sets >= WORKED_DAY_SETS).map(([day]) => day);
           const lastWorkedDate = workedDays.length ? Math.max(...workedDays) : null;
           const daysSinceLastWorked = lastWorkedDate !== null ? todayNumber - lastWorkedDate : Infinity;
-          const weeklySets = [...setsByDay].filter(([day]) => day >= weekAgo).reduce((total, [, sets]) => total + sets, 0);
+          const weeklySets = [...setsByDay].filter(([day]) => day >= weekStart).reduce((total, [, sets]) => total + sets, 0);
           const parent = muscle.parent_id ? byId.get(String(muscle.parent_id)) : null;
           return {
             muscleId: muscle._id,
             name: parent ? `${parent.name}: ${muscle.name}` : muscle.name,
             group: parent ? parent.name : muscle.name,
             daysSinceLastWorked,
-            timesWorkedThisWeek: workedDays.filter((day) => day >= weekAgo).length,
+            timesWorkedThisWeek: workedDays.filter((day) => day >= weekStart).length,
             weeklySets: Math.round(weeklySets * 10) / 10,
             weeklyTarget,
             needsPriority: daysSinceLastWorked >= RECOVERY_DAYS && weeklySets < weeklyTarget
