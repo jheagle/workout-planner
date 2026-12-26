@@ -16,6 +16,7 @@ import AddExercise from './AddExercise'
 import type { ExerciseGroup } from './ExercisePicker'
 import ExercisePicker from './ExercisePicker'
 import NumberField from './NumberField'
+import RepsLeft from './RepsLeft'
 import { t } from '../text/t'
 import UnitToggle from '../components/UnitToggle'
 
@@ -119,7 +120,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     try {
       await onSave(exercise, read.line)
       setSaved(t('log.saved', { name: exercise.name, line: formatLine(read.line, readPreferredUnit()) }))
-      setLast({ exercise, fields })
+      setLast({ exercise, fields: { ...fields, rir: undefined } })
       setExercise(undefined)
       // The button is gone: to the message
       goTo.current = 'form'
@@ -189,6 +190,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
         <NumberField label={t('log.sets')} value={fields.sets} step={1} min={1} onChange={sets => { update({ sets }) }} />
         <NumberField label={t(fields.timed ? 'log.seconds' : 'log.reps')} value={fields.count} step={fields.timed ? SECONDS_STEP : 1} min={1} onChange={count => { update({ count }) }} />
       </div>
+      {!fields.timed && <RepsLeft value={fields.rir} onChange={rir => { update({ rir }) }} />}
       <label className="flex min-h-11 items-center gap-1 justify-self-start">
         <input type="checkbox" checked={fields.timed} onChange={event => { update({ timed: event.target.checked, count: '' }) }} />
         {t('log.timed')}

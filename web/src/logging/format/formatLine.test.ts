@@ -11,3 +11,9 @@ test('leaves the weight out for bodyweight work, and names seconds', () => {
   expect(formatLine({ sets: 2, reps: 8, weight: null }, 'kg')).toBe('2 x 8')
   expect(formatLine({ seconds: 45, weight: null }, 'kg')).toBe('1 x 45 seconds')
 })
+
+test('says how many reps were left, when that is known', () => {
+  const line = { sets: 2, reps: 8, weight: { amount: 50, unit: 'kg' } } as const
+  expect(formatLine({ ...line, rir: 0 }, 'kg')).toBe('2 x 8 at 50 kg · 0 left')
+  expect(formatLine({ ...line, rir: 4 }, 'kg')).toBe('2 x 8 at 50 kg · 4+ left')
+})

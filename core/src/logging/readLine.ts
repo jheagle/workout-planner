@@ -4,10 +4,11 @@ const wholeNumber = (text: string): number | null => /^\d+$/.test(text.trim()) &
 
 /**
  * Read what was typed in the form.
- * @param fields - The fields as text. No weight means bodyweight. A comma works as the decimal point.
+ * @param fields - The fields as text. No weight means bodyweight. A comma works as the decimal point. A hold has no reps
+ *   in reserve.
  * @returns The line, or which field to fix.
  */
-export const readLine = ({ weight, unit, sets, count, timed }: LineFields): { line: LoggedLine } | { problem: 'weight' | 'sets' | 'reps' | 'seconds' } => {
+export const readLine = ({ weight, unit, sets, count, timed, rir }: LineFields): { line: LoggedLine } | { problem: 'weight' | 'sets' | 'reps' | 'seconds' } => {
   const weightText = weight.trim().replace(',', '.')
   if (!/^(\d+(\.\d*)?|\.\d+)?$/.test(weightText)) return { problem: 'weight' }
   const setsRead = wholeNumber(sets)
@@ -18,7 +19,7 @@ export const readLine = ({ weight, unit, sets, count, timed }: LineFields): { li
   return {
     line: {
       sets: setsRead,
-      ...(timed ? { seconds: countRead } : { reps: countRead }),
+      ...(timed ? { seconds: countRead } : { reps: countRead, ...(rir === undefined ? {} : { rir }) }),
       weight: amount > 0 ? { amount, unit } : null
     }
   }
