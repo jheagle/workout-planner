@@ -52,7 +52,7 @@ export const musclePriority = (muscles: Muscle[] = [], workoutsWithMuscles: Work
   })
 
   const todayNumber = dayNumber(localDate(today))
-  const weekAgo = todayNumber - 7
+  const weekStart = todayNumber - 6 // 7 days, today included
 
   workoutsWithMuscles.forEach((workout: WorkoutWithMuscles) => {
     if (!workout.date) {
@@ -82,13 +82,13 @@ export const musclePriority = (muscles: Muscle[] = [], workoutsWithMuscles: Work
       const daysSinceLastWorked = lastWorkedDate !== null
         ? todayNumber - lastWorkedDate
         : Infinity
-      const weeklySets = [...setsByDay].filter(([day]) => day >= weekAgo).reduce((total, [, sets]) => total + sets, 0)
+      const weeklySets = [...setsByDay].filter(([day]) => day >= weekStart).reduce((total, [, sets]) => total + sets, 0)
       return {
         muscleId: muscle._id,
         name,
         group,
         daysSinceLastWorked,
-        timesWorkedThisWeek: workedDays.filter(day => day >= weekAgo).length,
+        timesWorkedThisWeek: workedDays.filter(day => day >= weekStart).length,
         weeklySets: Math.round(weeklySets * 10) / 10,
         weeklyTarget,
         needsPriority: daysSinceLastWorked >= RECOVERY_DAYS && weeklySets < weeklyTarget

@@ -172,8 +172,8 @@ describe('musclePriority', () => {
   test('this week means the last 7 calendar days, today included', () => {
     const chest = muscle('Chest')
     const workouts = [
-      workout('2024-06-03', [muscleByExercise(chest)]),
-      workout('2024-06-02', [muscleByExercise(chest)])
+      workout('2024-06-04', [muscleByExercise(chest)]),
+      workout('2024-06-03', [muscleByExercise(chest)])
     ]
     expect(musclePriority([chest], workouts, new Date(2024, 5, 10, 23, 30))).toMatchObject([
       { timesWorkedThisWeek: 1 }
