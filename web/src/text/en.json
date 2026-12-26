@@ -290,6 +290,9 @@
   "rested.daysAgo": {
     "other": "{count} days ago"
   },
+  "past.title": "Past workouts",
+  "past.day": "{weekday} {date}",
+  "past.more": "Show more",
   "progress.title": "Progress",
   "progress.loading": "Loading progress...",
   "progress.loadFailed": "Unable to load progress.",

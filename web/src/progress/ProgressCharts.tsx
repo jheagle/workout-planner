@@ -11,6 +11,7 @@ import { convertWeight } from '../../../core/src/units/convertWeight'
 import { readProgress } from '../data/progress/readProgress'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import NextStep from '../screens/NextStep'
+import PastWorkouts from './PastWorkouts'
 import ExampleChart from './ExampleChart'
 import MuscleSetsTable from './MuscleSetsTable'
 import ProgressChart from './ProgressChart'
@@ -88,6 +89,7 @@ export default function ProgressCharts({ version = 0 }: { version?: number }): R
 
   return <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
     <h2 className="text-xl font-semibold">{t('progress.title')}</h2>
+    <PastWorkouts version={version} />
     {failed && <p>{t('progress.loadFailed')}</p>}
     {!failed && !progress && <p>{t('progress.loading')}</p>}
     {progress && <LoadedCharts progress={progress} />}
