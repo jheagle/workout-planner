@@ -1,4 +1,6 @@
 import type { Row } from '../changes/types.ts'
+import { parseDate } from '../dates/parseDate.ts'
+import type { DateString } from '../dates/types.ts'
 import { workoutTypes } from '../records/workoutTypes.ts'
 import { BackupProblem } from './BackupProblem.ts'
 import { BACKUP_VERSION, CSV_COLUMNS } from './types.ts'
@@ -10,25 +12,28 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isId = (value: unknown): boolean => typeof value === 'string' && UUID.test(value)
 const isMissingOr = (is: (value: unknown) => boolean) => (value: unknown): boolean => value === undefined || is(value)
 const isCount = isMissingOr(value => Number.isInteger(value) && Number(value) >= 0)
-const isAmount = isMissingOr(value => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number(value) >= 0)
+const isAmount = isMissingOr(value => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value)) && Number(value) >= 0)
+/** One that exists: 30 February would stop every chart. */
+const isDate = (value: unknown): boolean => typeof value === 'string' && parseDate(value as DateString) !== null
+const isMuscle = (value: unknown): boolean => isRecord(value) && isId(value._id) && typeof value.rank === 'number' && value.rank >= 0 && value.rank <= 100
 
 /** What the app reads from a workout, so a damaged one can't break a screen. */
 const isWorkout = (row: Record<string, unknown>): boolean =>
   isId(row.exercise_id) &&
   isMissingOr(isId)(row.instead_of) &&
-  isMissingOr(value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))(row.date) &&
+  isMissingOr(isDate)(row.date) &&
   isMissingOr(value => typeof value === 'string' && !Number.isNaN(Date.parse(value)))(row.saved_at) &&
   isMissingOr(value => workoutTypes.some(type => type === value))(row.type) &&
   isMissingOr(value => value === 'kg' || value === 'lbs')(row.unit) &&
   isCount(row.sets) && isCount(row.reps) && isCount(row.seconds) && isCount(row.rir) && isCount(row.order) && isAmount(row.weight)
 
-const isDate = (value: unknown): boolean => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const isUnit = (value: unknown): boolean => value === 'kg' || value === 'lbs'
 
 /** What the app reads from each table's records. A table that isn't here is kept as it is. */
 const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
   workouts: isWorkout,
-  exercises: row => typeof row.name === 'string' && row.name.trim() !== '',
+  exercises: row => typeof row.name === 'string' && row.name.trim() !== '' &&
+    isMissingOr(value => Array.isArray(value) && value.every(isMuscle))(row.muscles),
   body_weights: row => isDate(row.date) && isUnit(row.unit) && row.weight !== undefined && isAmount(row.weight),
   activities: row => isDate(row.date) && row.seconds !== undefined && isCount(row.seconds) && isCount(row.total_seconds),
   plans: row => typeof row.created === 'string' && typeof row.status === 'string',
