@@ -10,6 +10,7 @@ import {
 } from '../assets/js/data/workoutQueries.js'
 import { packDatabase } from '../assets/js/data/index.js'
 import { localDate } from '#core/dates/localDate.ts'
+import { isLocalRequest } from './isLocalRequest.js'
 
 /**
  * The query string of GET /api/planned-days, checked: `from` is a 'YYYY-MM-DD' day (today when left out), `days` a
@@ -43,21 +44,12 @@ const readJsonBody = (request) => new Promise((resolve, reject) => {
 })
 
 const sendJson = (response, statusCode, data) => {
-  response.writeHead(statusCode, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
-  })
+  response.writeHead(statusCode, { 'Content-Type': 'application/json' })
   response.end(JSON.stringify(data))
 }
 
 const sendNoContent = (response) => {
-  response.writeHead(204, {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
-  })
+  response.writeHead(204)
   response.end()
 }
 
@@ -115,6 +107,16 @@ const routes = [
  * that logic can't run as page JS.
  */
 export const createApp = () => createServer(async (request, response) => {
+  if (!isLocalRequest(request.headers)) {
+    sendJson(response, 403, { error: 'Only pages on this computer can use this' })
+    return
+  }
+  if (request.headers.origin) {
+    response.setHeader('Access-Control-Allow-Origin', request.headers.origin)
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS')
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    response.setHeader('Vary', 'Origin')
+  }
   if (request.method === 'OPTIONS') {
     sendNoContent(response)
     return
@@ -144,6 +146,7 @@ if (process.argv[1] && process.argv[1].endsWith('server.js')) {
   // Packed files are git-ignored, so a fresh checkout (or a hand edit) is packed once at start
   packDatabase().then(({ records, rows }) => {
     console.log(`database/ packed: ${records} records, ${rows} rows`)
-    createApp().listen(port, () => console.log(`workout-planner API listening on port ${port}`))
+    // Only this computer: it has no sign-in
+    createApp().listen(port, 'localhost', () => console.log(`workout-planner API listening on port ${port}`))
   })
 }
