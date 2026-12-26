@@ -21,8 +21,8 @@ export const writeChanges = async ({ key }: Unlocked, changes: readonly Change[]
   return withStore('readwrite', async transaction => {
     const devices = transaction.objectStore('device')
     const stored = await requestResult(devices.get('this') as IDBRequest<StoredDevice | undefined>)
-    // Another tab deleted everything, and maybe started over with a new key. What this one writes couldn't be read there
-    if (stored?.device !== first.device) throw new Error('The data on this device was deleted. Load the page again')
+    // Another tab deleted everything, or turned sync on (startSync). What this one writes wouldn't fit there
+    if (stored?.device !== first.device) throw new Error('The data on this device was deleted or moved to a new log. Load the page again')
     if (stored.last !== first.number - 1) return false
     const store = transaction.objectStore('changes')
     await Promise.all([
