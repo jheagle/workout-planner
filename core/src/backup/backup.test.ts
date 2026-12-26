@@ -42,10 +42,10 @@ test.each([
 
 test('the spreadsheet has names, in the order it was done, and nothing in it runs', () => {
   const names = new Map([[id('a'), 'Squat, "low bar"'], [id('b'), '=1+1']])
-  expect(workoutsToCsv([squat, { ...plank, note: 'two\nlines' }], names)).toBe([
-    'date,type,exercise,sets,reps,seconds,weight,unit,note,saved_at',
-    '2026-12-24,strength,\'=1+1,1,,45,,,"two\nlines",',
-    '2026-12-24,strength,"Squat, ""low bar""",3,5,,100,kg,,2026-12-24T15:00:00.000Z',
+  expect(workoutsToCsv([{ ...squat, rir: 0 }, { ...plank, note: 'two\nlines' }], names)).toBe([
+    'date,type,exercise,sets,reps,seconds,weight,unit,note,saved_at,reps_in_reserve',
+    '2026-12-24,strength,\'=1+1,1,,45,,,"two\nlines",,',
+    '2026-12-24,strength,"Squat, ""low bar""",3,5,,100,kg,,2026-12-24T15:00:00.000Z,0',
     ''
   ].join('\r\n'))
 })

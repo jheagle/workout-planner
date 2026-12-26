@@ -37,11 +37,11 @@ export const liftProgress = (workouts: Workout[], { unit, kind = 'weight', bodyW
   }
   const best = new Map<DateString, number>()
   for (const workout of workouts) {
-    const { date, reps } = workout
+    const { date, reps, rir } = workout
     if (!date || !reps || reps > MOST_REPS) continue
     const lifted = load(workout, date)
     if (lifted === null || !(lifted > 0)) continue
-    best.set(date, Math.max(best.get(date) ?? 0, estimateMax(lifted, reps)))
+    best.set(date, Math.max(best.get(date) ?? 0, estimateMax(lifted, reps, rir)))
   }
   return [...best].map(([date, amount]) => ({ date, amount })).toSorted((a, b) => a.date.localeCompare(b.date))
 }

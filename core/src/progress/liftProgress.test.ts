@@ -42,3 +42,9 @@ describe('liftProgress', () => {
     expect(liftProgress(workouts, { unit: 'kg', kind: 'assisted', bodyWeights })).toEqual([{ date: '2026-01-05', amount: 60 }, { date: '2026-01-12', amount: 80 }])
   })
 })
+
+test('a set with reps left counts for more than the same set to failure', () => {
+  const set = (rir?: number): Workout => ({ _id: crypto.randomUUID(), exercise_id: crypto.randomUUID(), date: '2026-12-26', reps: 8, weight: '150', unit: 'lbs', ...(rir === undefined ? {} : { rir }) })
+  expect(liftProgress([set(0), set(2)], { unit: 'lbs' })).toEqual([{ date: '2026-12-26', amount: 200 }])
+  expect(liftProgress([set()], { unit: 'lbs' })).toEqual(liftProgress([set(0)], { unit: 'lbs' }))
+})

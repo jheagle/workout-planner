@@ -35,13 +35,13 @@ const storedOn = async date => (await query(`read workouts where date = ${quote(
 
 test('a copied workout is added after what the day already has, in the order it was logged', async () => {
   const hold = entry(2, { exercise_id: ids.Deadlift, reps: undefined, sets: 1, seconds: 30, weight: null })
-  const squat = entry(1)
+  const squat = entry(1, { rir: 0 })
   const { entries } = textToEntries(entriesToText([hold, squat]))
   const { added, skipped, changed } = await importEntries(query, quote, entries)
   expect([added.length, skipped, changed.length]).toEqual([2, 0, 0])
   const rows = await storedOn('2024-06-05')
   expect(rows).toHaveLength(5)
-  expect(rows[3]).toEqual({ _id: squat._id, exercise_id: ids.Squat, date: '2024-06-05', type: 'strength', order: 3, saved_at: '2024-06-05T15:01:00.000Z', sets: 3, reps: 5, weight: '52.5', unit: 'kg' })
+  expect(rows[3]).toEqual({ _id: squat._id, exercise_id: ids.Squat, date: '2024-06-05', type: 'strength', order: 3, saved_at: '2024-06-05T15:01:00.000Z', sets: 3, reps: 5, rir: 0, weight: '52.5', unit: 'kg' })
   expect(rows[4]).toEqual({ _id: hold._id, exercise_id: ids.Deadlift, date: '2024-06-05', type: 'strength', order: 4, saved_at: '2024-06-05T15:02:00.000Z', sets: 1, seconds: 30 })
 })
 

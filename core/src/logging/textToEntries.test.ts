@@ -20,7 +20,7 @@ describe('entriesToText and textToEntries', () => {
   test('a copied workout reads back unchanged', () => {
     const { reps, ...hold } = entry(3, { seconds: 30, weight: null })
     expect(reps).toBe(10)
-    const entries = [entry(1), entry(2, { weight: { amount: 20, unit: 'kg' } }), hold]
+    const entries = [entry(1), entry(2, { rir: 2, weight: { amount: 20, unit: 'kg' } }), hold]
     expect(textToEntries(entriesToText(entries))).toEqual({ entries, exercises: [] })
     expect(textToEntries(`\n ${entriesToText(entries)} \n`)).toEqual({ entries, exercises: [] })
   })
@@ -62,7 +62,7 @@ describe('textToEntries', () => {
   })
 
   test.each([
-    { date: '19/12/2026' }, { type: undefined }, { type: 'knitting' }, { saved_at: 'yesterday' }, { saved_at: undefined }, { reps: '10' }, { sets: -1 }, { weight: undefined }, { weight: { amount: 50, unit: 'stone' } }
+    { date: '19/12/2026' }, { type: undefined }, { type: 'knitting' }, { saved_at: 'yesterday' }, { saved_at: undefined }, { reps: '10' }, { sets: -1 }, { rir: -1 }, { rir: '2' }, { weight: undefined }, { weight: { amount: 50, unit: 'stone' } }
   ])('refuses an entry with %o', values => {
     const text = JSON.stringify({ workoutPlanner: 1, entries: [entry(1), { ...entry(2), ...values }] })
     expect(() => textToEntries(text)).toThrow("Entry 2 can't be read")

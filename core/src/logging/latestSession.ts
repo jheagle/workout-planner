@@ -2,10 +2,11 @@ import type { DateString } from '../dates/types.ts'
 import type { LastSession, LoggedEntry, LoggedLine, LoggingExercise } from './types.ts'
 
 /** Only the line itself, without when and where it was saved. */
-const toLine = ({ sets, reps, seconds, weight }: LoggedLine): LoggedLine => ({
+const toLine = ({ sets, reps, seconds, rir, weight }: LoggedLine): LoggedLine => ({
   ...(sets === undefined ? {} : { sets }),
   ...(reps === undefined ? {} : { reps }),
   ...(seconds === undefined ? {} : { seconds }),
+  ...(rir === undefined ? {} : { rir }),
   weight
 })
 

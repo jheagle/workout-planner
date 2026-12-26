@@ -17,9 +17,9 @@ const cell = (value: string | number | undefined): string => {
 export const workoutsToCsv = (workouts: readonly Workout[], names: ReadonlyMap<ExerciseId, string>): string => {
   const ordered = workouts.toSorted((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.order ?? 0) - (b.order ?? 0))
   const rows = ordered.map(workout => {
-    const { date, type = 'strength', exercise_id, sets, reps, seconds, note, saved_at } = workout
+    const { date, type = 'strength', exercise_id, sets, reps, seconds, note, saved_at, rir } = workout
     const weight = workoutWeight(workout)
-    return [date, type, names.get(exercise_id) ?? exercise_id, sets, reps, seconds, weight?.amount, weight?.unit, note, saved_at].map(cell)
+    return [date, type, names.get(exercise_id) ?? exercise_id, sets, reps, seconds, weight?.amount, weight?.unit, note, saved_at, rir].map(cell)
   })
   return [CSV_COLUMNS, ...rows].map(row => `${row.join(',')}\r\n`).join('')
 }

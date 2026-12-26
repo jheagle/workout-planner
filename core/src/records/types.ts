@@ -65,6 +65,8 @@ export type Workout = {
   weight?: NumericString,
   unit?: WeightUnit,
   seconds?: number,
+  /** Reps in reserve: how many more were possible. 0 is to failure; none when it wasn't said */
+  rir?: number,
   source?: string,
   /** When it was logged on the phone, in UTC (ISO 8601) */
   saved_at?: string,
