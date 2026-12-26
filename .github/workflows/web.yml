@@ -1,9 +1,9 @@
-# Lint, typecheck, test and build web/ and core/. Not required checks: the path filter skips them on other PRs.
+# Lint, typecheck, test and build web/, core/ and sync/. Not required checks: the path filter skips them on other PRs.
 name: web
 
 on:
     pull_request:
-        paths: &paths ["web/**", "core/**", ".github/workflows/web.yml"]
+        paths: &paths ["web/**", "core/**", "sync/**", ".github/workflows/web.yml"]
     push:
         branches: ["main"]
         paths: *paths
@@ -41,6 +41,29 @@ jobs:
                   node-version-file: .nvmrc
                   cache: npm
                   cache-dependency-path: "core/package-lock.json"
+            - run: npm ci --ignore-scripts
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+    sync:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: ./sync
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: test
+                ports: ["54329:5432"]
+                options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+                  cache-dependency-path: "sync/package-lock.json"
             - run: npm ci --ignore-scripts
             - run: npm run lint
             - run: npm run typecheck
