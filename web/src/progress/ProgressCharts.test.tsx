@@ -8,6 +8,7 @@ import { savePreferredUnit } from '../data/units/savePreferredUnit'
 import ProgressCharts from './ProgressCharts'
 
 vi.mock('../data/progress/readProgress', () => ({ readProgress: vi.fn() }))
+vi.mock('../data/progress/readPastWorkouts', () => ({ readPastWorkouts: vi.fn(() => Promise.resolve({ workouts: [], names: new Map() })) }))
 
 const progress: ProgressData = {
   unit: 'kg',

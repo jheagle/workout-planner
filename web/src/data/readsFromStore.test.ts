@@ -10,6 +10,7 @@ import { saveExercise } from './exercises/saveExercise'
 import { updateExercise } from './exercises/updateExercise'
 import { readMusclePriority } from './plan/readMusclePriority'
 import { readPlannedDays } from './plan/readPlannedDays'
+import { readPastWorkouts } from './progress/readPastWorkouts'
 import { readProgress } from './progress/readProgress'
 import { fetchSharedData } from './shared/fetchSharedData'
 import { userStore } from './store/userStore'
@@ -90,4 +91,12 @@ test('one that has joined the shared list since is there once', async () => {
   const own = await saveExercise('Cable row')
   vi.mocked(fetchSharedData).mockResolvedValue({ ...testShared, exercises: [{ _id: own._id, name: 'Seated cable row' }] })
   expect(await readLoggingExercises('2026-12-24')).toEqual([{ _id: own._id, name: 'Seated cable row', equipment: [] }])
+})
+
+test('past workouts are the ones from before today, with the names of the exercises', async () => {
+  await put('workouts', { exercise_id: BENCH, date: '2026-12-14', sets: 1, reps: 5, weight: '185', unit: 'lbs' })
+  await saveEntry(testEntry({ date: '2026-12-24' }))
+  const { workouts, names } = await readPastWorkouts('2026-12-24')
+  expect(workouts).toEqual([{ date: '2026-12-14', exercises: [{ exercise_id: BENCH, lines: [{ sets: 1, reps: 5, weight: { amount: 185, unit: 'lbs' } }] }] }])
+  expect(names.get(BENCH)).toBe(testShared.exercises.find(({ _id }) => _id === BENCH)?.name)
 })

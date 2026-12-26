@@ -1,17 +1,9 @@
 import type { DateString } from '../dates/types.ts'
 import type { ExerciseId, Workout } from '../records/types.ts'
-import { workoutWeight } from '../units/workoutWeight.ts'
-import type { LastSession, LoggedLine } from './types.ts'
+import type { LastSession } from './types.ts'
+import { workoutToLine } from './workoutToLine.ts'
 
 type DatedWorkout = Workout & { date: DateString }
-
-const loggedLine = (workout: Workout): LoggedLine => ({
-  ...(workout.sets === undefined ? {} : { sets: workout.sets }),
-  ...(workout.reps === undefined ? {} : { reps: workout.reps }),
-  ...(workout.seconds === undefined ? {} : { seconds: workout.seconds }),
-  ...(workout.rir === undefined ? {} : { rir: workout.rir }),
-  weight: workoutWeight(workout)
-})
 
 /**
  * Each exercise's last session: all its lines from the last day it was done, not only one of them, since a session
@@ -34,7 +26,7 @@ export const lastSessions = (workouts: Workout[]): Map<ExerciseId, LastSession> 
     const [first] = rows
     if (!first) continue
     const ordered = rows.toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    sessions.set(exerciseId, { date: first.date, lines: ordered.map(loggedLine) })
+    sessions.set(exerciseId, { date: first.date, lines: ordered.map(workoutToLine) })
   }
   return sessions
 }
