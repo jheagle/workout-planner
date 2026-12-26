@@ -1,5 +1,6 @@
 import type { Edit, Row } from '../../../../core/src/changes/types'
 import type { UUID } from '../../../../core/src/records/types'
+import type { SyncServer } from '../sync/types'
 
 /**
  * The user's data on this device: the change log (core/src/changes), encrypted, in IndexedDB. Exercises and muscles
@@ -23,7 +24,17 @@ export type StoredDevice = {
   /** Locks the data key. The browser uses it but never gives it out. A passkey can take its place (WP-52). */
   lock: CryptoKey,
   /** The key everything is encrypted with, itself encrypted with the lock. */
-  dataKey: Sealed
+  dataKey: Sealed,
+  /** Only when its data is kept in step with other devices (../sync). */
+  sync?: SyncPoint
+}
+
+/** How far this device and the server know each other's changes. */
+export type SyncPoint = {
+  /** The number of this device's last change that the server has. */
+  sent: number,
+  /** The place, in the server's list, of the last change this device has. */
+  place: number
 }
 
 /** The device's id and its data key, unlocked. */
@@ -47,5 +58,10 @@ export type UserStore = StoreView & {
    *   they depend on it. It may be called again, when another tab saved first.
    * @throws When the browser can't store them (no space left, say).
    */
-  save: (edits: readonly Edit[] | ((now: StoreView) => readonly Edit[])) => Promise<void>
+  save: (edits: readonly Edit[] | ((now: StoreView) => readonly Edit[])) => Promise<void>,
+  /**
+   * Send this device's new changes and get the other devices'. Saving goes on as usual in the meantime.
+   * @throws When the server can't be reached, or sends something that doesn't fit. Nothing is lost: try again later.
+   */
+  sync: (server: SyncServer) => Promise<void>
 }

@@ -3,6 +3,8 @@ import { makeChange } from '../../../../core/src/changes/makeChange'
 import { mergeChange } from '../../../../core/src/changes/mergeChange'
 import { readTable } from '../../../../core/src/changes/readTable'
 import type { Change, LogState } from '../../../../core/src/changes/types'
+import { startSync } from '../sync/startSync'
+import { syncChanges } from '../sync/syncChanges'
 import { compact } from './compact'
 import { loadLog } from './loadLog'
 import { unlock } from './unlock'
@@ -25,7 +27,7 @@ const view = (state: LogState): StoreView => ({
  * @throws When it can't be read: storage is turned off, the data was altered, or a newer version of the app wrote it.
  */
 export const openStore = async (): Promise<UserStore> => {
-  const unlocked = await unlock()
+  let unlocked = await unlock()
   const log = await loadLog(unlocked)
   let state = log.state
   if (log.changes >= MANY_CHANGES) {
@@ -52,15 +54,28 @@ export const openStore = async (): Promise<UserStore> => {
   }
 
   // One save at a time, since each change holds the hash of the one before it
-  let queue = Promise.resolve()
+  let queue: Promise<void> = Promise.resolve()
+  const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
+    const done = queue.then(task)
+    queue = done.then(() => undefined, () => undefined)
+    return done
+  }
   return {
     tables: () => view(state).tables(),
     read: table => view(state).read(table),
     knows: (table, _id) => view(state).knows(table, _id),
-    save: edits => {
-      const saved = queue.then(() => saveNow(edits))
-      queue = saved.catch(() => undefined)
-      return saved
+    save: edits => inTurn(() => saveNow(edits)),
+    sync: async server => {
+      await inTurn(async () => {
+        unlocked = await startSync(unlocked)
+        state = (await loadLog(unlocked)).state
+      })
+      try {
+        await syncChanges(unlocked, server)
+      } finally {
+        // What came before a failure is stored, and another tab may have got more
+        await inTurn(async () => { state = (await loadLog(unlocked)).state })
+      }
     }
   }
 }
