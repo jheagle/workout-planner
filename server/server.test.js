@@ -106,6 +106,26 @@ describe('workout-planner API', () => {
     expect(body.name).toBe('Overhead Press')
   })
 
+  test("another site's page gets nothing, and can't write", async () => {
+    const headers = { Origin: 'https://example.com', 'Content-Type': 'text/plain' }
+    const read = await fetch(`${baseUrl}/api/muscle-priority`, { headers })
+    expect([read.status, read.headers.get('access-control-allow-origin')]).toEqual([403, null])
+    const write = await fetch(`${baseUrl}/api/exercises`, { method: 'POST', headers, body: JSON.stringify({ name: 'Not mine' }) })
+    expect(write.status).toBe(403)
+    const [rows] = await query("read exercises where name = 'Not mine'")
+    expect(rows).toEqual([])
+  })
+
+  test("this computer's own page may read the answers", async () => {
+    const response = await fetch(`${baseUrl}/api/muscle-priority`, { headers: { Origin: 'http://localhost:8080' } })
+    expect([response.status, response.headers.get('access-control-allow-origin')]).toEqual([200, 'http://localhost:8080'])
+  })
+
+  test('text in place of a number is refused, not run as part of the query', async () => {
+    const response = await fetch(`${baseUrl}/api/workouts/${firstWorkout}`, { method: 'PATCH', body: JSON.stringify({ reps: "1, note = 'changed'" }) })
+    expect([response.status, await response.json()]).toEqual([400, { error: 'reps must be a number' }])
+  })
+
   test('an unknown route returns 404', async () => {
     const response = await fetch(`${baseUrl}/api/nope`)
     expect(response.status).toBe(404)

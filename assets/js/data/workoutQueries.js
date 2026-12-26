@@ -1,4 +1,5 @@
 import { query, quote } from './index.js'
+import { numberValue } from './numberValue.js'
 import { createReads } from './reads.js'
 import { localDate } from '#core/dates/localDate.ts'
 
@@ -17,7 +18,7 @@ export { getMusclePriority, getExercisesForMuscle, getLastSession, getPlannedDay
  */
 const weightAssignments = (weight, unit, clear = false) => {
   if (weight === undefined || weight === null || weight === '') return clear ? ['weight = null', 'unit = null'] : []
-  return [`weight = ${quote(String(Number(weight)))}`, `unit = ${quote(unit === 'kg' ? 'kg' : 'lbs')}`]
+  return [`weight = ${quote(String(numberValue(weight, 'weight')))}`, `unit = ${quote(unit === 'kg' ? 'kg' : 'lbs')}`]
 }
 
 /**
@@ -46,13 +47,13 @@ export const logWorkout = async ({
   const values = [
     `exercise_id = ${quoteId(exerciseId)}`,
     ...weightAssignments(weight, unit),
-    `sets = ${sets}`,
-    `reps = ${reps}`,
+    `sets = ${numberValue(sets, 'sets')}`,
+    `reps = ${numberValue(reps, 'reps')}`,
     `note = ${quote(note)}`,
-    `order = ${order}`,
-    `date = '${date}'`
+    `order = ${numberValue(order, 'order')}`,
+    `date = ${quote(String(date))}`
   ]
-  if (seconds !== undefined && seconds !== null && seconds !== '') values.push(`seconds = ${Number(seconds)}`)
+  if (seconds !== undefined && seconds !== null && seconds !== '') values.push(`seconds = ${numberValue(seconds, 'seconds')}`)
   const [rows] = await query(`insert workouts values ${values.join(', ')}`)
   return rows[0]
 }
@@ -68,13 +69,13 @@ export const updateWorkout = async (workoutId, { weight, unit, seconds, sets, re
     assignments.push(...weightAssignments(weight, unit, true))
   }
   if (typeof seconds !== 'undefined') {
-    assignments.push(seconds === null || seconds === '' ? 'seconds = null' : `seconds = ${Number(seconds)}`)
+    assignments.push(seconds === null || seconds === '' ? 'seconds = null' : `seconds = ${numberValue(seconds, 'seconds')}`)
   }
   if (typeof sets !== 'undefined') {
-    assignments.push(`sets = ${sets}`)
+    assignments.push(`sets = ${numberValue(sets, 'sets')}`)
   }
   if (typeof reps !== 'undefined') {
-    assignments.push(`reps = ${reps}`)
+    assignments.push(`reps = ${numberValue(reps, 'reps')}`)
   }
   if (typeof note !== 'undefined') {
     assignments.push(`note = ${quote(note)}`)
@@ -105,7 +106,7 @@ export const addExercise = async ({ name, description = '' }, muscleAssignments 
     const insertLinkQuery = 'insert exercise_muscle values ' +
       `exercise_id = ${quoteId(exercise._id)}, ` +
       `muscle_id = ${quoteId(muscleId)}, ` +
-      `muscle_rank = ${rank}`
+      `muscle_rank = ${numberValue(rank, 'rank')}`
     await query(insertLinkQuery)
   }
   return exercise
