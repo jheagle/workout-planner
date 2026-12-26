@@ -13,6 +13,7 @@ const fieldsOf = entry => ({
   sets: entry.sets,
   reps: entry.reps,
   seconds: entry.seconds,
+  rir: entry.rir,
   weight: entry.weight ? String(entry.weight.amount) : undefined,
   unit: entry.weight ? entry.weight.unit : undefined
 })

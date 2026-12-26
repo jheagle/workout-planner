@@ -156,12 +156,12 @@ export const buildPlanContext = ({ goal, profile, rows, today = new Date() }) =>
         ? recent.map(workout => {
           const body = bodyweightOn(bodyWeights, profile, workout.date)
           const weight = workoutWeight(workout)
-          return body && estimateMax(body.amount + (weight ? convertWeight(weight.amount, weight.unit, profile.unit) : 0), workout.reps)
+          return body && estimateMax(body.amount + (weight ? convertWeight(weight.amount, weight.unit, profile.unit) : 0), workout.reps, workout.rir)
         }).filter(Boolean)
         : recent
-          .map(workout => ({ weight: workoutWeight(workout), reps: workout.reps }))
+          .map(workout => ({ weight: workoutWeight(workout), reps: workout.reps, rir: workout.rir }))
           .filter(({ weight }) => weight)
-          .map(({ weight, reps }) => estimateMax(convertWeight(weight.amount, weight.unit, profile.unit), reps))
+          .map(({ weight, reps, rir }) => estimateMax(convertWeight(weight.amount, weight.unit, profile.unit), reps, rir))
       const helps = profile.assistedVersions && profile.assistedVersions[id]
       const repMax = helps && profile.repMaxes && profile.repMaxes[String(helps)]
       return {

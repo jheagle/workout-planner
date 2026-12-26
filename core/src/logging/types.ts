@@ -8,6 +8,8 @@ export type LoggedLine = {
   sets?: number,
   reps?: number,
   seconds?: number,
+  /** Reps in reserve: how many more were possible. 0 is to failure; left out when it wasn't said */
+  rir?: number,
   /** null for bodyweight and holds */
   weight: Weight
 }

@@ -20,7 +20,7 @@ const isSavedEntry = (value: unknown): value is SavedEntry =>
   isWorkoutType(value.type) &&
   typeof value.saved_at === 'string' && !Number.isNaN(Date.parse(value.saved_at)) &&
   Number.isInteger(value.order) &&
-  isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) &&
+  isCount(value.sets) && isCount(value.reps) && isCount(value.seconds) && isCount(value.rir) &&
   isWeight(value.weight)
 
 const isMuscle = (value: unknown): boolean =>

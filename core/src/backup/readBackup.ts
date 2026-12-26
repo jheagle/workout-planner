@@ -20,7 +20,7 @@ const isWorkout = (row: Record<string, unknown>): boolean =>
   isMissingOr(value => typeof value === 'string' && !Number.isNaN(Date.parse(value)))(row.saved_at) &&
   isMissingOr(value => workoutTypes.some(type => type === value))(row.type) &&
   isMissingOr(value => value === 'kg' || value === 'lbs')(row.unit) &&
-  isCount(row.sets) && isCount(row.reps) && isCount(row.seconds) && isCount(row.order) && isAmount(row.weight)
+  isCount(row.sets) && isCount(row.reps) && isCount(row.seconds) && isCount(row.rir) && isCount(row.order) && isAmount(row.weight)
 
 const isDate = (value: unknown): boolean => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const isUnit = (value: unknown): boolean => value === 'kg' || value === 'lbs'
@@ -39,7 +39,8 @@ const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
 
 const parse = (text: string): unknown => {
   if (text.trim() === '') throw new BackupProblem('empty')
-  if (text.startsWith(CSV_COLUMNS.join(','))) throw new BackupProblem('spreadsheet')
+  // Only the first columns: older spreadsheets don't have the later ones
+  if (text.startsWith(CSV_COLUMNS.slice(0, 3).join(','))) throw new BackupProblem('spreadsheet')
   try {
     return JSON.parse(text)
   } catch {

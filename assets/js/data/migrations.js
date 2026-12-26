@@ -141,6 +141,15 @@ export const migrations = [
         'pool_meters int optional, lengths int optional, source string optional, primary key (_id), index (date))')
       return { created: 'activities' }
     }
+  },
+  {
+    // WP-14: reps in reserve, how many more were possible. 0 is to failure; a row with none wasn't asked
+    name: '2026-12-26 workout reps in reserve',
+    applied: async query => (await fieldsOf(query, 'workouts')).includes('rir'),
+    up: async query => {
+      await query('alter workouts add rir int optional')
+      return { added: 'workouts.rir' }
+    }
   }
 ]
 

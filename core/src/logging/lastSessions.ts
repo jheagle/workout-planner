@@ -9,6 +9,7 @@ const loggedLine = (workout: Workout): LoggedLine => ({
   ...(workout.sets === undefined ? {} : { sets: workout.sets }),
   ...(workout.reps === undefined ? {} : { reps: workout.reps }),
   ...(workout.seconds === undefined ? {} : { seconds: workout.seconds }),
+  ...(workout.rir === undefined ? {} : { rir: workout.rir }),
   weight: workoutWeight(workout)
 })
 

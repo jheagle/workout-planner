@@ -9,7 +9,7 @@ const workout = (values: Partial<Workout>): Workout => ({ _id: crypto.randomUUID
 describe('lastSessions', () => {
   test('keeps every line from the last day, in the order they were logged', () => {
     const sessions = lastSessions([
-      workout({ reps: 4, weight: '81', unit: 'lbs', order: 2 }),
+      workout({ reps: 4, rir: 0, weight: '81', unit: 'lbs', order: 2 }),
       workout({ reps: 8, weight: '81', unit: 'lbs', date: '2026-10-30' }),
       workout({ reps: 12, weight: '55', unit: 'lbs', order: 0 }),
       workout({ reps: 6, weight: '81', unit: 'lbs', order: 1 })
@@ -19,7 +19,7 @@ describe('lastSessions', () => {
       lines: [
         { sets: 1, reps: 12, weight: { amount: 55, unit: 'lbs' } },
         { sets: 1, reps: 6, weight: { amount: 81, unit: 'lbs' } },
-        { sets: 1, reps: 4, weight: { amount: 81, unit: 'lbs' } }
+        { sets: 1, reps: 4, rir: 0, weight: { amount: 81, unit: 'lbs' } }
       ]
     })
   })
