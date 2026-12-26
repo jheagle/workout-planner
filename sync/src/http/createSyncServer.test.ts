@@ -1,0 +1,113 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import type { AddressInfo } from 'node:net'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import type { Pool } from 'pg'
+import type { UUID } from '../../../core/src/records/types.ts'
+import { limits } from '../entries/limits.ts'
+import type { Entry } from '../entries/types.ts'
+import { makeEntries } from '../test/makeEntries.ts'
+import { testDatabase } from '../test/testDatabase.ts'
+import type { TestDatabase } from '../test/testDatabase.ts'
+import { createSyncServer } from './createSyncServer.ts'
+
+let database: TestDatabase
+let address: string
+let ann: UUID
+let bo: UUID
+const stops: Array<() => void> = []
+
+const start = async (pool: Pool, report?: (code: string) => void): Promise<string> => {
+  // Stands in for the sign-in (WP-32)
+  const server = createSyncServer({
+    pool,
+    findAccount: request => Promise.resolve(({ ann, bo } as Record<string, UUID>)[request.headers.authorization ?? ''] ?? null),
+    ...report && { report }
+  })
+  await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+  stops.push(() => { server.close(); server.closeAllConnections() })
+  return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
+}
+
+beforeAll(async () => {
+  database = await testDatabase()
+  ;[ann, bo] = [await database.addAccount(), await database.addAccount()]
+  address = await start(database.pool)
+})
+afterAll(async () => {
+  stops.forEach(stop => { stop() })
+  await database.close()
+})
+
+const wire = (entries: Entry[]) =>
+  entries.map(entry => ({ ...entry, iv: entry.iv.toString('base64'), data: entry.data.toString('base64') }))
+
+const post = (body: unknown, who = 'ann', type = 'application/json', at = address) => fetch(`${at}/entries`, {
+  method: 'POST', headers: { 'content-type': type, authorization: who }, body: typeof body === 'string' ? body : JSON.stringify(body)
+})
+const get = (path: string, who = 'ann') => fetch(`${address}${path}`, { headers: { authorization: who } })
+
+describe('the sync server', () => {
+  test('one device sends entries and another gets them, but nobody else does', async () => {
+    const sent = wire(makeEntries(randomUUID(), 1, 3))
+    const posted = await post({ entries: sent })
+    expect([posted.status, await posted.json()]).toEqual([200, { last: 3 }])
+    const listed = await get('/entries?after=1&limit=1')
+    expect(await listed.json()).toEqual({ entries: [{ ...sent[1], place: 2 }], more: true })
+    expect(listed.headers.get('cache-control')).toBe('no-store')
+    expect(await (await get('/entries', 'bo')).json()).toEqual({ entries: [], more: false })
+  })
+
+  test("an account named in the request changes nothing: only the sign-in counts", async () => {
+    const response = await post({ account: ann, entries: wire(makeEntries(randomUUID(), 1, 1)).map(entry => ({ ...entry, account: ann })) }, 'bo')
+    expect(await response.json()).toEqual({ last: 1 })
+    expect((await (await get(`/entries?account=${ann}`, 'bo')).json() as { entries: unknown[] }).entries).toHaveLength(1)
+  })
+
+  test('nobody signed in gets 401, before anything is read', async () => {
+    expect((await get('/entries', 'nobody')).status).toBe(401)
+    expect((await post('not json', 'nobody')).status).toBe(401)
+  })
+
+  test.each([
+    ['nothing', {}], ['no entries', { entries: [] }], ['null', null], ['a list', []], ['an entry that is null', { entries: [null] }],
+    ['a device that is no id', { device: 'x' }], ['a device in capitals', { device: randomUUID().toUpperCase() }],
+    ['number 0', { number: 0 }], ['half a number', { number: 1.5 }], ['a number as text', { number: '1' }], ['a huge number', { number: 2 ** 31 }],
+    ['a short iv', { iv: randomBytes(11).toString('base64') }], ['no data', { data: undefined }],
+    ['data shorter than anything sealed', { data: randomBytes(16).toString('base64') }], ['data that is not base64', { data: `${randomBytes(30).toString('base64')}!` }]
+  ])('%s is refused with 400', async (_, wrong) => {
+    const isEntry = typeof wrong === 'object' && wrong !== null && !Array.isArray(wrong) && !('entries' in wrong) && Object.keys(wrong).length > 0
+    const [entry] = wire(makeEntries(randomUUID(), 1, 1))
+    expect((await post(isEntry ? { entries: [{ ...entry, ...wrong }] } : wrong)).status).toBe(400)
+  })
+
+  test('too much is refused with 413: one entry, too many of them, or the whole body', async () => {
+    const device = randomUUID()
+    expect((await post({ entries: wire(makeEntries(device, 1, 1, limits.entry + 1)) })).status).toBe(413)
+    expect((await post({ entries: wire(makeEntries(device, 1, limits.entries + 1, 20)) })).status).toBe(413)
+    expect((await post(`"${'x'.repeat(limits.body)}"`)).status).toBe(413)
+  })
+
+  test("text that isn't JSON, or isn't sent as JSON, is refused", async () => {
+    expect((await post('{')).status).toBe(400)
+    expect((await post({ entries: wire(makeEntries(randomUUID(), 1, 1)) }, 'ann', 'text/plain')).status).toBe(415)
+  })
+
+  test.each(['?after=-1', '?after=x', '?after=', '?after=1.5', '?limit=0', '?after=99999999999999999999'])('/entries%s is refused', async query => {
+    expect((await get(`/entries${query}`)).status).toBe(400)
+  })
+
+  test('other addresses and methods', async () => {
+    expect((await get('/')).status).toBe(404)
+    expect((await fetch(`${address}/entries`, { method: 'DELETE', headers: { authorization: 'ann' } })).status).toBe(405)
+  })
+
+  test('a database failure tells the sender nothing, and only its code is reported', async () => {
+    const reported: string[] = []
+    const secret = 'the values that were sent'
+    const broken = { connect: () => Promise.reject(Object.assign(new Error(secret), { code: '08006' })) } as unknown as Pool
+    const response = await post({ entries: wire(makeEntries(randomUUID(), 1, 1)) }, 'ann', 'application/json', await start(broken, code => { reported.push(code) }))
+    expect(response.status).toBe(500)
+    expect(await response.text()).not.toContain(secret)
+    expect(reported).toEqual(['08006'])
+  })
+})
