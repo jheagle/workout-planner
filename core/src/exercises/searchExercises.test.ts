@@ -26,7 +26,18 @@ test.each([
   ['a wrong letter, half typed', 'preech', ['Preacher Curl']],
   ['no typos in a short word', 'lag', []],
   ['no lookalikes for a word typed right', 'press', ['Barbell bench press', 'Dumbbell Incline Press', 'Leg Press']],
-  ['nothing like it', 'swimming', []]
+  ['nothing like it', 'swimming', []],
+  ['the wide letters of a Chinese keyboard', 'ｐｕｌｌ－ｕｐ', ['Pull-ups']],
+  ['a wide space', 'leg　press', ['Leg Press']],
+  ['a Chinese character left before a space', '普 pull-up', ['Pull-ups']],
+  ['a Chinese character left against the word', '普pull-up', ['Pull-ups']],
+  ['only Chinese characters', '引体向上', []]
 ])('%s: %s', (_, text, names) => {
   expect(search(text)).toEqual(names)
+})
+
+test('Chinese characters count when a name has them', () => {
+  const own = [...exercises, { name: '引体 pull' }]
+  expect(searchExercises('引体 pull', own)).toEqual([{ name: '引体 pull' }])
+  expect(searchExercises('普 pull', own)).toEqual([])
 })

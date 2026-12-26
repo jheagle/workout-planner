@@ -4,8 +4,21 @@ const COST = { exact: 0, start: 1, inside: 2, typo: 100 }
 /** How many typos a word this long may have: none in a short one, where one letter makes another word (leg, lat). */
 const typosAllowed = (word: string): number => word.length < 4 ? 0 : word.length < 8 ? 1 : 2
 
-/** The words of a text, without accents, capitals or punctuation: "Captain's" is one word, "Pull-ups" is two. */
-const wordsOf = (text: string): string[] => text.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+/**
+ * The words of a text, without accents, capitals or punctuation: "Captain's" is one word, "Pull-ups" is two. The wide
+ * letters of a Chinese keyboard become plain ones, and its characters are their own word: "普pull" is two.
+ */
+const wordsOf = (text: string): string[] => text.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().match(/[\p{Script=Latin}\p{N}]+|[^\P{L}\p{Script=Latin}]+/gu) ?? []
+
+const isLatin = (word: string): boolean => /[\p{Script=Latin}\p{N}]/u.test(word)
+
+/** What was typed, without a character left over from a Chinese keyboard, unless there's nothing else or a name has one. */
+const typedWords = (text: string, exercises: readonly { name: string }[]): string[] => {
+  const words = wordsOf(text)
+  const latin = words.filter(isLatin)
+  if (latin.length === 0 || latin.length === words.length) return words
+  return exercises.every(({ name }) => wordsOf(name).every(isLatin)) ? latin : words
+}
 
 /** The fewest typos between what was typed and any start of the word, since the rest may not be typed yet. */
 const typosFromStart = (typed: string, word: string): number => {
@@ -46,7 +59,7 @@ const costOf = (typed: string, word: string): number => {
  * typos, so a word typed right brings no lookalikes.
  */
 export const searchExercises = <T extends { name: string }>(text: string, exercises: readonly T[]): T[] => {
-  const typed = wordsOf(text)
+  const typed = typedWords(text, exercises)
   if (typed.length === 0) return [...exercises]
   const found = exercises.map(exercise => {
     const words = wordsOf(exercise.name)
