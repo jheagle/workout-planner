@@ -41,6 +41,15 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const [problem, setProblem] = useState('')
   const [celebration, setCelebration] = useState<number>()
   const celebrate = (): void => { setCelebration(nextCelebration()) }
+  /** The exercise in the form with changed numbers, if they aren't saved. */
+  const [unsaved, setUnsaved] = useState<LoggingExercise>()
+  // A new key gives an empty form
+  const [formVersion, setFormVersion] = useState(0)
+  const finish = (): void => {
+    if (unsaved && !window.confirm(t('log.confirmUnsaved', { name: unsaved.name }))) return
+    setFormVersion(version => version + 1)
+    celebrate()
+  }
   const today = localDate()
   const todayEntries = entries.filter(({ date }) => date === today)
   // Workouts from before the app aren't entries, but they do give an exercise its last session
@@ -68,12 +77,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
 
   return <section aria-labelledby={headingId} className="flex flex-col gap-4">
     <h2 id={headingId} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t(`log.type.${type}`)}</h2>
-    {isStart
-      ? <div className="grid gap-1">
-        <h3 className="font-semibold">{t('first.log')}</h3>
-        <p>{t('first.today')}</p>
-      </div>
-      : <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />}
+    {!isStart && <TodayEntries entries={todayEntries} exercises={exercises} onRemove={entry => { void remove(entry) }} />}
     {isNew && !isStart && <div className="grid gap-3 rounded-xl bg-tint p-4">
       <p>{t('first.done')}</p>
       <a href="#plan" className="link font-semibold">{t('first.seePlan')}</a>
@@ -102,15 +106,18 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       }}
     />
     <LogForm
+      key={formVersion}
+      isFirst={isStart}
       exercises={exercises}
       filters={filters}
       entries={entries}
       onSave={(exercise, line) => log(exercise._id, line)}
       onAddExercise={onAddExercise}
+      onUnsaved={setUnsaved}
     />
     {isStart && <ExampleEntries />}
     {/* A planned workout is finished with its last exercise */}
-    {todayEntries.length > 0 && !startedDay && <button type="button" className="button-tint" onClick={celebrate}>{t('celebrate.finish')}</button>}
+    {todayEntries.length > 0 && !startedDay && <button type="button" className="button-tint" onClick={finish}>{t('celebrate.finish')}</button>}
     {celebration !== undefined && <Celebration
       number={celebration}
       exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}
