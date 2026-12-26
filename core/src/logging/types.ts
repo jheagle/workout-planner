@@ -21,7 +21,9 @@ export type LineFields = {
   sets: string,
   /** Reps, or seconds when it's a timed hold */
   count: string,
-  timed: boolean
+  timed: boolean,
+  /** Reps in reserve, picked and not typed. Never filled in from last time: it's about the set just done */
+  rir?: number | undefined
 }
 
 /** Every line of one exercise on the last day it was done, in the order they were logged. */

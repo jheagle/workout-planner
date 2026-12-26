@@ -57,3 +57,9 @@ test('says what to fix', () => {
   expect(readLine({ ...fields, count: '' })).toEqual({ problem: 'reps' })
   expect(readLine({ ...fields, count: '', timed: true })).toEqual({ problem: 'seconds' })
 })
+
+test('keeps the reps in reserve of a set, but not of a hold, and never fills them in', () => {
+  expect(readLine({ ...fields, rir: 0 })).toEqual({ line: { ...line(10), rir: 0 } })
+  expect(readLine({ ...fields, timed: true, rir: 2 })).toEqual({ line: { sets: 3, seconds: 10, weight: { amount: 150, unit: 'lbs' } } })
+  expect(lineFields({ ...line(10), rir: 1 }, 'lbs')).toEqual(fields)
+})
