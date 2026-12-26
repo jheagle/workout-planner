@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -35,7 +35,7 @@ test('a new exercise can be logged right away, and is in the list the next time'
 
   expect(await picker()).toHaveDisplayValue('Cable row')
   // On to its numbers, not in a field: the phone's keyboard would cover them
-  expect(screen.getByRole('group', { name: 'Cable row' })).toHaveFocus()
+  await waitFor(() => { expect(screen.getByRole('group', { name: 'Cable row' })).toHaveFocus() })
   expect(screen.getByText('Added Cable row. You can pick its muscles in Settings.')).toBeInTheDocument()
   await userEvent.type(screen.getByRole('textbox', { name: 'Reps' }), '12')
   await press('Save')
