@@ -38,7 +38,8 @@ export default function Backup({ onRestored }: { onRestored: () => void }): Reac
   }, reason => t('backup.saveFailed', { reason }))
 
   const saveCsv = (): Promise<void> => attempt(async () => {
-    downloadText(`workouts-spreadsheet-${today}.csv`, 'text/csv', await exportCsv())
+    // The mark in front tells Excel it's UTF-8, or it garbles names with accents or in Chinese
+    downloadText(`workouts-spreadsheet-${today}.csv`, 'text/csv', `\uFEFF${await exportCsv()}`)
     return t('backup.savedCsv')
   }, reason => t('backup.saveCsvFailed', { reason }))
 

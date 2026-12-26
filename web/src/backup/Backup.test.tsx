@@ -88,4 +88,6 @@ test('the spreadsheet has the exercise names', async () => {
   await press('Save as a spreadsheet (CSV)')
   expect(await screen.findByText(/^Spreadsheet made/)).toBeInTheDocument()
   expect(lastFile()[2]).toContain('2026-12-19,strength,Bench Press,3,10,,50,lbs,,')
+  // Without this mark, Excel reads the names as another alphabet
+  expect(lastFile()[2]).toMatch(/^\uFEFFdate,/)
 })
