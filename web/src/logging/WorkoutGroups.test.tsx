@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -260,4 +260,25 @@ test('says how many more reps were possible, for that set only', async () => {
   await user.click(screen.getByRole('combobox', { name: 'Exercise' }))
   await user.click(screen.getByRole('option', { name: 'Plank' }))
   expect(screen.queryByRole('radio', { name: 'Not sure' })).not.toBeInTheDocument()
+})
+
+test("the next morning, coming back to the app shows a new day and keeps the form's numbers", async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 20) })
+  try {
+    const { user } = await open('Bench Press')
+    await press(user, 'Save')
+    expect(await screen.findByRole('button', { name: 'Finish workout' })).toBeInTheDocument()
+    await press(user, 'Add another set')
+    await user.clear(field(/^Reps/))
+    await user.type(field(/^Reps/), '7')
+
+    vi.setSystemTime(new Date(2026, 11, 22, 8))
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
+    expect(await screen.findByText(/^Last time, 2026-12-21/)).toBeInTheDocument()
+    expect(field(/^Reps/)).toHaveValue('7')
+    expect(readLoggingExercises).toHaveBeenLastCalledWith('2026-12-22')
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -17,6 +17,7 @@ import { HOME_SCREEN } from './screens/screens'
 import SwipeScreens from './screens/SwipeScreens'
 import TopBar from './screens/TopBar'
 import { useScreen } from './screens/useScreen'
+import { useToday } from './screens/useToday'
 import { t } from './text/t'
 import YourData from './yourData/YourData'
 
@@ -49,6 +50,15 @@ export default function App() {
     saveStartedDay(day)
     setStartedDay(day)
     if (day) goTo(HOME_SCREEN)
+  }
+
+  // On a new day, yesterday's planned day is over, and the plan and the charts start from today
+  const today = useToday()
+  const [shownDay, setShownDay] = useState(today)
+  if (today !== shownDay) {
+    setShownDay(today)
+    setStartedDay(readStartedDay())
+    dataChanged()
   }
 
   const [isIntro, setIsIntro] = useState(false)
