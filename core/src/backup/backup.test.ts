@@ -49,3 +49,18 @@ test('the spreadsheet has names, in the order it was done, and nothing in it run
     ''
   ].join('\r\n'))
 })
+
+test.each([
+  ['a day that does not exist', { workouts: [{ _id: id('1'), exercise_id: id('1'), date: '2026-13-45' }] }],
+  ['a weigh-in on such a day', { body_weights: [{ _id: id('1'), date: '2026-02-30', weight: '80', unit: 'kg' }] }],
+  ['a weight without end', { workouts: [{ _id: id('1'), exercise_id: id('1'), weight: '1e999' }] }],
+  ['muscles that are not a list', { exercises: [{ _id: id('1'), name: 'My lift', muscles: 5 }] }],
+  ['a muscle with no rank', { exercises: [{ _id: id('1'), name: 'My lift', muscles: [{ _id: id('1') }] }] }]
+])('refuses %s, which would break a screen', (_what, tables) => {
+  expect(() => readBackup(makeBackup(tables, now))).toThrow(new BackupProblem('record', { table: Object.keys(tables)[0] ?? '', record: 1 }))
+})
+
+test("takes an exercise of the user's own, with its muscles or without", () => {
+  const exercises = [{ _id: id('1'), name: 'My lift', custom: true, muscles: [{ _id: id('1'), rank: 100 }] }, { _id: id('2'), name: 'Other' }]
+  expect(readBackup(makeBackup({ exercises }, now))).toEqual({ exercises })
+})
