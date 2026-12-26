@@ -8,6 +8,7 @@ import type { LoggingExercise } from '../../../core/src/logging/types'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { saveEntry } from '../data/entries/saveEntry'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
+import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { testEntry } from '../test/testEntry'
 import WorkoutGroups from './WorkoutGroups'
 
@@ -122,6 +123,27 @@ test('removes a line only after a yes', async () => {
   await press(user, 'Remove Bench Press, 3 x 10 at 50 lbs')
   expect(await screen.findByText('Nothing logged today yet.')).toBeInTheDocument()
   expect(await listAllEntries()).toEqual([])
+})
+
+test('a day with nothing on it has a tip, until something is logged', async () => {
+  const { user, container } = await open('Bench Press')
+  expect(await screen.findByRole('complementary', { name: 'For today' })).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+  await press(user, 'Save')
+  expect(await screen.findByRole('article')).toBeInTheDocument()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+})
+
+test('no tip when a workout is planned for today, or on the first day', async () => {
+  vi.mocked(readPlannedDays).mockResolvedValueOnce([{ date: localDate(), exercises: [{ exercise_id: BENCH, name: 'Bench Press', sets: 3, reps: 5, weight: null }] }] as unknown as Awaited<ReturnType<typeof readPlannedDays>>)
+  await open()
+  expect(await screen.findByRole('button', { name: 'Do this workout' })).toBeInTheDocument()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  cleanup()
+  vi.mocked(readLoggingExercises).mockResolvedValue(exercises.map(({ _id, name }) => ({ _id, name })))
+  await open()
+  expect(screen.getByText('Example')).toBeInTheDocument()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
 })
 
 test("says so when the exercises can't be loaded", async () => {

@@ -16,6 +16,7 @@ import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
 import TodayEntries from './TodayEntries'
 import { t } from '../text/t'
+import DailyTip from '../tips/DailyTip'
 
 type WorkoutGroupProps = {
   type: WorkoutType,
@@ -39,6 +40,8 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
+  /** Whether a planned day is showing; not known until the plan is read. */
+  const [isPlanned, setIsPlanned] = useState<boolean>()
   const [celebration, setCelebration] = useState<number>()
   const celebrate = (): void => { setCelebration(nextCelebration()) }
   const today = localDate()
@@ -84,6 +87,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       startedDay={startedDay}
       logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? t('log.unknownExercise')]))}
       onStart={onStartDay}
+      onFound={setIsPlanned}
       onStop={() => { onStartDay(undefined) }}
       onAllDone={celebrate}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}
@@ -109,6 +113,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       onAddExercise={onAddExercise}
     />
     {isStart && <ExampleEntries />}
+    {!isStart && todayEntries.length === 0 && isPlanned === false && <DailyTip date={today} />}
     {/* A planned workout is finished with its last exercise */}
     {todayEntries.length > 0 && !startedDay && <button type="button" className="button-tint" onClick={celebrate}>{t('celebrate.finish')}</button>}
     {celebration !== undefined && <Celebration
