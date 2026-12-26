@@ -18,6 +18,8 @@ type PlannedWorkoutProps = {
   logged: ReadonlyMap<ExerciseId, string>,
   onStart: (day: DateString) => void,
   onStop: () => void,
+  /** Called once the plan is read, with whether there is a planned day to show. */
+  onFound?: (isFound: boolean) => void,
   /** Called when the last exercise that was left gets logged, not when it's opened with everything done. */
   onAllDone: () => void,
   /** Log it as planned. */
@@ -27,7 +29,7 @@ type PlannedWorkoutProps = {
 }
 
 /** A planned day as a list to tick off while training. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onAllDone, onDone, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onFound, onAllDone, onDone, form }: PlannedWorkoutProps): ReactNode {
   const [day, setDay] = useState<PlannedDay>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -38,12 +40,16 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   useEffect(() => { if (closedId) document.getElementById(`${id}-${closedId}`)?.focus() }, [id, closedId])
   const date = startedDay ?? localDate()
 
+  const found = useEffectEvent((read: PlannedDay | undefined) => {
+    setDay(read)
+    onFound?.((read?.exercises?.length ?? 0) > 0)
+  })
   useEffect(() => {
     let isMounted = true
     readPlannedDays(date).then(
-      days => { if (isMounted) setDay(days.find(each => each.date === date)) },
+      days => { if (isMounted) found(days.find(each => each.date === date)) },
       // The Plan screen says so when the plan can't be read. Logging works without it
-      () => { if (isMounted) setDay(undefined) }
+      () => { if (isMounted) found(undefined) }
     )
     return () => { isMounted = false }
   }, [date])
