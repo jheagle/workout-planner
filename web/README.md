@@ -88,6 +88,15 @@ done when its planned sets are.
 day. Both kinds become exercises to do (`core/src/plan/exercisesToDo.ts`), and `src/data/plan/startedWorkout.ts` remembers which
 one is going. Each set starts from the same set of that day, until one is done another way.
 
+### The rest timer
+
+A rest starts with each save (`src/rest/useRest.ts`) and keeps the time it ends, so it's right again after the phone was locked.
+Two choices in Settings, remembered on the device:
+
+- **Sound when rest is over**, off at first. It plays along with music, and vibrates where a web app can (not on iPhones). Browsers
+  only allow sound after a tap, so the first tap gets it ready. With the phone locked or another app open, don't count on it.
+- **Keep the screen on while resting**, on at first, where the browser can. It stops 10 seconds after the rest.
+
 ### Another exercise in place of a planned one
 
 **Change** on a planned exercise lists the similar ones first (`core/src/exercises/similarExercises.ts`: the muscles they work,
