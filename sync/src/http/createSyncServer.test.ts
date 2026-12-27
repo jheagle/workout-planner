@@ -8,29 +8,30 @@ import type { Entry } from '../entries/types.ts'
 import { makeEntries } from '../test/makeEntries.ts'
 import { testDatabase } from '../test/testDatabase.ts'
 import type { TestDatabase } from '../test/testDatabase.ts'
+import { createSession } from '../sessions/createSession.ts'
 import { createSyncServer } from './createSyncServer.ts'
 
 let database: TestDatabase
 let address: string
 let ann: UUID
 let bo: UUID
+const cookies: Record<string, string> = {}
 const stops: Array<() => void> = []
 
 const start = async (pool: Pool, report?: (code: string) => void): Promise<string> => {
-  // Stands in for the sign-in (WP-32)
-  const server = createSyncServer({
-    pool,
-    findAccount: request => Promise.resolve(({ ann, bo } as Record<string, UUID>)[request.headers.authorization ?? ''] ?? null),
-    ...report && { report }
-  })
+  const server = createSyncServer({ pool, ...report && { report } })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   stops.push(() => { server.close(); server.closeAllConnections() })
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
 }
 
+/** Sign in on one more device. The answer is its Cookie header. */
+const signIn = async (account: UUID): Promise<string> => `__Host-session=${await createSession(database.pool, account)}`
+
 beforeAll(async () => {
   database = await testDatabase()
   ;[ann, bo] = [await database.addAccount(), await database.addAccount()]
+  for (const [name, account] of Object.entries({ ann, bo })) cookies[name] = await signIn(account)
   address = await start(database.pool)
 })
 afterAll(async () => {
@@ -42,9 +43,9 @@ const wire = (entries: Entry[]) =>
   entries.map(entry => ({ ...entry, iv: entry.iv.toString('base64'), data: entry.data.toString('base64') }))
 
 const post = (body: unknown, who = 'ann', type = 'application/json', at = address) => fetch(`${at}/entries`, {
-  method: 'POST', headers: { 'content-type': type, authorization: who }, body: typeof body === 'string' ? body : JSON.stringify(body)
+  method: 'POST', headers: { 'content-type': type, cookie: cookies[who] ?? '' }, body: typeof body === 'string' ? body : JSON.stringify(body)
 })
-const get = (path: string, who = 'ann') => fetch(`${address}${path}`, { headers: { authorization: who } })
+const get = (path: string, who = 'ann') => fetch(`${address}${path}`, { headers: { cookie: cookies[who] ?? '' } })
 
 describe('the sync server', () => {
   test('one device sends entries and another gets them, but nobody else does', async () => {
@@ -98,7 +99,17 @@ describe('the sync server', () => {
 
   test('other addresses and methods', async () => {
     expect((await get('/')).status).toBe(404)
-    expect((await fetch(`${address}/entries`, { method: 'DELETE', headers: { authorization: 'ann' } })).status).toBe(405)
+    expect((await fetch(`${address}/entries`, { method: 'DELETE', headers: { cookie: cookies.ann ?? '' } })).status).toBe(405)
+  })
+
+  test('signing out ends that session only, and takes the cookie away', async () => {
+    cookies.phone = await signIn(ann)
+    const response = await fetch(`${address}/session`, { method: 'DELETE', headers: { cookie: cookies.phone } })
+    expect([response.status, response.headers.get('set-cookie')]).toEqual([200, expect.stringMatching(/^__Host-session=; .*Max-Age=0;/)])
+    expect((await get('/entries', 'phone')).status).toBe(401)
+    expect((await get('/entries', 'ann')).status).toBe(200)
+    expect((await fetch(`${address}/session`, { method: 'DELETE' })).status).toBe(200)
+    expect((await get('/session')).status).toBe(405)
   })
 
   test('a database failure tells the sender nothing, and only its code is reported', async () => {

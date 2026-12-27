@@ -28,9 +28,20 @@ create table if not exists entries (
   unique (account, device, number)
 );
 
+create table if not exists sessions (
+  -- SHA-256 of the token in the cookie. The token itself isn't kept, so a copy of this table signs nobody in
+  token_hash bytea primary key check (octet_length(token_hash) = 32),
+  account uuid not null references accounts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  -- Right to about a day (findSession)
+  last_used timestamptz not null default now()
+);
+create index if not exists sessions_account on sessions (account);
+
 -- A second wall: even a query that forgets its "where account =" only ever finds the account set by asAccount
 alter table accounts enable row level security;
 alter table entries enable row level security;
+alter table sessions enable row level security;
 drop policy if exists own_account on accounts;
 drop policy if exists own_entries on entries;
 create policy own_account on accounts to sync_app
@@ -38,5 +49,21 @@ create policy own_account on accounts to sync_app
 create policy own_entries on entries to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 
+-- A session is found by its token before anyone knows whose it is, so its hash opens that one row: to find it, keep it
+-- going or end it, but not to add one
+drop policy if exists own_sessions on sessions;
+drop policy if exists find_session on sessions;
+drop policy if exists keep_session on sessions;
+drop policy if exists end_session on sessions;
+create policy own_sessions on sessions to sync_app
+  using (account = nullif(current_setting('sync.account', true), '')::uuid);
+create policy find_session on sessions for select to sync_app
+  using (token_hash = decode(nullif(current_setting('sync.session', true), ''), 'hex'));
+create policy keep_session on sessions for update to sync_app
+  using (token_hash = decode(nullif(current_setting('sync.session', true), ''), 'hex'));
+create policy end_session on sessions for delete to sync_app
+  using (token_hash = decode(nullif(current_setting('sync.session', true), ''), 'hex'));
+
 grant select, update (last, bytes) on accounts to sync_app;
 grant select, insert on entries to sync_app;
+grant select, insert, update (last_used), delete on sessions to sync_app;
