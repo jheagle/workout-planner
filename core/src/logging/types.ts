@@ -40,6 +40,8 @@ export type LoggingExercise = {
   muscles?: MuscleByExercise[],
   /** What it's done with, where that's known. Empty when it needs nothing. */
   equipment?: EquipmentId[],
+  /** More to find it by than its name, from searchWords(). */
+  searchWords?: string,
   lastSession?: LastSession
 }
 

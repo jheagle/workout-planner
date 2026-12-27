@@ -37,6 +37,12 @@ test('typing narrows the list, and a tap picks one', async () => {
   expect(options()).toEqual([])
 })
 
+test('finds by more than the name', async () => {
+  render(<ExercisePicker groups={[{ exercises: [{ ...bench, searchWords: 'chest barbell' }, pullUps] }]} filters={filters} chosen={undefined} nameOf={({ name }) => name} onChoose={vi.fn()} />)
+  await userEvent.type(screen.getByRole('combobox', { name: 'Exercise' }), 'chest')
+  expect(options()).toEqual(['Bench Press'])
+})
+
 test('works with the keyboard alone, and Enter never sends the form', async () => {
   const { field, onChoose, onSubmit } = show(pullUps)
   await userEvent.tab()

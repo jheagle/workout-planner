@@ -88,6 +88,12 @@ done when its planned sets are.
 and how much). An entry done in place of a planned one has its _id in `instead_of`, and ticks that one off. The import to
 `database/` leaves the field out.
 
+### Finding an exercise
+
+The search looks at the name first, then at what the exercise is for and done with (`core/src/exercises/searchWords.ts`):
+"cable chest" finds "Cable Fly". Words that signs and people use, and we don't, go there. `scripts/write-logging-data.js` gives
+the muscles their everyday names.
+
 ### Exercises of your own
 
 "Add your own exercise", under the list in the log, saves one on the phone (the `exercises` table, `custom: true`).

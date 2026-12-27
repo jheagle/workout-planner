@@ -44,6 +44,8 @@ export type EquipmentId = UUID
 
 export type Equipment = {
   _id: EquipmentId,
+  /** Never translated or shown. A list kept on the phone from before it was added has none. */
+  key?: string,
   name: string
 }
 

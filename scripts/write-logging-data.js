@@ -12,6 +12,12 @@ import path from 'path'
 import { query } from '../assets/js/data/index.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
 
+/** The app names muscles the way gyms and their machines do: 'Chest' and not 'Pectorals'. The others keep their name. */
+const EVERYDAY_NAMES = {
+  abs: 'Abs', chest: 'Chest', delts: 'Shoulders', delt_front: 'Front shoulder', delt_side: 'Side shoulder', delt_rear: 'Rear shoulder',
+  erector_spinae: 'Lower back', lats: 'Lats', quads: 'Quads', traps: 'Traps'
+}
+
 const file = process.argv[2] || 'web/public/data/shared.json'
 const [[exercises], [muscles], [exerciseMuscle], [equipment], [exerciseEquipment]] = await Promise.all(
   ['exercises', 'muscles', 'exercise_muscle', 'equipment', 'exercise_equipment'].map(record => query(`read ${record}`))
@@ -19,9 +25,9 @@ const [[exercises], [muscles], [exerciseMuscle], [equipment], [exerciseEquipment
 const byName = (a, b) => a.name.localeCompare(b.name, 'en')
 const data = {
   exercises: exercises.map(({ _id, name }) => ({ _id, name })).toSorted(byName),
-  muscles: muscles.map(({ _id, key, name, parent_id }) => ({ _id, key, name, parent_id })),
+  muscles: muscles.map(({ _id, key, name, parent_id }) => ({ _id, key, name: EVERYDAY_NAMES[key] ?? name, parent_id })),
   exerciseMuscle,
-  equipment: equipment.map(({ _id, name }) => ({ _id, name: name[0].toUpperCase() + name.slice(1) })).toSorted(byName),
+  equipment: equipment.map(({ _id, key, name }) => ({ _id, key, name: name[0].toUpperCase() + name.slice(1) })).toSorted(byName),
   exerciseEquipment: exerciseEquipment.map(({ exercise_id, equipment_id }) => ({ exercise_id, equipment_id })),
   // Only which exercises are done with the body's weight, and which with help. That's the same for everyone
   loadKinds: Object.fromEntries([
