@@ -26,10 +26,11 @@ const SECONDS_STEP = 5
 
 type LogFormProps = {
   /**
-   * Log this planned exercise, starting from the planned line, or another in its place: the list has the similar ones
-   * first. Without it, the list has every exercise and nothing is picked.
+   * Log a set of this planned exercise, or of another in its place: the list has the similar ones first. The next set
+   * is what it opens with; its exercise is another one when that was done in its place before. Without it, the list has
+   * every exercise and nothing is picked.
    */
-  only?: { exercise: LoggingExercise, line: LoggedLine, instead?: LoggingExercise | undefined },
+  only?: { exercise: LoggingExercise, line: LoggedLine, next: { exercise: LoggingExercise, line: LoggedLine } },
   exercises: LoggingExercise[],
   /** What the exercise list can be filtered by. */
   filters: ExerciseFilters,
@@ -52,13 +53,17 @@ type LogFormProps = {
 export default function LogForm({ only, exercises, filters, entries, onSave, onAddExercise, onUnsaved, isFirst = false }: LogFormProps): ReactNode {
   const today = localDate()
   const todayLines = (of: LoggingExercise): LoggedLine[] => entries.filter(entry => entry.exercise_id === of._id && entry.date === today)
-  /** What the form starts from: the planned line, else what was done last. One never done has the plan's sets and reps. */
-  const lineFor = (chosen: LoggingExercise): LoggedLine | undefined => chosen._id === only?.exercise._id
-    ? only.line
-    : startingLine(latestSession(chosen, entries, today), todayLines(chosen)) ?? (only && { ...only.line, weight: null })
-  const [exercise, setExercise] = useState(only?.instead ?? only?.exercise)
+  /** What the form starts from: the planned line, else what was done last. One never done has the plan's reps. */
+  const lineFor = (chosen: LoggingExercise): LoggedLine | undefined => {
+    if (chosen._id === only?.next.exercise._id) return only.next.line
+    if (chosen._id === only?.exercise._id) return only.line
+    return startingLine(latestSession(chosen, entries, today), todayLines(chosen)) ?? (only && { ...only.line, weight: null })
+  }
+  /** While following a plan it's one set at a time. */
+  const fieldsFor = (chosen: LoggingExercise): LineFields => ({ ...lineFields(lineFor(chosen), readPreferredUnit()), ...(only ? { sets: '1' } : {}) })
+  const [exercise, setExercise] = useState(only?.next.exercise)
   /** The numbers the form opened with. */
-  const [start, setStart] = useState<LineFields>(() => lineFields(only?.instead ? lineFor(only.instead) : only?.line, readPreferredUnit()))
+  const [start, setStart] = useState<LineFields>(() => only ? fieldsFor(only.next.exercise) : lineFields(undefined, readPreferredUnit()))
   const [fields, setFields] = useState(start)
   /** What was saved last, to add another set of it. */
   const [last, setLast] = useState<{ exercise: LoggingExercise, fields: LineFields }>()
@@ -97,7 +102,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
   const lastSession = exercise && latestSession(exercise, entries, today)
   const update = (change: Partial<LineFields>): void => { setFields(current => ({ ...current, ...change })) }
 
-  const choose = (chosen: LoggingExercise, numbersFrom = lineFields(lineFor(chosen), readPreferredUnit())): void => {
+  const choose = (chosen: LoggingExercise, numbersFrom = fieldsFor(chosen)): void => {
     setExercise(chosen)
     setLast(undefined)
     setSaved('')
@@ -120,7 +125,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
     try {
       await onSave(exercise, read.line)
       setSaved(t('log.saved', { name: exercise.name, line: formatLine(read.line, readPreferredUnit()) }))
-      setLast({ exercise, fields: { ...fields, rir: undefined } })
+      setLast({ exercise, fields: { ...fields, sets: '1', rir: undefined } })
       setExercise(undefined)
       // The button is gone: to the message
       goTo.current = 'form'

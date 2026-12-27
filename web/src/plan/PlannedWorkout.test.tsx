@@ -18,6 +18,8 @@ vi.mock('../data/shared/fetchSharedData', () => ({ fetchSharedData: vi.fn() }))
 
 const [bench, pullUps] = testShared.exercises.map(({ _id }) => _id)
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
+/** Until the next tap on the same exercise counts: a double tap is one set. */
+const afterTap = () => new Promise(resolve => { setTimeout(resolve, 520) })
 const list = () => screen.findByRole('region', { name: 'Planned workout' })
 /** Save a plan with one day: the bench press and pull-ups. */
 const savePlan = async (date: string): Promise<void> => {
@@ -40,17 +42,17 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-test("today's planned day is ticked off, one as planned and one changed, and survives closing the app", async () => {
+test("today's planned day is ticked off, one in one go and one changed, and survives closing the app", async () => {
   await savePlan(localDate())
   const { container, unmount } = render(<App />)
   expect(await screen.findByRole('heading', { name: 'Planned for today' })).toBeInTheDocument()
   await press('Do this workout')
-  expect(within(await list()).getByText('2 to go.')).toBeInTheDocument()
+  expect(within(await list()).getByText('6 sets to go.')).toBeInTheDocument()
   expect(await listAllEntries()).toEqual([])
   expect(await axe(container)).toHaveNoViolations()
 
-  await press('Done as planned: Bench Press')
-  expect(await within(await list()).findByText('1 to go.')).toBeInTheDocument()
+  await press('All 3 sets done: Bench Press')
+  expect(await within(await list()).findByText('3 sets to go.')).toBeInTheDocument()
   expect(await listAllEntries()).toMatchObject([{ exercise_id: bench, date: localDate(), sets: 3, reps: 5, weight: { amount: 145, unit: 'lbs' } }])
 
   unmount()
@@ -62,7 +64,10 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   expect(form).toHaveFocus()
   expect(within(form).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Pull-ups (planned)')
   expect(await axe(form)).toHaveNoViolations()
+  expect(within(form).getAllByRole('textbox').map(field => (field as HTMLInputElement).value)).toEqual(['', '1', '8'])
   await press('Less: Reps')
+  await press('More: Sets')
+  await press('More: Sets')
   await press('Save')
   expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
   expect(await screen.findByRole('dialog', { name: 'Well done!' })).toHaveTextContent('Today: 2 exercises, 6 sets')
@@ -76,7 +81,7 @@ test("today's planned day is ticked off, one as planned and one changed, and sur
   await vi.waitFor(async () => { expect(await listAllEntries()).toHaveLength(3) })
   // Once is enough
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }, { exercise_id: pullUps, sets: 3, reps: 8 }])
+  expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }, { exercise_id: pullUps, sets: 1, reps: 7 }])
   cleanup()
   // Opening the app again with everything done isn't finishing it
   render(<App />)
@@ -95,8 +100,8 @@ test('another day can be done today, from the Plan screen', async () => {
   await userEvent.click(await screen.findByRole('button', { name: `Do this workout: ${day}` }))
   expect(await list()).toHaveTextContent(day)
   expect(window.location.hash).toBe('#today')
-  await press('Done as planned: Pull-ups')
-  await within(await list()).findByText('1 to go.')
+  await press('All 3 sets done: Pull-ups')
+  await within(await list()).findByText('3 sets to go.')
   const [entry] = await listAllEntries()
   expect(entry).toMatchObject({ date: localDate(), weight: null })
   if (entry) await removeEntry(entry._id)
@@ -133,20 +138,93 @@ test('another exercise can be done instead, similar ones first, and the planned 
   expect([group('Similar'), group('All the others')]).toEqual([['Push-ups'], ['Pull-ups']])
   expect(await axe(container)).toHaveNoViolations()
 
-  // Never done before: the plan's sets and reps, and no weight, since the planned one is for another exercise
+  // Never done before: one set of the plan's reps, and no weight, since the planned one is for another exercise
   await pick('Push-ups')
   const values = () => form.getAllByRole('textbox').map(field => (field as HTMLInputElement).value)
-  expect(values()).toEqual(['', '3', '5'])
+  expect(values()).toEqual(['', '1', '5'])
   await pick('Bench Press (planned)')
-  expect(values()).toEqual(['145', '3', '5'])
+  expect(values()).toEqual(['145', '1', '5'])
   await pick('Push-ups')
+  await userEvent.click(form.getByRole('radio', { name: '2' }))
   await press('Save')
 
+  // The next set is of the same one
+  expect(await within(await list()).findByText('Instead: Push-ups')).toBeInTheDocument()
+  await press('Set 2 done: Bench Press')
+  await within(await list()).findByText('4 sets to go.')
+  await afterTap()
+  await press('Set 3 done: Bench Press')
   expect(await within(await list()).findByText('✓ Logged: Push-ups')).toBeInTheDocument()
-  expect(within(await list()).getByText('1 to go.')).toBeInTheDocument()
-  const [entry] = await listAllEntries()
-  expect(entry).toMatchObject({ exercise_id: pushUps._id, instead_of: bench, sets: 3, reps: 5, weight: null })
+  expect(within(await list()).getByText('3 sets to go.')).toBeInTheDocument()
+  // How many more were possible was only said of the first
+  const [first, others, ...rest] = await listAllEntries()
+  expect(first).toMatchObject({ exercise_id: pushUps._id, instead_of: bench, sets: 1, reps: 5, rir: 2, weight: null })
+  expect(others).toMatchObject({ exercise_id: pushUps._id, instead_of: bench, sets: 2, reps: 5, weight: null })
+  expect(others).not.toHaveProperty('rir')
+  expect(rest).toEqual([])
   // One more line is for the same one again
   await press('Add a line: Bench Press')
   expect(within(await list()).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Push-ups')
+})
+
+const sets = async () => within((await within(await list()).findByRole('button', { name: /^Set \d done: Bench Press/ })).closest('li') as HTMLElement)
+  .getAllByRole('listitem').map(({ textContent }) => textContent)
+
+test('one set at a time: the same ones are one line, a changed one is its own, and the last tap can be taken back', async () => {
+  await savePlan(localDate())
+  const { container, unmount } = render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  expect(await sets()).toEqual(['Set 15 reps at 145 lbs', 'Set 25 reps at 145 lbs', 'Set 35 reps at 145 lbs'])
+  expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+  // A double tap is one set
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Set 1 done: Bench Press' }))
+  expect(await within(await list()).findByText('5 sets to go.')).toBeInTheDocument()
+  expect(await sets()).toEqual(['✓Set 15 reps at 145 lbsdone', 'Set 25 reps at 145 lbs', 'Set 35 reps at 145 lbs'])
+  expect(screen.getByRole('timer')).toBeInTheDocument()
+  expect(screen.getByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+
+  await afterTap()
+  await press('Set 2 done: Bench Press')
+  await within(await list()).findByText('4 sets to go.')
+  expect(await listAllEntries()).toMatchObject([{ exercise_id: bench, sets: 2, reps: 5 }])
+  await afterTap()
+  await press('Undo set 2: Bench Press')
+  await within(await list()).findByText('5 sets to go.')
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(await listAllEntries()).toMatchObject([{ exercise_id: bench, sets: 1, reps: 5 }])
+  await afterTap()
+  await press('Undo set 1: Bench Press')
+  await within(await list()).findByText('6 sets to go.')
+  expect(await listAllEntries()).toEqual([])
+
+  // Fewer reps: the next one starts from those
+  await press('Change: Bench Press')
+  await press('Less: Reps')
+  await press('Save')
+  await within(await list()).findByText('5 sets to go.')
+  expect(await sets()).toEqual(['✓Set 14 reps at 145 lbsdone', 'Set 24 reps at 145 lbs', 'Set 34 reps at 145 lbs'])
+
+  // Still going after the app was closed
+  unmount()
+  render(<App />)
+  expect(await sets()).toHaveLength(3)
+  expect(screen.getByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
+})
+
+test('out of order, the exercise that is going stays the next one until its sets are done', async () => {
+  await savePlan(localDate())
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  await list()
+  await press('Set 1 done: Bench Press')
+  expect(await screen.findByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
+  await press('Set 1 done: Pull-ups')
+  expect(await screen.findByText('Next: set 2 of 3, Pull-ups')).toBeInTheDocument()
+  await afterTap()
+  await press('Set 2 done: Pull-ups')
+  await screen.findByText('Next: set 3 of 3, Pull-ups')
+  await afterTap()
+  await press('Set 3 done: Pull-ups')
+  expect(await screen.findByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
 })

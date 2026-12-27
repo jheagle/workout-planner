@@ -150,6 +150,14 @@
   "log.more": "More: {label}",
   "line.reps": "{sets} x {reps}",
   "line.seconds": "{sets} x {seconds} seconds",
+  "line.setReps": {
+    "one": "{count} rep",
+    "other": "{count} reps"
+  },
+  "line.setSeconds": {
+    "one": "{count} second",
+    "other": "{count} seconds"
+  },
   "line.withLeft": "{line} · {left} left",
   "line.withLeftOrMore": "{line} · {left}+ left",
   "line.withWeight": "{line} at {weight}",
@@ -256,12 +264,21 @@
   "plan.cancel": "Cancel",
   "plan.action": "{action}: {name}",
   "plan.asPlanned": "Done as planned",
+  "plan.setDone": "Set {number} done",
+  "plan.allSets": "All {count} sets done",
+  "plan.undoSet": "Undo set {number}",
+  "plan.undoFailed": "Couldn't change it on this phone. Try again.",
+  "plan.instead": "Instead: {name}",
+  "plan.setNumber": "Set {number}",
+  "plan.setIsDone": "done",
+  "plan.nextSet": "set {number} of {count}, {name}",
   "plan.logged": "✓ Logged",
   "plan.loggedOther": "✓ Logged: {name}",
   "plan.saveFailed": "Couldn't save on this phone. Try again.",
   "plan.allDone": "All done!",
   "plan.left": {
-    "other": "{count} to go."
+    "one": "{count} set to go.",
+    "other": "{count} sets to go."
   },
   "plan.close": "Close this workout",
   "plan.stop": "Pause this workout",

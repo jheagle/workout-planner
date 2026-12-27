@@ -31,7 +31,7 @@ export default function RestBar({ rest: { end, next, add, stop } }: { rest: Rest
         {isShown && !isOver && <p role="timer" className="text-2xl/7 font-semibold tabular-nums">{formatRest(left)}</p>}
         {/* Always there, or a screen reader wouldn't hear it come in */}
         <p role="status" className="font-semibold">{isShown && isOver && t('rest.over')}</p>
-        {isShown && next && <p className="truncate text-sm">{t('rest.next', { name: next })}</p>}
+        {isShown && next && <p className="line-clamp-2 text-sm">{t('rest.next', { name: next })}</p>}
       </div>
       {isShown && <span className="flex shrink-0 gap-1">
         <button type="button" className="button-tint" aria-label={t('rest.moreLabel', { count: MORE_SECONDS })} onClick={() => { add(MORE_SECONDS) }}>{t('rest.more', { count: MORE_SECONDS })}</button>

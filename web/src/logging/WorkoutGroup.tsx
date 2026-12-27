@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react'
 import { useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
+import { countSets } from '../../../core/src/logging/countSets'
+import { isSameSet } from '../../../core/src/logging/isSameSet'
 import type { LoggedLine, LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import type { ExerciseId } from '../../../core/src/records/types'
 import type { WorkoutType } from '../../../core/src/records/workoutTypes'
 import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
+import { updateEntry } from '../data/entries/updateEntry'
+import { nextSet } from '../../../core/src/plan/nextSet'
 import { plannedLine } from '../../../core/src/plan/plannedLine'
 import type { DateString } from '../../../core/src/dates/types'
 import Celebration from '../celebration/Celebration'
 import { nextCelebration } from '../celebration/nextCelebration'
 import PlannedWorkout from '../plan/PlannedWorkout'
+import type { PlannedExercise } from '../plan/types'
 import type { Rest } from '../rest/useRest'
 import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
@@ -27,6 +32,7 @@ type WorkoutGroupProps = {
   /** Every entry of this type on this phone. */
   entries: SavedEntry[],
   onSaved: (entry: SavedEntry) => void,
+  onUpdated: (entry: SavedEntry) => void,
   onRemoved: (entry: SavedEntry) => void,
   /** Stores a new exercise of the user's own. */
   onAddExercise: (name: string) => Promise<LoggingExercise>,
@@ -39,7 +45,7 @@ type WorkoutGroupProps = {
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay, rest }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onUpdated, onRemoved, onAddExercise, startedDay, onStartDay, rest }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
@@ -82,8 +88,32 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     rest.start()
   }
 
-  // What was done for each planned exercise: itself, or another in its place
-  const doneFor = new Map(todayEntries.map(({ exercise_id, instead_of }) => [instead_of ?? exercise_id, exercises.find(({ _id }) => _id === exercise_id)]))
+  // What was done today for each planned exercise: itself, or another in its place
+  const doneFor = Map.groupBy(todayEntries, ({ exercise_id, instead_of }) => instead_of ?? exercise_id)
+  const nameOf = (id: ExerciseId): string => exercises.find(({ _id }) => _id === id)?.name ?? t('log.unknownExercise')
+
+  /** One more set, like the one before. The same again counts up its line, so three sets are '3 x 8'. */
+  const logSet = async (planned: PlannedExercise): Promise<void> => {
+    const lines = doneFor.get(planned.exercise_id) ?? []
+    const last = lines.at(-1)
+    const set = nextSet(planned, lines)
+    if (last && isSameSet(last, set)) {
+      onUpdated(await updateEntry(last._id, { ...last, sets: countSets([last, set]) }))
+      rest.start()
+    } else await log(last?.exercise_id ?? planned.exercise_id, set, planned.exercise_id)
+  }
+  /** Take back the last set, after a tap by mistake. */
+  const undoSet = async (planned: PlannedExercise): Promise<void> => {
+    const last = doneFor.get(planned.exercise_id)?.at(-1)
+    if (!last) return
+    const sets = countSets([last]) - 1
+    if (sets > 0) onUpdated(await updateEntry(last._id, { ...last, sets }))
+    else {
+      await removeEntry(last._id)
+      onRemoved(last)
+    }
+    rest.stop()
+  }
 
   return <section aria-labelledby={headingId} className="flex flex-col gap-4">
     <h2 id={headingId} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t(`log.type.${type}`)}</h2>
@@ -96,17 +126,22 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     {/* Plans are all strength for now */}
     <PlannedWorkout
       startedDay={startedDay}
-      logged={new Map([...doneFor].map(([planned, exercise]) => [planned, exercise?.name ?? t('log.unknownExercise')]))}
+      logged={new Map([...doneFor].map(([planned, lines]) => [planned, { name: nameOf(lines.at(-1)?.exercise_id ?? planned), lines }]))}
       onStart={onStartDay}
       onFound={setIsPlanned}
       onStop={() => { onStartDay(undefined) }}
       onAllDone={celebrate}
       onNext={rest.setNext}
-      onDone={planned => log(planned.exercise_id, plannedLine(planned))}
+      onSet={logSet}
+      onAllSets={planned => log(planned.exercise_id, plannedLine(planned))}
+      onUndo={undoSet}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
-        return exercise && <LogForm
-          only={{ exercise, line: plannedLine(planned), instead: doneFor.get(exercise._id) }}
+        if (!exercise) return null
+        const lines = doneFor.get(exercise._id) ?? []
+        const doing = exercises.find(({ _id }) => _id === lines.at(-1)?.exercise_id) ?? exercise
+        return <LogForm
+          only={{ exercise, line: plannedLine(planned), next: { exercise: doing, line: nextSet(planned, lines) } }}
           exercises={exercises}
           filters={filters}
           entries={entries}
@@ -134,7 +169,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     {celebration !== undefined && <Celebration
       number={celebration}
       exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}
-      sets={todayEntries.reduce((sum, { sets = 1 }) => sum + sets, 0)}
+      sets={countSets(todayEntries)}
       onClose={() => {
         setCelebration(undefined)
         // What was pressed last may be gone, such as the form's Save

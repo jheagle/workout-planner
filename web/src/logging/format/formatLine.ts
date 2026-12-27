@@ -11,11 +11,24 @@ import { MOST_LEFT } from '../mostLeft'
  * @param line - The line.
  * @param preferredUnit - The viewer's unit.
  */
-export const formatLine = ({ sets = 1, reps, seconds, rir, weight }: LoggedLine, preferredUnit: WeightUnit): string => {
+export const formatLine = (line: LoggedLine, preferredUnit: WeightUnit): string => {
+  const { sets = 1, reps, seconds } = line
+  return withDetails(seconds === undefined ? t('line.reps', { sets, reps: reps ?? '?' }) : t('line.seconds', { sets, seconds }), line, preferredUnit)
+}
+
+/**
+ * One set, the same way but without how many: "10 reps at 68 kg (150 lbs)", "45 seconds".
+ * @param line - The line it's a set of.
+ * @param preferredUnit - The viewer's unit.
+ */
+export const formatSet = (line: LoggedLine, preferredUnit: WeightUnit): string => {
+  const { reps, seconds } = line
+  return withDetails(seconds === undefined ? t('line.setReps', { count: reps ?? '?' }) : t('line.setSeconds', { count: seconds }), line, preferredUnit)
+}
+
+/** With its weight, and the reps in reserve. */
+const withDetails = (line: string, { weight, rir }: LoggedLine, preferredUnit: WeightUnit): string => {
   const shown = showWeight(weight, preferredUnit)
-  const line = seconds === undefined
-    ? t('line.reps', { sets, reps: reps ?? '?' })
-    : t('line.seconds', { sets, seconds })
   const withLoad = shown ? withWeight(line, shown) : line
   return rir === undefined ? withLoad : t(rir >= MOST_LEFT ? 'line.withLeftOrMore' : 'line.withLeft', { line: withLoad, left: rir })
 }
