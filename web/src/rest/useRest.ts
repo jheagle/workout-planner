@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { readRestEnd, saveRestEnd } from '../data/rest/restEnd'
 import { readRestLength } from '../data/rest/restLength'
+import { useRestSound } from './useRestSound'
+import { useScreenOn } from './useScreenOn'
 
 export type Rest = {
   /** When it ends, or ended; undefined when there's none. */
@@ -19,6 +21,8 @@ export type Rest = {
 export const useRest = (): Rest => {
   const [end, setEnd] = useState(readRestEnd)
   const [next, setNext] = useState<string>()
+  useRestSound(end)
+  useScreenOn(end)
   const change = (changed: number | undefined): void => {
     saveRestEnd(changed)
     setEnd(changed)
