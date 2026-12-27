@@ -5,16 +5,31 @@ import { addEntries } from '../entries/addEntries.ts'
 import { limits } from '../entries/limits.ts'
 import { listEntries } from '../entries/listEntries.ts'
 import { readEntries } from '../entries/readEntries.ts'
+import { createSession } from '../sessions/createSession.ts'
 import { endSession } from '../sessions/endSession.ts'
 import { findSession } from '../sessions/findSession.ts'
 import { readSessionCookie } from '../sessions/readSessionCookie.ts'
 import { sessionCookie } from '../sessions/sessionCookie.ts'
+import { limits as signInLimits } from '../signIn/limits.ts'
+import { readEmail } from '../signIn/readEmail.ts'
+import { readField } from '../signIn/readField.ts'
+import { sendLink } from '../signIn/sendLink.ts'
+import type { SendMail } from '../signIn/types.ts'
+import { useLink } from '../signIn/useLink.ts'
+import { networkOf } from './networkOf.ts'
+import { rateLimit } from './rateLimit.ts'
 import { readBody } from './readBody.ts'
 import { Refused } from './Refused.ts'
 
 export type SyncOptions = {
   /** Connections as a member of sync_app. */
   pool: Pool,
+  /** Where the app is, for the link in a sign-in email. */
+  app: string,
+  /** Delivers the sign-in emails. */
+  sendMail: SendMail,
+  /** Whether our own proxy is in front of it (networkOf). */
+  isBehindProxy?: boolean,
   /** Told about a failure that isn't the request's fault: a code, never what was sent. */
   report?: (code: string) => void
 }
@@ -26,11 +41,30 @@ const wholeNumber = (text: string | null, otherwise: number, least: number): num
   return number
 }
 
-const answer = async (request: IncomingMessage, response: ServerResponse, pool: Pool): Promise<unknown> => {
+/** Count a network's requests for a link, and its tries of one. */
+type Counts = { asked: (network: string) => void, tried: (network: string) => void }
+
+const answer = async (
+  request: IncomingMessage, response: ServerResponse, { pool, app, sendMail, isBehindProxy = false }: SyncOptions, counts: Counts
+): Promise<unknown> => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const token = readSessionCookie(request.headers.cookie)
+  if (pathname === '/sign-in') {
+    if (request.method !== 'POST') throw new Refused(405, 'Only POST')
+    counts.asked(networkOf(request, isBehindProxy))
+    await sendLink(pool, readEmail(await readBody(request, signInLimits.body)), app, sendMail)
+    return {}
+  }
   if (pathname === '/session') {
-    if (request.method !== 'DELETE') throw new Refused(405, 'Only DELETE')
+    if (request.method === 'POST') {
+      counts.tried(networkOf(request, isBehindProxy))
+      const { account, email } = await useLink(pool, readField(await readBody(request, signInLimits.body), 'token') ?? '')
+      // The device may be signed in already, maybe as someone else
+      if (token) await endSession(pool, token)
+      response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
+      return { email }
+    }
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only POST and DELETE')
     if (token) await endSession(pool, token)
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
@@ -59,12 +93,13 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 }
 
 /**
- * The sync server: `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
+ * The sync server: `POST /sign-in` emails a link, `POST /session` signs a device in with it, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
  * a place, and `DELETE /session` signs the device out. Not listening yet.
  */
 export const createSyncServer = (options: SyncOptions): Server => {
+  const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15) }
   const server = createServer((request, response) => {
-    answer(request, response, options.pool).then(
+    answer(request, response, options, counts).then(
       body => { send(response, 200, body) },
       (error: unknown) => {
         // The rest of a refused body isn't read, so this connection can't take another request

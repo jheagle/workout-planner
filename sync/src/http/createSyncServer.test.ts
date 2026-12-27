@@ -19,7 +19,7 @@ const cookies: Record<string, string> = {}
 const stops: Array<() => void> = []
 
 const start = async (pool: Pool, report?: (code: string) => void): Promise<string> => {
-  const server = createSyncServer({ pool, ...report && { report } })
+  const server = createSyncServer({ pool, app: 'https://app.example', sendMail: () => Promise.resolve(), ...report && { report } })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   stops.push(() => { server.close(); server.closeAllConnections() })
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`

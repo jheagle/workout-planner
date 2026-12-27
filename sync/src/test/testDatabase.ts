@@ -34,7 +34,7 @@ export const testDatabase = async (): Promise<TestDatabase> => {
     pool,
     addAccount: async () => {
       const id = randomUUID()
-      await owner.query('insert into accounts (id) values ($1)', [id])
+      await owner.query('insert into accounts (id, email) values ($1, $2)', [id, `${id}@example.com`])
       return id
     },
     close: async () => {
