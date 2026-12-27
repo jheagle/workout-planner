@@ -263,7 +263,6 @@
   "plan.change": "Change",
   "plan.cancel": "Cancel",
   "plan.action": "{action}: {name}",
-  "plan.asPlanned": "Done as planned",
   "plan.setDone": "Set {number} done",
   "plan.allSets": "All {count} sets done",
   "plan.undoSet": "Undo set {number}",
@@ -319,6 +318,13 @@
   "rested.daysAgo": {
     "other": "{count} days ago"
   },
+  "again.do": "Do this again",
+  "again.doDay": "Do this again: {day}",
+  "again.last": "Your last workout",
+  "again.others": "Older ones are in Progress",
+  "again.title": "Same as {day}",
+  "again.label": "Workout to do again",
+  "again.exercise": "{name} (from last time)",
   "past.title": "Past workouts",
   "past.day": "{weekday} {date}",
   "past.more": "Show more",

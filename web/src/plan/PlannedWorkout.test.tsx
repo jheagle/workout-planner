@@ -9,6 +9,7 @@ import type { Row } from '../../../core/src/changes/types'
 import App from '../App'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import { removeEntry } from '../data/entries/removeEntry'
+import { saveEntry } from '../data/entries/saveEntry'
 import { fetchSharedData } from '../data/shared/fetchSharedData'
 import { userStore } from '../data/store/userStore'
 import { savePreferredUnit } from '../data/units/savePreferredUnit'
@@ -167,7 +168,7 @@ test('another exercise can be done instead, similar ones first, and the planned 
   expect(within(await list()).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Push-ups')
 })
 
-const sets = async () => within((await within(await list()).findByRole('button', { name: /^Set \d done: Bench Press/ })).closest('li') as HTMLElement)
+const sets = async () => within((await screen.findByRole('button', { name: /^Set \d done: Bench Press/ })).closest('li') as HTMLElement)
   .getAllByRole('listitem').map(({ textContent }) => textContent)
 
 test('one set at a time: the same ones are one line, a changed one is its own, and the last tap can be taken back', async () => {
@@ -209,7 +210,7 @@ test('one set at a time: the same ones are one line, a changed one is its own, a
   unmount()
   render(<App />)
   expect(await sets()).toHaveLength(3)
-  expect(screen.getByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
+  expect(await screen.findByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
 })
 
 test('out of order, the exercise that is going stays the next one until its sets are done', async () => {
@@ -227,4 +228,68 @@ test('out of order, the exercise that is going stays the next one until its sets
   await afterTap()
   await press('Set 3 done: Pull-ups')
   expect(await screen.findByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
+})
+
+/** A workout a week ago: the bench press with a heavier last set, then pull-ups. */
+const savePast = async (): Promise<string> => {
+  const date = addDays(localDate(), -7)
+  const line = { date, type: 'strength', weight: { amount: 135, unit: 'lbs' } } as const
+  await saveEntry({ ...line, exercise_id: bench as Row['_id'], sets: 2, reps: 8, rir: 2 })
+  await saveEntry({ ...line, exercise_id: bench as Row['_id'], sets: 1, reps: 5, weight: { amount: 155, unit: 'lbs' } })
+  await saveEntry({ ...line, exercise_id: pullUps as Row['_id'], sets: 1, reps: 10, weight: null })
+  return date
+}
+const again = () => screen.findByRole('region', { name: 'Workout to do again' })
+
+test('without a plan, Today offers the last workout again, each set like the same one of last time', async () => {
+  const date = await savePast()
+  const { container, unmount } = render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Your last workout' })).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+  await userEvent.click(within(screen.getByLabelText('Today')).getByRole('button', { name: 'Do this again' }))
+  expect(await again()).toHaveTextContent(date)
+  expect(screen.queryByRole('heading', { name: 'Your last workout' })).not.toBeInTheDocument()
+  expect(await sets()).toEqual(['Set 18 reps at 135 lbs', 'Set 28 reps at 135 lbs', 'Set 35 reps at 155 lbs'])
+  expect(await axe(container)).toHaveNoViolations()
+
+  await press('Set 1 done: Bench Press')
+  await within(await again()).findByText('3 sets to go.')
+  // Still going after the app was closed
+  unmount()
+  render(<App />)
+  await again()
+  await press('Set 2 done: Bench Press')
+  await within(await again()).findByText('2 sets to go.')
+  await afterTap()
+  await press('Set 3 done: Bench Press')
+  await within(await again()).findByText('1 set to go.')
+  await press('Change: Pull-ups')
+  expect(within(await again()).getByRole('combobox', { name: 'Exercise' })).toHaveDisplayValue('Pull-ups (from last time)')
+  await press('Save')
+  expect(await screen.findByRole('dialog', { name: 'Well done!' })).toHaveTextContent('Today: 2 exercises, 4 sets')
+  const today = (await listAllEntries()).filter(entry => entry.date === localDate())
+  expect(today).toMatchObject([
+    { exercise_id: bench, sets: 2, reps: 8, weight: { amount: 135 } }, { exercise_id: bench, sets: 1, reps: 5, weight: { amount: 155 } },
+    { exercise_id: pullUps, sets: 1, reps: 10, weight: null }
+  ])
+  expect(today.some(entry => 'rir' in entry)).toBe(false)
+})
+
+test('a past workout in Progress can be done again, all of an exercise in one tap, also with a plan for today', async () => {
+  const date = await savePast()
+  await savePlan(localDate())
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Planned for today' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Your last workout' })).not.toBeInTheDocument()
+  window.location.hash = 'progress'
+  await userEvent.click(await screen.findByText('Past workouts'))
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Do this again: .*${date}$`) }))
+  expect(window.location.hash).toBe('#today')
+  await again()
+  await press('All 3 sets done: Bench Press')
+  await within(await again()).findByText('1 set to go.')
+  expect((await listAllEntries()).filter(entry => entry.date === localDate())).toMatchObject([{ sets: 2, reps: 8 }, { sets: 1, reps: 5 }])
+  // Pausing it brings the plan back
+  await press('Pause this workout')
+  expect(await screen.findByRole('heading', { name: 'Planned for today' })).toBeInTheDocument()
 })

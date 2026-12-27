@@ -28,9 +28,9 @@ type LogFormProps = {
   /**
    * Log a set of this planned exercise, or of another in its place: the list has the similar ones first. The next set
    * is what it opens with; its exercise is another one when that was done in its place before. Without it, the list has
-   * every exercise and nothing is picked.
+   * every exercise and nothing is picked. isAgain is for one from a past workout, not from the plan.
    */
-  only?: { exercise: LoggingExercise, line: LoggedLine, next: { exercise: LoggingExercise, line: LoggedLine } },
+  only?: { exercise: LoggingExercise, line: LoggedLine, next: { exercise: LoggingExercise, line: LoggedLine }, isAgain?: boolean },
   exercises: LoggingExercise[],
   /** What the exercise list can be filtered by. */
   filters: ExerciseFilters,
@@ -177,7 +177,7 @@ export default function LogForm({ only, exercises, filters, entries, onSave, onA
         groups={groups}
         filters={filters}
         chosen={exercise}
-        nameOf={({ _id, name }) => _id === only?.exercise._id ? t('log.planned', { name }) : name}
+        nameOf={({ _id, name }) => _id === only?.exercise._id ? t(only.isAgain ? 'again.exercise' : 'log.planned', { name }) : name}
         onChoose={chosen => { choose(chosen) }}
         onAdd={onAddExercise && setAdding}
       />

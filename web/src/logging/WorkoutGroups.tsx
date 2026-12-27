@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import type { DateString } from '../../../core/src/dates/types'
 import type { LoggingExercise, SavedEntry } from '../../../core/src/logging/types'
 import { workoutTypes } from '../../../core/src/records/workoutTypes'
 import { listAllEntries } from '../data/entries/listAllEntries'
 import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readExerciseFilters } from '../data/exercises/readExerciseFilters'
+import type { StartedWorkout } from '../data/plan/startedWorkout'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { saveExercise } from '../data/exercises/saveExercise'
 import type { Rest } from '../rest/useRest'
@@ -18,14 +18,14 @@ type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries:
 /**
  * Today's workout by type, and the form to log it.
  * @param props.onChanged - Called after a line is saved, changed or removed, or an exercise is added.
- * @param props.startedDay - The planned day being done, if any.
- * @param props.onStartDay - Do a planned day, or stop doing one.
+ * @param props.started - The planned or past day being done, if any.
+ * @param props.onStart - Do a planned or past day, or stop doing one.
  * @param props.rest - The rest that starts after each line.
  */
-export default function WorkoutGroups({ onChanged, startedDay, onStartDay, rest }: {
+export default function WorkoutGroups({ onChanged, started, onStart, rest }: {
   onChanged?: () => void,
-  startedDay?: DateString | undefined,
-  onStartDay: (day: DateString | undefined) => void,
+  started?: StartedWorkout | undefined,
+  onStart: (workout: StartedWorkout | undefined) => void,
   rest: Rest
 }): ReactNode {
   const today = useToday()
@@ -62,8 +62,8 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay, rest 
     type={type}
     exercises={loaded.exercises}
     filters={loaded.filters}
-    startedDay={startedDay}
-    onStartDay={onStartDay}
+    started={started}
+    onStart={onStart}
     rest={rest}
     entries={entriesByType[type] ?? []}
     onSaved={entry => { changeEntries(entries => [...entries, entry]) }}

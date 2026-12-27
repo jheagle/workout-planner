@@ -41,7 +41,7 @@ const numbers = () => [/^Weight/, /^Sets/, /^(Reps|Seconds)/].map(name => (field
 const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }))
 const open = async (exercise?: string) => {
   const user = userEvent.setup()
-  const { container } = render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
+  const { container } = render(<WorkoutGroups onStart={vi.fn()} rest={testRest()} />)
   await user.click(await screen.findByRole('combobox', { name: 'Exercise' }))
   if (exercise) await user.click(screen.getByRole('option', { name: exercise }))
   else await user.keyboard('{Escape}')
@@ -153,7 +153,7 @@ test('no tip when a workout is planned for today, or on the first day', async ()
 
 test("says so when the exercises can't be loaded", async () => {
   vi.mocked(readLoggingExercises).mockRejectedValue(new Error('offline'))
-  render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
+  render(<WorkoutGroups onStart={vi.fn()} rest={testRest()} />)
   expect(await screen.findByText(/^Couldn't load your exercises/)).toBeInTheDocument()
 })
 
@@ -287,7 +287,7 @@ test("the next morning, coming back to the app shows a new day and keeps the for
 test('a rest starts once a line is saved, and stops when the workout is finished', async () => {
   const rest = testRest()
   const user = userEvent.setup()
-  render(<WorkoutGroups onStartDay={vi.fn()} rest={rest} />)
+  render(<WorkoutGroups onStart={vi.fn()} rest={rest} />)
   await user.click(await screen.findByRole('combobox', { name: 'Exercise' }))
   await user.click(screen.getByRole('option', { name: 'Bench Press' }))
   expect(rest.start).not.toHaveBeenCalled()
@@ -304,7 +304,7 @@ test('a planned day says what is next, and its last exercise ends the rest', asy
   const planned = (exercise: LoggingExercise | undefined) => ({ exercise_id: exercise?._id ?? BENCH, name: exercise?.name ?? '', sets: 2, reps: 8, weight: '50', unit: 'lbs' as const })
   vi.mocked(readPlannedDays).mockResolvedValue([{ date: today, week: 3, kind: 'build', exercises: [planned(exercises[0]), planned(exercises[2])] }] as Awaited<ReturnType<typeof readPlannedDays>>)
   const user = userEvent.setup()
-  render(<WorkoutGroups onStartDay={vi.fn()} startedDay={today} rest={rest} />)
+  render(<WorkoutGroups onStart={vi.fn()} started={{ from: 'plan', date: today }} rest={rest} />)
   await user.click(await screen.findByRole('button', { name: 'All 2 sets done: Bench Press' }))
   await screen.findByText('2 sets to go.')
   expect(vi.mocked(rest.setNext).mock.calls.map(([name]) => name).filter(Boolean)).toEqual(['set 1 of 2, Bench Press', 'set 1 of 2, Snatch'])

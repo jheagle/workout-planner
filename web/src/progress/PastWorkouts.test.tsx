@@ -24,7 +24,7 @@ afterEach(() => {
 
 test('a day has its size, and what was done under it', async () => {
   vi.mocked(readPastWorkouts).mockResolvedValue({ workouts: [day('2026-12-25')], names })
-  const { container } = render(<PastWorkouts version={0} />)
+  const { container } = render(<PastWorkouts version={0} onAgain={vi.fn()} />)
   await userEvent.click(await screen.findByText('Past workouts'))
   await userEvent.click(screen.getByText('Friday 2026-12-25'))
   expect(screen.getByText('2 exercises, 4 sets')).toBeVisible()
@@ -35,7 +35,7 @@ test('a day has its size, and what was done under it', async () => {
 
 test('shows ten days, then ten more', async () => {
   vi.mocked(readPastWorkouts).mockResolvedValue({ workouts: Array.from({ length: 12 }, (_, index) => day(addDays('2026-12-25', -index))), names })
-  render(<PastWorkouts version={0} />)
+  render(<PastWorkouts version={0} onAgain={vi.fn()} />)
   await userEvent.click(await screen.findByText('Past workouts'))
   expect(screen.getAllByText(/^\w+day 2026-12/)).toHaveLength(10)
   await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
@@ -45,10 +45,10 @@ test('shows ten days, then ten more', async () => {
 
 test('is not there without a past workout, or when it cannot be read, and reads again for a new version', async () => {
   vi.mocked(readPastWorkouts).mockResolvedValueOnce({ workouts: [], names }).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ workouts: [day('2026-12-25')], names })
-  const { container, rerender } = render(<PastWorkouts version={0} />)
+  const { container, rerender } = render(<PastWorkouts version={0} onAgain={vi.fn()} />)
   await vi.waitFor(() => { expect(readPastWorkouts).toHaveBeenCalled() })
-  rerender(<PastWorkouts version={1} />)
+  rerender(<PastWorkouts version={1} onAgain={vi.fn()} />)
   expect(container).toBeEmptyDOMElement()
-  rerender(<PastWorkouts version={2} />)
+  rerender(<PastWorkouts version={2} onAgain={vi.fn()} />)
   expect(await screen.findByText('Past workouts')).toBeInTheDocument()
 })

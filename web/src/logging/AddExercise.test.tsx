@@ -22,7 +22,7 @@ const press = (name: string) => userEvent.click(screen.getByRole('button', { nam
 const picker = () => screen.findByRole('combobox', { name: 'Exercise' })
 const field = () => screen.getByRole('textbox', { name: 'Name of the exercise' })
 const open = async () => {
-  const view = render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
+  const view = render(<WorkoutGroups onStart={vi.fn()} rest={testRest()} />)
   await picker()
   await press('Add your own exercise')
   return view
@@ -46,7 +46,7 @@ test('a new exercise can be logged right away, and is in the list the next time'
   expect(await listAllEntries()).toMatchObject([{ exercise_id: own?._id, reps: 12 }])
 
   unmount()
-  render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
+  render(<WorkoutGroups onStart={vi.fn()} rest={testRest()} />)
   await userEvent.click(await picker())
   expect(within(screen.getByRole('listbox')).getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Bench Press', 'Cable row', 'Pull-ups'])
 })
