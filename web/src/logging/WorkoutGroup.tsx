@@ -11,12 +11,12 @@ import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
 import { updateEntry } from '../data/entries/updateEntry'
 import { nextSet } from '../../../core/src/plan/nextSet'
-import { plannedLine } from '../../../core/src/plan/plannedLine'
-import type { DateString } from '../../../core/src/dates/types'
+import type { ExerciseToDo } from '../../../core/src/plan/exercisesToDo'
+import type { StartedWorkout } from '../data/plan/startedWorkout'
 import Celebration from '../celebration/Celebration'
 import { nextCelebration } from '../celebration/nextCelebration'
 import PlannedWorkout from '../plan/PlannedWorkout'
-import type { PlannedExercise } from '../plan/types'
+import LastWorkout from '../plan/LastWorkout'
 import type { Rest } from '../rest/useRest'
 import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
@@ -36,16 +36,16 @@ type WorkoutGroupProps = {
   onRemoved: (entry: SavedEntry) => void,
   /** Stores a new exercise of the user's own. */
   onAddExercise: (name: string) => Promise<LoggingExercise>,
-  /** The planned day being done, if any. */
-  startedDay: DateString | undefined,
-  /** Do a planned day, or stop doing one. */
-  onStartDay: (day: DateString | undefined) => void,
+  /** The planned or past day being done, if any. */
+  started: StartedWorkout | undefined,
+  /** Do a planned or past day, or stop doing one. */
+  onStart: (workout: StartedWorkout | undefined) => void,
   /** The rest that starts after each line. */
   rest: Rest
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onUpdated, onRemoved, onAddExercise, startedDay, onStartDay, rest }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onUpdated, onRemoved, onAddExercise, started, onStart, rest }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
@@ -93,7 +93,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const nameOf = (id: ExerciseId): string => exercises.find(({ _id }) => _id === id)?.name ?? t('log.unknownExercise')
 
   /** One more set, like the one before. The same again counts up its line, so three sets are '3 x 8'. */
-  const logSet = async (planned: PlannedExercise): Promise<void> => {
+  const logSet = async (planned: ExerciseToDo): Promise<void> => {
     const lines = doneFor.get(planned.exercise_id) ?? []
     const last = lines.at(-1)
     const set = nextSet(planned, lines)
@@ -103,7 +103,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     } else await log(last?.exercise_id ?? planned.exercise_id, set, planned.exercise_id)
   }
   /** Take back the last set, after a tap by mistake. */
-  const undoSet = async (planned: PlannedExercise): Promise<void> => {
+  const undoSet = async (planned: ExerciseToDo): Promise<void> => {
     const last = doneFor.get(planned.exercise_id)?.at(-1)
     if (!last) return
     const sets = countSets([last]) - 1
@@ -125,15 +125,15 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
     {/* Plans are all strength for now */}
     <PlannedWorkout
-      startedDay={startedDay}
+      started={started}
       logged={new Map([...doneFor].map(([planned, lines]) => [planned, { name: nameOf(lines.at(-1)?.exercise_id ?? planned), lines }]))}
-      onStart={onStartDay}
+      onStart={onStart}
       onFound={setIsPlanned}
-      onStop={() => { onStartDay(undefined) }}
+      onStop={() => { onStart(undefined) }}
       onAllDone={celebrate}
       onNext={rest.setNext}
       onSet={logSet}
-      onAllSets={planned => log(planned.exercise_id, plannedLine(planned))}
+      onAllSets={async planned => { for (const line of planned.lines) await log(planned.exercise_id, line) }}
       onUndo={undoSet}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
@@ -141,7 +141,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
         const lines = doneFor.get(exercise._id) ?? []
         const doing = exercises.find(({ _id }) => _id === lines.at(-1)?.exercise_id) ?? exercise
         return <LogForm
-          only={{ exercise, line: plannedLine(planned), next: { exercise: doing, line: nextSet(planned, lines) } }}
+          only={{ exercise, line: nextSet(planned, []), next: { exercise: doing, line: nextSet(planned, lines) }, isAgain: started?.from === 'past' }}
           exercises={exercises}
           filters={filters}
           entries={entries}
@@ -152,6 +152,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
         />
       }}
     />
+    {!isStart && todayEntries.length === 0 && !started && isPlanned === false && <LastWorkout onStart={date => { onStart({ from: 'past', date }) }} />}
     <LogForm
       key={formVersion}
       isFirst={isStart}
@@ -165,7 +166,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     {isStart && <ExampleEntries />}
     {!isStart && todayEntries.length === 0 && isPlanned === false && <DailyTip date={today} />}
     {/* A planned workout is finished with its last exercise */}
-    {todayEntries.length > 0 && !startedDay && <button type="button" className="button-tint" onClick={finish}>{t('celebrate.finish')}</button>}
+    {todayEntries.length > 0 && !started && <button type="button" className="button-tint" onClick={finish}>{t('celebrate.finish')}</button>}
     {celebration !== undefined && <Celebration
       number={celebration}
       exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}

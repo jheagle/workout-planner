@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { DateString } from '../../core/src/dates/types'
 import UnitSelector from './components/UnitSelector'
 import Backup from './backup/Backup'
 import Intro from './intro/Intro'
 import { isIntroDue, saveIntroSeen } from './intro/introSeen'
 import CopyEntries from './logging/CopyEntries'
-import { readStartedDay, saveStartedDay } from './data/plan/startedDay'
+import type { StartedWorkout } from './data/plan/startedWorkout'
+import { readStartedWorkout, saveStartedWorkout } from './data/plan/startedWorkout'
 import WorkoutGroups from './logging/WorkoutGroups'
 import PlanScreen from './plan/PlanScreen'
 import Privacy from './privacy/Privacy'
@@ -47,22 +47,22 @@ export default function App() {
     dataChanged()
   }
 
-  // The planned day being done
-  const [startedDay, setStartedDay] = useState(readStartedDay)
-  const startDay = (day: DateString | undefined): void => {
-    saveStartedDay(day)
-    setStartedDay(day)
-    if (day) goTo(HOME_SCREEN)
+  // The planned or past day being done
+  const [started, setStarted] = useState(readStartedWorkout)
+  const start = (workout: StartedWorkout | undefined): void => {
+    saveStartedWorkout(workout)
+    setStarted(workout)
+    if (workout) goTo(HOME_SCREEN)
   }
 
   const rest = useRest()
 
-  // On a new day, yesterday's planned day is over, and the plan and the charts start from today
+  // On a new day, yesterday's workout is over, and the plan and the charts start from today
   const today = useToday()
   const [shownDay, setShownDay] = useState(today)
   if (today !== shownDay) {
     setShownDay(today)
-    setStartedDay(readStartedDay())
+    setStarted(readStartedWorkout())
     dataChanged()
   }
 
@@ -77,9 +77,9 @@ export default function App() {
     <TopBar back={isPrivacy ? beforePrivacy : isSettings ? mainScreen : undefined} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
-        plan: <PlanScreen version={dataVersion} onStart={startDay} />,
-        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} rest={rest} />,
-        progress: <ProgressCharts version={dataVersion} />
+        plan: <PlanScreen version={dataVersion} onStart={date => { start({ from: 'plan', date }) }} />,
+        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} started={started} onStart={start} rest={rest} />,
+        progress: <ProgressCharts version={dataVersion} onAgain={date => { start({ from: 'past', date }) }} />
       }} />
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">

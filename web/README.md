@@ -82,6 +82,12 @@ Each tap on **Set 2 done** logs one set and starts the rest (`src/plan/PlannedWo
 it (`core/src/plan/nextSet.ts`), and the same set again counts up its line, so three taps are one line, "3 x 8". An exercise is
 done when its planned sets are.
 
+### A past workout again
+
+**Do this again**, on Today when nothing is planned and on each past workout in Progress, makes the same kind of list from a past
+day. Both kinds become exercises to do (`core/src/plan/exercisesToDo.ts`), and `src/data/plan/startedWorkout.ts` remembers which
+one is going. Each set starts from the same set of that day, until one is done another way.
+
 ### Another exercise in place of a planned one
 
 **Change** on a planned exercise lists the similar ones first (`core/src/exercises/similarExercises.ts`: the muscles they work,

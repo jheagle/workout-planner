@@ -4,13 +4,14 @@ import type { LoggedLine } from '../../../core/src/logging/types'
 import { nextSet } from '../../../core/src/plan/nextSet'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { formatSet } from '../logging/format/formatLine'
-import type { PlannedExercise } from './types'
+import type { ExerciseToDo } from '../../../core/src/plan/exercisesToDo'
 import { t } from '../text/t'
 
-/** Each set of a planned exercise on a line of its own: the ones done as they were done, and what the others will be. */
-export default function SetList({ exercise, lines, unit }: { exercise: PlannedExercise, lines: readonly LoggedLine[], unit: WeightUnit }): ReactNode {
+/** Each set of an exercise to do on a line of its own: the ones done as they were done, and what the others will be. */
+export default function SetList({ exercise, lines, unit }: { exercise: ExerciseToDo, lines: readonly LoggedLine[], unit: WeightUnit }): ReactNode {
   const done = lines.flatMap(line => Array.from({ length: line.sets ?? 1 }, () => line))
-  const left = Array.from({ length: Math.max(0, exercise.sets - countSets(lines)) }, () => nextSet(exercise, lines))
+  const left: LoggedLine[] = []
+  for (let count = countSets(exercise.lines) - done.length; count > 0; count--) left.push(nextSet(exercise, [...lines, ...left]))
   return <ol className="grid gap-1 text-sm tabular-nums">
     {[...done, ...left].map((line, index) => {
       const isDone = index < done.length

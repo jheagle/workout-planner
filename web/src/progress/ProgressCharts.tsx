@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
+import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { FEWEST_DAYS } from '../../../core/src/progress/progressData'
 import { smoothPoints } from '../../../core/src/progress/smoothPoints'
@@ -73,8 +74,9 @@ function LoadedCharts({ progress }: { progress: ProgressData }): ReactNode {
 
 /** Strength on each lift and body weight over time, with the cuts and bulks shaded (WP-13), the days trained,
  * and each muscle's sets (WP-82).
- * @param props.version - A new number reads the data again, after it changed. */
-export default function ProgressCharts({ version = 0 }: { version?: number }): ReactNode {
+ * @param props.version - A new number reads the data again, after it changed.
+ * @param props.onAgain - Do a past day's workout again. */
+export default function ProgressCharts({ version = 0, onAgain }: { version?: number, onAgain: (date: DateString) => void }): ReactNode {
   const [progress, setProgress] = useState<ProgressData | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -89,7 +91,7 @@ export default function ProgressCharts({ version = 0 }: { version?: number }): R
 
   return <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
     <h2 className="text-xl font-semibold">{t('progress.title')}</h2>
-    <PastWorkouts version={version} />
+    <PastWorkouts version={version} onAgain={onAgain} />
     {failed && <p>{t('progress.loadFailed')}</p>}
     {!failed && !progress && <p>{t('progress.loading')}</p>}
     {progress && <LoadedCharts progress={progress} />}

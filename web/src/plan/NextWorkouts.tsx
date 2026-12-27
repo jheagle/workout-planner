@@ -7,6 +7,7 @@ import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
+import { formatPlannedAmount } from './format/formatPlannedAmount'
 import PlannedExerciseLine from './PlannedExerciseLine'
 import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
@@ -33,7 +34,7 @@ function PlannedExercisesList({ day, preferredUnit }: { day: PlannedDay; preferr
     {(isOpen || !isLong) && <ol className="divide-y divide-rule">
       {exercises.map(
         (exercise: PlannedExercise): ReactNode =>
-          <li key={exercise.exercise_id} className="py-2"><PlannedExerciseLine exercise={exercise} unit={preferredUnit} /></li>
+          <li key={exercise.exercise_id} className="py-2"><PlannedExerciseLine name={exercise.name} amount={formatPlannedAmount(exercise, preferredUnit)} /></li>
       )}
     </ol>}
     {isLong && <button
