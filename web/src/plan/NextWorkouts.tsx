@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PlannedDay, PlannedExercise } from './types'
 import { formatPlannedDay } from './format/formatPlannedDay'
 import type { WeightUnit } from '../../../core/src/units/types'
@@ -14,6 +14,11 @@ import PlanningLater from './PlanningLater'
 
 /** A longer list than this starts closed. */
 const SHORT_LIST = 3
+
+/** How many days show at first. */
+const FIRST_DAYS = 2
+/** How many more each time. */
+const MORE_DAYS = 4
 
 function PlannedExercisesList({ day, preferredUnit }: { day: PlannedDay; preferredUnit: WeightUnit }): ReactNode {
   const [isOpen, setIsOpen] = useState(false)
@@ -52,6 +57,8 @@ type NextWorkoutsProps = {
 
 function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
+  const [shown, setShown] = useState(FIRST_DAYS)
+  const list = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -86,6 +93,11 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
     }
   }, [version, onLoaded])
 
+  // The button may be gone after the last days, so the focus goes to the first new one
+  useEffect(() => {
+    if (shown > FIRST_DAYS) list.current?.querySelectorAll('h3')[shown - MORE_DAYS]?.focus()
+  }, [shown])
+
   if (loading) {
     return <p>{t('plan.loading')}</p>
   }
@@ -99,10 +111,10 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
   const preferredUnit = readPreferredUnit()
 
   return plannedDays.length
-    ? plannedDays.map(
+    ? <div ref={list} className="grid gap-4">{plannedDays.slice(0, shown).map(
       (plannedDay: PlannedDay, index): ReactNode => {
         return <article key={plannedDay.date} className="card grid gap-3">
-          <h3 className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
+          <h3 tabIndex={-1} className="font-semibold">{formatPlannedDay(plannedDay)}</h3>
           <PlannedExercisesList day={plannedDay} preferredUnit={preferredUnit} />
           {(plannedDay.exercises ?? []).length > 0 && <button
             type="button"
@@ -113,7 +125,13 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
           >{t('plan.do')}</button>}
         </article>
       }
-    )
+    )}
+      {plannedDays.length > shown && <button
+        type="button"
+        className="button-quiet -ms-3 justify-self-start"
+        onClick={() => { setShown(shown + MORE_DAYS) }}
+      >{t('plan.moreDays')}</button>}
+    </div>
     : <PlanningLater />
 }
 
