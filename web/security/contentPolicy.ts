@@ -26,10 +26,15 @@ export const contentPolicy = (): Plugin => ({
   apply: 'build',
   transformIndexHtml: {
     order: 'post',
-    handler: () => [
-      // Before every script and style: a policy covers only what comes after it
-      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY }, injectTo: 'head-prepend' },
-      { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' }
-    ]
+    handler: html => ({
+      // The charset stays the first thing in the head, where what reads a shared link expects it (WP-120)
+      html: html.replace(/<meta charset=[^>]*>\s*/i, ''),
+      tags: [
+        { tag: 'meta', attrs: { charset: 'utf-8' }, injectTo: 'head-prepend' },
+        // Before every script and style: a policy covers only what comes after it
+        { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY }, injectTo: 'head-prepend' },
+        { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' }
+      ]
+    })
   }
 })
