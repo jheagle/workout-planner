@@ -15,6 +15,7 @@ import { readEmail } from '../signIn/readEmail.ts'
 import { readField } from '../signIn/readField.ts'
 import { sendLink } from '../signIn/sendLink.ts'
 import type { SendMail } from '../signIn/types.ts'
+import { useCode } from '../signIn/useCode.ts'
 import { useLink } from '../signIn/useLink.ts'
 import { networkOf } from './networkOf.ts'
 import { rateLimit } from './rateLimit.ts'
@@ -52,13 +53,14 @@ const answer = async (
   if (pathname === '/sign-in') {
     if (request.method !== 'POST') throw new Refused(405, 'Only POST')
     counts.asked(networkOf(request, isBehindProxy))
-    await sendLink(pool, readEmail(await readBody(request, signInLimits.body)), app, sendMail)
-    return {}
+    return { request: await sendLink(pool, readEmail(await readBody(request, signInLimits.body)), app, sendMail) }
   }
   if (pathname === '/session') {
     if (request.method === 'POST') {
       counts.tried(networkOf(request, isBehindProxy))
-      const { account, email } = await useLink(pool, readField(await readBody(request, signInLimits.body), 'token') ?? '')
+      const body = await readBody(request, signInLimits.body)
+      const [linkToken, asked, code] = ['token', 'request', 'code'].map(field => readField(body, field) ?? '') as [string, string, string]
+      const { account, email } = await (linkToken ? useLink(pool, linkToken) : useCode(pool, asked, code))
       // The device may be signed in already, maybe as someone else
       if (token) await endSession(pool, token)
       response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
@@ -93,7 +95,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 }
 
 /**
- * The sync server: `POST /sign-in` emails a link, `POST /session` signs a device in with it, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
+ * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
  * a place, and `DELETE /session` signs the device out. Not listening yet.
  */
 export const createSyncServer = (options: SyncOptions): Server => {

@@ -43,6 +43,10 @@ create index if not exists sessions_account on sessions (account);
 create table if not exists sign_in_links (
   -- SHA-256 of the token in the link, like a session's
   token_hash bytea primary key check (octet_length(token_hash) = 32),
+  -- The same of the request, which only the device that asked has, and of that with the code
+  request_hash bytea not null unique check (octet_length(request_hash) = 32),
+  code_hash bytea not null check (octet_length(code_hash) = 32),
+  wrong_tries integer not null default 0,
   email text not null,
   created_at timestamptz not null default now(),
   -- Kept for the hour anyway, to count them
@@ -80,11 +84,13 @@ grant select, update (last, bytes) on accounts to sync_app;
 grant select, insert on entries to sync_app;
 grant select, insert, update (last_used), delete on sessions to sync_app;
 
--- Signing in happens before there's an account to look at, so it goes through these two. They run as the owner: the
--- server can't read the links or anyone's email address, and only a link that works gets an account, or makes one
+-- Signing in happens before there's an account to look at, so it goes through these. They run as the owner: the
+-- server can't read the links or anyone's email address, and only a link or a code that works gets an account, or makes one
 
 -- Keep a new link, unless that address, or everyone together, had too many in the last hour
-create or replace function add_sign_in_link(new_hash bytea, new_email text, per_email integer, in_all integer) returns boolean
+create or replace function add_sign_in_link(
+  new_token bytea, new_request bytea, new_code bytea, new_email text, per_email integer, in_all integer
+) returns boolean
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 begin
   -- One at a time, so two requests can't both be the last one allowed
@@ -94,11 +100,19 @@ begin
     or (select count(*) from sign_in_links where email = new_email) >= per_email then
     return false;
   end if;
-  insert into sign_in_links (token_hash, email) values (new_hash, new_email);
+  insert into sign_in_links (token_hash, request_hash, code_hash, email) values (new_token, new_request, new_code, new_email);
   return true;
 end $$;
 
--- Use a link up, with the address's other links, and give its account. The first time, that's a new one
+-- Use up all of an address's links and codes, and give its account. The first time, that's a new one. Only for the two below
+create or replace function finish_sign_in(found_email text) returns table (account uuid, email text)
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  update sign_in_links as links set is_used = true where links.email = found_email;
+  insert into accounts (id, email) values (gen_random_uuid(), found_email) on conflict on constraint accounts_email_key do nothing;
+  return query select accounts.id, accounts.email from accounts where accounts.email = found_email;
+end $$;
+
 create or replace function use_sign_in_link(used_hash bytea, minutes integer) returns table (account uuid, email text)
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
@@ -107,13 +121,27 @@ begin
   perform pg_advisory_xact_lock(hashtext('sign_in_links'));
   select links.email into found_email from sign_in_links as links
     where links.token_hash = used_hash and not links.is_used and links.created_at >= now() - make_interval(mins => minutes);
-  if found_email is null then
-    return;
+  if found_email is not null then
+    return query select * from finish_sign_in(found_email);
   end if;
-  update sign_in_links as links set is_used = true where links.email = found_email;
-  insert into accounts (id, email) values (gen_random_uuid(), found_email) on conflict on constraint accounts_email_key do nothing;
-  return query select accounts.id, accounts.email from accounts where accounts.email = found_email;
 end $$;
 
-revoke execute on function add_sign_in_link, use_sign_in_link from public;
-grant execute on function add_sign_in_link, use_sign_in_link to sync_app;
+create or replace function use_sign_in_code(used_request bytea, used_code bytea, minutes integer, most_tries integer)
+returns table (account uuid, email text)
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  found_link sign_in_links;
+begin
+  perform pg_advisory_xact_lock(hashtext('sign_in_links'));
+  select * into found_link from sign_in_links as links
+    where links.request_hash = used_request and not links.is_used and links.wrong_tries < most_tries
+      and links.created_at >= now() - make_interval(mins => minutes);
+  if found_link.code_hash = used_code then
+    return query select * from finish_sign_in(found_link.email);
+  else
+    update sign_in_links as links set wrong_tries = links.wrong_tries + 1 where links.request_hash = used_request;
+  end if;
+end $$;
+
+revoke execute on function add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
+grant execute on function add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
