@@ -75,7 +75,8 @@ describe('signing in by email', () => {
     const at = await start()
     const who = async (cookie = '') => {
       const response = await fetch(`${at}/session`, { headers: { cookie } })
-      return [response.status, await response.json() as unknown, response.headers.get('cache-control')]
+      const body: unknown = await response.json()
+      return [response.status, body, response.headers.get('cache-control')]
     }
     await ask(at, 'me@example.com')
     await ask(at, 'you@example.com')
