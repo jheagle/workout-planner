@@ -1,5 +1,8 @@
-/** Lower is better. A typo costs more than any other difference, so names without one always come first. */
-const COST = { exact: 0, start: 1, inside: 2, typo: 100 }
+/**
+ * Lower is better. A typo costs more than any other difference, so names without one always come first. A word that's
+ * about the exercise and not in its name comes after the ones that are.
+ */
+const COST = { exact: 0, start: 1, inside: 2, about: 10, typo: 100 }
 
 /** How many typos a word this long may have: none in a short one, where one letter makes another word (leg, lat). */
 const typosAllowed = (word: string): number => word.length < 4 ? 0 : word.length < 8 ? 1 : 2
@@ -51,20 +54,24 @@ const costOf = (typed: string, word: string): number => {
 }
 
 /**
- * Find exercises by what's typed so far. Every word has to fit the name, in any order, and may be only its start, or
- * have a typo. "pullup" finds "Pull-ups".
+ * Find exercises by what's typed so far. Every word has to fit the name or the exercise's search words, in any order,
+ * and may be only its start, or have a typo. "pullup" finds "Pull-ups".
  * @param text - What was typed. With no words in it, every exercise fits.
  * @param exercises - The exercises to search.
  * @returns The ones that fit, the best first; equally good ones stay in the order given. Only the ones with the fewest
  * typos, so a word typed right brings no lookalikes.
  */
-export const searchExercises = <T extends { name: string }>(text: string, exercises: readonly T[]): T[] => {
+export const searchExercises = <T extends { name: string, searchWords?: string }>(text: string, exercises: readonly T[]): T[] => {
   const typed = typedWords(text, exercises)
   if (typed.length === 0) return [...exercises]
   const found = exercises.map(exercise => {
     const words = wordsOf(exercise.name)
     const joined = words.slice(1).map((word, index) => `${words[index] ?? ''}${word}`)
-    const cost = typed.reduce((sum, word) => sum + Math.min(...[...words, ...joined].map(each => costOf(word, each))), 0)
+    const about = wordsOf(exercise.searchWords ?? '')
+    const cost = typed.reduce((sum, word) => sum + Math.min(
+      ...[...words, ...joined].map(each => costOf(word, each)),
+      ...about.map(each => costOf(word, each) + COST.about)
+    ), 0)
     return { exercise, cost, typos: Math.floor(cost / COST.typo) }
   }).filter(({ cost }) => Number.isFinite(cost))
   const fewest = Math.min(...found.map(({ typos }) => typos))
