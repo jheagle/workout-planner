@@ -291,6 +291,12 @@ export const exerciseShares = {
   'Unilateral Leg Curl': { [H]: 100, [GAS]: 30 },
   'Glute Extension': { [GX]: 100, [H]: 40 },
   'Box Jumps': { [Q]: 100, [H]: 30, [GX]: 70, [GAS]: 50, [SOL]: 30 },
+  // From the signs on a cable machine with two arms (Cybex FT-360). In the squats and the extension the arms work too: the
+  // cables pull them down
+  'Cable Standing Chest Press': { [U]: 70, [M]: 100, [FD]: 50, ...pressTriceps(40) },
+  'Cable Overhead Squat': { [Q]: 100, [H]: 20, [GX]: 60, [ADD]: 40, [FD]: 40, [UT]: 30, ...CORE },
+  'Cable Single Leg Squat': { [Q]: 100, [H]: 20, [GX]: 70, [GM]: 50, [ADD]: 40, [FD]: 30, ...CORE },
+  'Cable Back and Shoulder Extension': { [ES]: 100, [GX]: 60, [H]: 50, [FD]: 70, [SD]: 30, [UT]: 30 },
   // Core
   'Incline Sit-ups': { [ABS]: 100, [OBL]: 30, [HF]: 60 },
   'Hanging Leg Raise Twist': { [ABS]: 60, [OBL]: 100, [HF]: 80, [FF]: 40 }
@@ -343,7 +349,11 @@ export const exerciseEquipment = {
   'Glute Extension': ['machine'],
   'Box Jumps': ['plyo_box'],
   'Incline Sit-ups': ['decline_bench'],
-  'Hanging Leg Raise Twist': ['pull_up_bar']
+  'Hanging Leg Raise Twist': ['pull_up_bar'],
+  'Cable Standing Chest Press': ['cable_machine'],
+  'Cable Overhead Squat': ['cable_machine'],
+  'Cable Single Leg Squat': ['cable_machine'],
+  'Cable Back and Shoulder Extension': ['cable_machine']
 }
 
 /** Descriptions written for users, by exercise name. */
@@ -365,6 +375,30 @@ export const exerciseDescriptions = {
     '3. Switch legs and repeat. Count each leg when it gets back to the L, and finish on an even number so both legs do the same work.',
     '4. Optional finish: one slow, strict lowering and raising of both legs together, for a stretch (not counted).',
     'Keep your lower back against the pad; don\'t let the hips tip forward as a leg lowers.'
+  ].join('\n'),
+  'Cable Standing Chest Press': [
+    'Set the arms of the machine at about chest height and stand with your back to it.',
+    '1. Put one foot in front of the other and lean forward a little for balance.',
+    '2. Bend your elbows to 90 degrees, with your upper arms level with the floor.',
+    '3. Press both handles forward, chest up and shoulders back, then come back slowly.'
+  ].join('\n'),
+  'Cable Overhead Squat': [
+    'Set the arms of the machine low.',
+    '1. Stand with your feet hip width apart and hold the handles up with straight arms.',
+    '2. Squat down with your arms still overhead and your back straight.',
+    '3. Stand up again.'
+  ].join('\n'),
+  'Cable Single Leg Squat': [
+    'Set the arms of the machine low.',
+    '1. Stand on one leg and hold the handles overhead.',
+    '2. Squat as far as you can keep your balance, with your core tight.',
+    '3. Stand up again. Do all the reps, then switch legs.'
+  ].join('\n'),
+  'Cable Back and Shoulder Extension': [
+    'Set the arms of the machine low.',
+    '1. Bend forward at the hips with a straight back, the handles at your sides.',
+    '2. Straighten up and raise the handles in front of you at the same time, until your hands are above eye level.',
+    '3. Lower both together, slowly.'
   ].join('\n')
 }
 
