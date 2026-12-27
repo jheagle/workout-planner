@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
+import Account from './account/Account'
+import { useSignInLink } from './account/useSignInLink'
 import UnitSelector from './components/UnitSelector'
 import Backup from './backup/Backup'
 import Intro from './intro/Intro'
 import { isIntroDue, saveIntroSeen } from './intro/introSeen'
+import { signOut } from './data/account/account'
+import { serverAddress } from './data/account/serverAddress'
 import CopyEntries from './logging/CopyEntries'
 import type { StartedWorkout } from './data/plan/startedWorkout'
 import { readStartedWorkout, saveStartedWorkout } from './data/plan/startedWorkout'
@@ -27,6 +31,7 @@ import YourData from './yourData/YourData'
 const goTo = (screen: MainScreen): void => { window.location.hash = screen }
 
 export default function App() {
+  const signInToken = useSignInLink()
   const screen = useScreen()
   const isSettings = screen === 'settings'
   const isPrivacy = screen === 'privacy'
@@ -83,6 +88,8 @@ export default function App() {
       }} />
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">
+          {/* First, so a sign-in link opens right at its button */}
+          {serverAddress() && <Account linkToken={signInToken} />}
           <div className="card grid gap-4"><UnitSelector /><RestSelector /></div>
           <OwnExercises version={dataVersion} onChanged={reloadLog} />
           <Backup onRestored={reloadLog} />
@@ -99,6 +106,8 @@ export default function App() {
             <CopyEntries onRemoved={reloadLog} />
           </details>
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
+            // Whoever uses this phone next isn't this person
+            if (serverAddress()) void signOut().catch(() => undefined)
             // Start over as a new person, with nothing of the old data left in memory
             window.history.replaceState(null, '', window.location.pathname)
             window.location.reload()

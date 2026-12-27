@@ -8,6 +8,7 @@ import { readEntries } from '../entries/readEntries.ts'
 import { createSession } from '../sessions/createSession.ts'
 import { endSession } from '../sessions/endSession.ts'
 import { findSession } from '../sessions/findSession.ts'
+import { readAccountEmail } from '../sessions/readAccountEmail.ts'
 import { readSessionCookie } from '../sessions/readSessionCookie.ts'
 import { sessionCookie } from '../sessions/sessionCookie.ts'
 import { limits as signInLimits } from '../signIn/limits.ts'
@@ -56,6 +57,10 @@ const answer = async (
     return { request: await sendLink(pool, readEmail(await readBody(request, signInLimits.body)), app, sendMail) }
   }
   if (pathname === '/session') {
+    if (request.method === 'GET') {
+      const account = token && await findSession(pool, token)
+      return { email: account ? await readAccountEmail(pool, account) : null }
+    }
     if (request.method === 'POST') {
       counts.tried(networkOf(request, isBehindProxy))
       const body = await readBody(request, signInLimits.body)
@@ -66,7 +71,7 @@ const answer = async (
       response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
       return { email }
     }
-    if (request.method !== 'DELETE') throw new Refused(405, 'Only POST and DELETE')
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only GET, POST and DELETE')
     if (token) await endSession(pool, token)
     response.setHeader('set-cookie', sessionCookie(null))
     return {}

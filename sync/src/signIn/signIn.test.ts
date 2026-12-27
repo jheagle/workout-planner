@@ -71,6 +71,20 @@ describe('signing in by email', () => {
     expect(before).toHaveLength(1)
   })
 
+  test('the app can ask who is signed in, and gets only its own answer', async () => {
+    const at = await start()
+    const who = async (cookie = '') => {
+      const response = await fetch(`${at}/session`, { headers: { cookie } })
+      return [response.status, await response.json() as unknown, response.headers.get('cache-control')]
+    }
+    await ask(at, 'me@example.com')
+    await ask(at, 'you@example.com')
+    const [me, you] = [cookieOf(await post(`${at}/session`, { token: tokenIn(mails[0]) })), cookieOf(await post(`${at}/session`, { token: tokenIn(mails[1]) }))]
+    expect([await who(me), await who(you)]).toEqual([[200, { email: 'me@example.com' }, 'no-store'], [200, { email: 'you@example.com' }, 'no-store']])
+    await fetch(`${at}/session`, { method: 'DELETE', headers: { cookie: me } })
+    for (const cookie of [me, '', `__Host-session=${'x'.repeat(43)}`]) expect(await who(cookie)).toEqual([200, { email: null }, 'no-store'])
+  })
+
   test('a link works once, also when it is used twice at the same moment, and ends the others of that address', async () => {
     const at = await start()
     for (const email of ['once@example.com', 'once@example.com', 'other@example.com']) await ask(at, email)
@@ -207,7 +221,7 @@ describe('signing in by email', () => {
     for (const path of ['/sign-in', '/session']) {
       expect((await post(`${at}${path}`, { email: 'ann@example.com' }, { 'content-type': 'text/plain' })).status).toBe(415)
       expect((await post(`${at}${path}`, { email: 'x'.repeat(limits.body) })).status).toBe(413)
-      expect((await fetch(`${at}${path}`)).status).toBe(405)
+      expect((await fetch(`${at}${path}`, { method: 'PUT' })).status).toBe(405)
     }
     expect(mails).toEqual([])
   })

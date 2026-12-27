@@ -109,7 +109,7 @@ describe('the sync server', () => {
     expect((await get('/entries', 'phone')).status).toBe(401)
     expect((await get('/entries', 'ann')).status).toBe(200)
     expect((await fetch(`${address}/session`, { method: 'DELETE' })).status).toBe(200)
-    expect((await get('/session')).status).toBe(405)
+    expect((await fetch(`${address}/session`, { method: 'PUT' })).status).toBe(405)
   })
 
   test('a database failure tells the sender nothing, and only its code is reported', async () => {
