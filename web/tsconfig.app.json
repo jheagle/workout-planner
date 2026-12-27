@@ -3,7 +3,7 @@
     "strict": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "es2023",
-    "lib": ["ES2023", "DOM", "ES2024.Object"],
+    "lib": ["ES2023", "DOM", "ES2024.Object", "ES2024.Collection"],
     "module": "esnext",
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,

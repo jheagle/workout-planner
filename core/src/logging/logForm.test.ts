@@ -34,8 +34,9 @@ test('starts from the matching line of last time, then from the line just logged
   const session = { ...last, lines: [...last.lines] }
   expect(startingLine(session, [])).toEqual(line(10))
   expect(startingLine(session, [line(12)])).toEqual(line(8))
-  expect(startingLine(session, [line(12), line(9)])).toEqual(line(9))
-  expect(startingLine(undefined, [line(12)])).toEqual(line(12))
+  // One more set is likelier than three
+  expect(startingLine(session, [line(12), line(9)])).toEqual({ ...line(9), sets: 1 })
+  expect(startingLine(undefined, [line(12)])).toEqual({ ...line(12), sets: 1 })
   expect(startingLine(undefined, [])).toBeUndefined()
 })
 

@@ -2,42 +2,50 @@ import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
 import type { DateString } from '../../../core/src/dates/types'
+import { countSets } from '../../../core/src/logging/countSets'
 import type { ExerciseId } from '../../../core/src/records/types'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import { formatPlannedDay } from './format/formatPlannedDay'
+import type { DoneExercise } from './PlannedExerciseItem'
+import PlannedExerciseItem from './PlannedExerciseItem'
 import type { PlannedDay, PlannedExercise } from './types'
-import PlannedExerciseLine from './PlannedExerciseLine'
 import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
 type PlannedWorkoutProps = {
   /** The planned day being done; without one, it only offers today's. */
   startedDay: DateString | undefined,
-  /** The exercises done today, each with the name of what was done: its own, or another's done in its place. */
-  logged: ReadonlyMap<ExerciseId, string>,
+  /** What was done today for each planned exercise. */
+  logged: ReadonlyMap<ExerciseId, DoneExercise>,
   onStart: (day: DateString) => void,
   onStop: () => void,
   /** Called once the plan is read, with whether there is a planned day to show. */
   onFound?: (isFound: boolean) => void,
-  /** Called when the last exercise that was left gets logged, not when it's opened with everything done. */
+  /** Called when the last set that was left gets logged, not when it's opened with everything done. */
   onAllDone: () => void,
-  /** Called with the name of the first exercise that's left, while a day is being done. */
-  onNext?: (name: string | undefined) => void,
-  /** Log it as planned. */
-  onDone: (exercise: PlannedExercise) => Promise<void>,
-  /** The form to log one exercise another way, or another one in its place. It calls close once that's saved. */
+  /** Called with the next set and its exercise, while a day is being done. */
+  onNext?: (next: string | undefined) => void,
+  /** Log the next set of it, like the one before. */
+  onSet: (exercise: PlannedExercise) => Promise<void>,
+  /** Log all of it as planned. */
+  onAllSets: (exercise: PlannedExercise) => Promise<void>,
+  /** Take back its last set. */
+  onUndo: (exercise: PlannedExercise) => Promise<void>,
+  /** The form to log a set another way, or another one in its place. It calls close once that's saved. */
   form: (exercise: PlannedExercise, close: () => void) => ReactNode
 }
 
-/** A planned day as a list to tick off while training. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onFound, onAllDone, onNext, onDone, form }: PlannedWorkoutProps): ReactNode {
+/** A planned day as a list to tick off while training, set by set. Nothing is logged until it's ticked, or saved from the form. */
+export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
   const [day, setDay] = useState<PlannedDay>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
   const id = useId()
   const [openId, setOpenId] = useState<ExerciseId>()
   const [closedId, setClosedId] = useState<ExerciseId>()
+  /** The exercise of the last set logged. */
+  const [recentId, setRecentId] = useState<ExerciseId>()
   // The form under it is gone: go back to its exercise, or the list would have moved under the user
   useEffect(() => { if (closedId) document.getElementById(`${id}-${closedId}`)?.focus() }, [id, closedId])
   const date = startedDay ?? localDate()
@@ -57,7 +65,9 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
   }, [date])
 
   const exercises = day?.exercises ?? []
-  const left = exercises.filter(({ exercise_id }) => !logged.has(exercise_id)).length
+  const setsDone = ({ exercise_id }: PlannedExercise): number => countSets(logged.get(exercise_id)?.lines ?? [])
+  const isLeft = (exercise: PlannedExercise): boolean => setsDone(exercise) < exercise.sets
+  const left = exercises.reduce((sum, exercise) => sum + Math.max(0, exercise.sets - setsDone(exercise)), 0)
   // Only while a day is being done
   const doing = startedDay && day?.date === date ? date : undefined
   const before = useRef<{ doing: DateString | undefined, left: number }>({ doing: undefined, left: 0 })
@@ -67,7 +77,11 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     before.current = { doing, left }
   }, [doing, left])
 
-  const next = doing && exercises.find(({ exercise_id }) => !logged.has(exercise_id))?.name
+  // The one that's going, then one that was started before the app closed, then the first that's left
+  const current = exercises.find(exercise => exercise.exercise_id === recentId && isLeft(exercise)) ??
+    exercises.find(exercise => setsDone(exercise) > 0 && isLeft(exercise)) ??
+    exercises.find(isLeft)
+  const next = doing && current && t('plan.nextSet', { number: setsDone(current) + 1, count: current.sets, name: current.name })
   const tellNext = useEffectEvent((name: string | undefined) => { onNext?.(name) })
   useEffect(() => { tellNext(next) }, [next])
 
@@ -84,14 +98,15 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     </div>
   }
 
-  const done = async (exercise: PlannedExercise): Promise<void> => {
+  const change = async (exercise: PlannedExercise, save: (exercise: PlannedExercise) => Promise<void>, failed: string): Promise<void> => {
     if (saving) return
     setSaving(true)
     setProblem('')
     try {
-      await onDone(exercise)
+      await save(exercise)
+      setRecentId(exercise.exercise_id)
     } catch {
-      setProblem(t('plan.saveFailed'))
+      setProblem(failed)
     } finally {
       setSaving(false)
     }
@@ -102,32 +117,30 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     <h3 className="font-semibold">{formatPlannedDay(day)}</h3>
     <ol className="divide-y divide-rule">
       {exercises.map(exercise => {
-        const { exercise_id: exerciseId, name } = exercise
-        const isLogged = logged.has(exerciseId)
+        const exerciseId = exercise.exercise_id
         const isOpen = openId === exerciseId
-        const action = isOpen ? t('plan.cancel') : isLogged ? t('plan.addLine') : t('plan.change')
-        return <li key={exerciseId} className="grid gap-2 py-3">
-          <PlannedExerciseLine exercise={exercise} unit={unit} />
-          <span className="flex flex-wrap items-center gap-2">
-            {isLogged && <span className="me-2 font-semibold text-accent">{t(logged.get(exerciseId) === name ? 'plan.logged' : 'plan.loggedOther', { name: logged.get(exerciseId) ?? '' })}</span>}
-            {!isLogged && !isOpen && <button type="button" className="button-tint" aria-label={t('plan.action', { action: t('plan.asPlanned'), name })} aria-disabled={saving} onClick={() => { void done(exercise) }}>{t('plan.asPlanned')}</button>}
-            <button
-              id={`${id}-${exerciseId}`}
-              type="button"
-              className="button-quiet"
-              aria-label={t('plan.action', { action, name })}
-              aria-expanded={isOpen}
-              onClick={() => {
-                setOpenId(isOpen ? undefined : exerciseId)
-                setClosedId(undefined)
-              }}
-            >{action}</button>
-          </span>
-          {isOpen && <div className="my-2 border-s-4 border-rule ps-3">{form(exercise, () => {
+        return <PlannedExerciseItem
+          key={exerciseId}
+          exercise={exercise}
+          done={logged.get(exerciseId)}
+          unit={unit}
+          isCurrent={exercise === current}
+          canUndo={exerciseId === recentId}
+          isSaving={saving}
+          changeId={`${id}-${exerciseId}`}
+          onSet={() => { void change(exercise, onSet, t('plan.saveFailed')) }}
+          onAllSets={() => { void change(exercise, onAllSets, t('plan.saveFailed')) }}
+          onUndo={() => { void change(exercise, onUndo, t('plan.undoFailed')) }}
+          onToggleForm={() => {
+            setOpenId(isOpen ? undefined : exerciseId)
+            setClosedId(undefined)
+          }}
+          form={isOpen && form(exercise, () => {
             setOpenId(undefined)
             setClosedId(exerciseId)
-          })}</div>}
-        </li>
+            setRecentId(exerciseId)
+          })}
+        />
       })}
     </ol>
     <p role="status" className="text-sm text-muted">{left === 0 ? t('plan.allDone') : t('plan.left', { count: left })}</p>

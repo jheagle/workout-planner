@@ -76,6 +76,12 @@ The logging screen saves on the device, encrypted (see the next section), so it 
 `src/data/entries/`: `saveEntry(entry)`, `listEntries(date)`, `updateEntry(id, entry)` and `removeEntry(id)`. Each returns
 a promise, which rejects when the browser couldn't store the change. The types are in `core/src/logging/types.ts`.
 
+### A planned day, set by set
+
+Each tap on **Set 2 done** logs one set and starts the rest (`src/plan/PlannedWorkout.tsx`). A set starts from the one before
+it (`core/src/plan/nextSet.ts`), and the same set again counts up its line, so three taps are one line, "3 x 8". An exercise is
+done when its planned sets are.
+
 ### Another exercise in place of a planned one
 
 **Change** on a planned exercise lists the similar ones first (`core/src/exercises/similarExercises.ts`: the muscles they work,

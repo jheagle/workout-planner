@@ -17,7 +17,7 @@ type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries:
 
 /**
  * Today's workout by type, and the form to log it.
- * @param props.onChanged - Called after a line is saved or removed, or an exercise is added.
+ * @param props.onChanged - Called after a line is saved, changed or removed, or an exercise is added.
  * @param props.startedDay - The planned day being done, if any.
  * @param props.onStartDay - Do a planned day, or stop doing one.
  * @param props.rest - The rest that starts after each line.
@@ -67,6 +67,7 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay, rest 
     rest={rest}
     entries={entriesByType[type] ?? []}
     onSaved={entry => { changeEntries(entries => [...entries, entry]) }}
+    onUpdated={updated => { changeEntries(entries => entries.map(entry => entry._id === updated._id ? updated : entry)) }}
     onAddExercise={addExercise}
     onRemoved={removed => { changeEntries(entries => entries.filter(({ _id }) => _id !== removed._id)) }}
   />)
