@@ -291,6 +291,18 @@ export const exerciseShares = {
   'Unilateral Leg Curl': { [H]: 100, [GAS]: 30 },
   'Glute Extension': { [GX]: 100, [H]: 40 },
   'Box Jumps': { [Q]: 100, [H]: 30, [GX]: 70, [GAS]: 50, [SOL]: 30 },
+  // From the signs on a cable machine with two arms (Cybex FT-360). In the squats and the extension the arms work too: the
+  // cables pull them down
+  'Cable Standing Chest Press': { [U]: 70, [M]: 100, [FD]: 50, ...pressTriceps(40) },
+  'Cable Overhead Squat': { [Q]: 100, [H]: 20, [GX]: 60, [ADD]: 40, [FD]: 40, [UT]: 30, ...CORE },
+  'Cable Single Leg Squat': { [Q]: 100, [H]: 20, [GX]: 70, [GM]: 50, [ADD]: 40, [FD]: 30, ...CORE },
+  'Cable Back and Shoulder Extension': { [ES]: 100, [GX]: 60, [H]: 50, [FD]: 70, [SD]: 30, [UT]: 30 },
+  // Its sign says adduction: the arms come together in a fly, with a lunge forward
+  'Cable Lunge Adduction (fly)': { [U]: 60, [M]: 100, [FD]: 30, [Q]: 50, [GX]: 40 },
+  'Cable Split Squat Press': { [Q]: 100, [H]: 30, [GX]: 80, [GM]: 50, [ADD]: 50, [FD]: 70, [SD]: 40, ...pressTriceps(40), ...CORE },
+  'Cable Rotation Flexion (wood chop)': { [OBL]: 100, [ABS]: 60, [LATS]: 30 },
+  // One arm presses while the other rows, then the other way around
+  'Cable Push Pull': { [U]: 70, [M]: 100, [FD]: 50, ...pressTriceps(40), [LATS]: 90, [RH]: 100, [MT]: 100, [RD]: 50, [BI]: 50, [BR]: 40, [FF]: 30, [OBL]: 30 },
   // Core
   'Incline Sit-ups': { [ABS]: 100, [OBL]: 30, [HF]: 60 },
   'Hanging Leg Raise Twist': { [ABS]: 60, [OBL]: 100, [HF]: 80, [FF]: 40 }
@@ -343,7 +355,15 @@ export const exerciseEquipment = {
   'Glute Extension': ['machine'],
   'Box Jumps': ['plyo_box'],
   'Incline Sit-ups': ['decline_bench'],
-  'Hanging Leg Raise Twist': ['pull_up_bar']
+  'Hanging Leg Raise Twist': ['pull_up_bar'],
+  'Cable Standing Chest Press': ['cable_machine'],
+  'Cable Overhead Squat': ['cable_machine'],
+  'Cable Single Leg Squat': ['cable_machine'],
+  'Cable Back and Shoulder Extension': ['cable_machine'],
+  'Cable Lunge Adduction (fly)': ['cable_machine'],
+  'Cable Split Squat Press': ['cable_machine'],
+  'Cable Rotation Flexion (wood chop)': ['cable_machine'],
+  'Cable Push Pull': ['cable_machine']
 }
 
 /** Descriptions written for users, by exercise name. */
@@ -365,6 +385,54 @@ export const exerciseDescriptions = {
     '3. Switch legs and repeat. Count each leg when it gets back to the L, and finish on an even number so both legs do the same work.',
     '4. Optional finish: one slow, strict lowering and raising of both legs together, for a stretch (not counted).',
     'Keep your lower back against the pad; don\'t let the hips tip forward as a leg lowers.'
+  ].join('\n'),
+  'Cable Standing Chest Press': [
+    'Set the arms of the machine at about chest height and stand with your back to it.',
+    '1. Put one foot in front of the other and lean forward a little for balance.',
+    '2. Bend your elbows to 90 degrees, with your upper arms level with the floor.',
+    '3. Press both handles forward, chest up and shoulders back, then come back slowly.'
+  ].join('\n'),
+  'Cable Overhead Squat': [
+    'Set the arms of the machine low.',
+    '1. Stand with your feet hip width apart and hold the handles up with straight arms.',
+    '2. Squat down with your arms still overhead and your back straight.',
+    '3. Stand up again.'
+  ].join('\n'),
+  'Cable Single Leg Squat': [
+    'Set the arms of the machine low.',
+    '1. Stand on one leg and hold the handles overhead.',
+    '2. Squat as far as you can keep your balance, with your core tight.',
+    '3. Stand up again. Do all the reps, then switch legs.'
+  ].join('\n'),
+  'Cable Back and Shoulder Extension': [
+    'Set the arms of the machine low.',
+    '1. Bend forward at the hips with a straight back, the handles at your sides.',
+    '2. Straighten up and raise the handles in front of you at the same time, until your hands are above eye level.',
+    '3. Lower both together, slowly.'
+  ].join('\n'),
+  'Cable Lunge Adduction (fly)': [
+    'Set the arms of the machine at about chest height and stand with your back to it.',
+    '1. Hold the handles out to the sides, arms level with the floor and elbows slightly bent.',
+    '2. Lunge forward while you bring your hands together in front of you.',
+    '3. Come back slowly. Do all the reps, then lunge with the other leg.'
+  ].join('\n'),
+  'Cable Split Squat Press': [
+    'Set the arms of the machine low.',
+    '1. Stand with one foot in front of the other and the handles at your shoulders.',
+    '2. Lower into a split squat.',
+    '3. Stand up and press the handles overhead at the same time, then come back down slowly.'
+  ].join('\n'),
+  'Cable Rotation Flexion (wood chop)': [
+    'Set an arm of the machine high. With it low, do the same upwards.',
+    '1. Stand turned halfway to the machine, feet hip width apart, and hold the handle with straight arms.',
+    '2. Pull it down and across your body while you turn your upper body with it.',
+    '3. Come back slowly. Do all the reps, then switch sides.'
+  ].join('\n'),
+  'Cable Push Pull': [
+    'Set both arms of the machine at about chest height and stand sideways between them.',
+    '1. Hold one handle with a straight arm and the other with your elbow bent to 90 degrees.',
+    '2. Keep your upper body still, and row with one arm while you press with the other.',
+    '3. Come back slowly. Do all the reps, then face the other way.'
   ].join('\n')
 }
 
