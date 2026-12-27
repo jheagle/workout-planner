@@ -9,6 +9,8 @@ end $$;
 
 create table if not exists accounts (
   id uuid primary key,
+  -- In lowercase (readEmail)
+  email text not null unique,
   -- The place of its newest entry, and the room its entries take (see addEntries)
   last bigint not null default 0,
   bytes bigint not null default 0
@@ -38,10 +40,20 @@ create table if not exists sessions (
 );
 create index if not exists sessions_account on sessions (account);
 
+create table if not exists sign_in_links (
+  -- SHA-256 of the token in the link, like a session's
+  token_hash bytea primary key check (octet_length(token_hash) = 32),
+  email text not null,
+  created_at timestamptz not null default now(),
+  -- Kept for the hour anyway, to count them
+  is_used boolean not null default false
+);
+
 -- A second wall: even a query that forgets its "where account =" only ever finds the account set by asAccount
 alter table accounts enable row level security;
 alter table entries enable row level security;
 alter table sessions enable row level security;
+alter table sign_in_links enable row level security;
 drop policy if exists own_account on accounts;
 drop policy if exists own_entries on entries;
 create policy own_account on accounts to sync_app
@@ -67,3 +79,41 @@ create policy end_session on sessions for delete to sync_app
 grant select, update (last, bytes) on accounts to sync_app;
 grant select, insert on entries to sync_app;
 grant select, insert, update (last_used), delete on sessions to sync_app;
+
+-- Signing in happens before there's an account to look at, so it goes through these two. They run as the owner: the
+-- server can't read the links or anyone's email address, and only a link that works gets an account, or makes one
+
+-- Keep a new link, unless that address, or everyone together, had too many in the last hour
+create or replace function add_sign_in_link(new_hash bytea, new_email text, per_email integer, in_all integer) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  -- One at a time, so two requests can't both be the last one allowed
+  perform pg_advisory_xact_lock(hashtext('sign_in_links'));
+  delete from sign_in_links where created_at < now() - interval '1 hour';
+  if (select count(*) from sign_in_links) >= in_all
+    or (select count(*) from sign_in_links where email = new_email) >= per_email then
+    return false;
+  end if;
+  insert into sign_in_links (token_hash, email) values (new_hash, new_email);
+  return true;
+end $$;
+
+-- Use a link up, with the address's other links, and give its account. The first time, that's a new one
+create or replace function use_sign_in_link(used_hash bytea, minutes integer) returns table (account uuid, email text)
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  found_email text;
+begin
+  perform pg_advisory_xact_lock(hashtext('sign_in_links'));
+  select links.email into found_email from sign_in_links as links
+    where links.token_hash = used_hash and not links.is_used and links.created_at >= now() - make_interval(mins => minutes);
+  if found_email is null then
+    return;
+  end if;
+  update sign_in_links as links set is_used = true where links.email = found_email;
+  insert into accounts (id, email) values (gen_random_uuid(), found_email) on conflict on constraint accounts_email_key do nothing;
+  return query select accounts.id, accounts.email from accounts where accounts.email = found_email;
+end $$;
+
+revoke execute on function add_sign_in_link, use_sign_in_link from public;
+grant execute on function add_sign_in_link, use_sign_in_link to sync_app;
