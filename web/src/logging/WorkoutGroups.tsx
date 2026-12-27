@@ -8,6 +8,7 @@ import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readExerciseFilters } from '../data/exercises/readExerciseFilters'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { saveExercise } from '../data/exercises/saveExercise'
+import type { Rest } from '../rest/useRest'
 import { useToday } from '../screens/useToday'
 import WorkoutGroup from './WorkoutGroup'
 import { t } from '../text/t'
@@ -19,11 +20,13 @@ type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries:
  * @param props.onChanged - Called after a line is saved or removed, or an exercise is added.
  * @param props.startedDay - The planned day being done, if any.
  * @param props.onStartDay - Do a planned day, or stop doing one.
+ * @param props.rest - The rest that starts after each line.
  */
-export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
+export default function WorkoutGroups({ onChanged, startedDay, onStartDay, rest }: {
   onChanged?: () => void,
   startedDay?: DateString | undefined,
-  onStartDay: (day: DateString | undefined) => void
+  onStartDay: (day: DateString | undefined) => void,
+  rest: Rest
 }): ReactNode {
   const today = useToday()
   const [loaded, setLoaded] = useState<Loaded>()
@@ -61,6 +64,7 @@ export default function WorkoutGroups({ onChanged, startedDay, onStartDay }: {
     filters={loaded.filters}
     startedDay={startedDay}
     onStartDay={onStartDay}
+    rest={rest}
     entries={entriesByType[type] ?? []}
     onSaved={entry => { changeEntries(entries => [...entries, entry]) }}
     onAddExercise={addExercise}

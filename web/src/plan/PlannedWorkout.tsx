@@ -22,6 +22,8 @@ type PlannedWorkoutProps = {
   onFound?: (isFound: boolean) => void,
   /** Called when the last exercise that was left gets logged, not when it's opened with everything done. */
   onAllDone: () => void,
+  /** Called with the name of the first exercise that's left, while a day is being done. */
+  onNext?: (name: string | undefined) => void,
   /** Log it as planned. */
   onDone: (exercise: PlannedExercise) => Promise<void>,
   /** The form to log one exercise another way, or another one in its place. It calls close once that's saved. */
@@ -29,7 +31,7 @@ type PlannedWorkoutProps = {
 }
 
 /** A planned day as a list to tick off while training. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onFound, onAllDone, onDone, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ startedDay, logged, onStart, onStop, onFound, onAllDone, onNext, onDone, form }: PlannedWorkoutProps): ReactNode {
   const [day, setDay] = useState<PlannedDay>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -64,6 +66,10 @@ export default function PlannedWorkout({ startedDay, logged, onStart, onStop, on
     if (doing && before.current.doing === doing && before.current.left > 0 && left === 0) allDone()
     before.current = { doing, left }
   }, [doing, left])
+
+  const next = doing && exercises.find(({ exercise_id }) => !logged.has(exercise_id))?.name
+  const tellNext = useEffectEvent((name: string | undefined) => { onNext?.(name) })
+  useEffect(() => { tellNext(next) }, [next])
 
   if (!day || day.date !== date || exercises.length === 0) return null
   if (!startedDay) {
