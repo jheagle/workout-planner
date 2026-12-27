@@ -226,6 +226,7 @@
   },
   "plan.showAll": "Show all {count} exercises",
   "plan.showLess": "Show less",
+  "plan.moreDays": "Show more days",
   "plan.listOf": "{action}: {date}",
   "focus.legs": "legs",
   "focus.glutes": "glutes",

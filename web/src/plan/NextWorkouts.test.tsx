@@ -145,6 +145,34 @@ describe('NextWorkouts', () => {
     expect(screen.getByText('Bench Press').closest('li')).toHaveTextContent('Bench Press 3x5 at 176.4 lbs (80 kg)')
   })
 
+  test('shows two days, and more with each tap, down to the last', async () => {
+    const dates = ['2026-12-28', '2026-12-31', '2027-01-04', '2027-01-07', '2027-01-11', '2027-01-14', '2027-01-18'] as const
+    savePlannedDays(dates.map(date => ({ date, week: 3, kind: 'build', exercises: [{ exercise_id: '11111111-1111-4111-8111-111111111111', name: 'Squat', sets: 3, reps: 5 }] })))
+    const onStart = vi.fn()
+    const user = userEvent.setup()
+    render(<NextWorkouts onStart={onStart} />)
+    expect(await screen.findAllByRole('heading', { level: 3 })).toHaveLength(2)
+
+    await user.click(screen.getByRole('button', { name: 'Show more days' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(6)
+    // The first new one has the focus, for a keyboard or a screen reader
+    expect(screen.getByRole('heading', { name: /2027-01-04/ })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: /2027-01-04/ }))
+    expect(onStart).toHaveBeenCalledWith('2027-01-04')
+
+    await user.click(screen.getByRole('button', { name: 'Show more days' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    expect(screen.getByRole('heading', { name: /2027-01-18/ })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Show more days' })).not.toBeInTheDocument()
+  })
+
+  test('two days or fewer have no button for more', async () => {
+    savePlannedDays([{ date: '2026-12-28', week: 3, kind: 'build' }, { date: '2026-12-31', week: 3, kind: 'build' }])
+    render(<NextWorkouts onStart={vi.fn()} />)
+    await screen.findAllByRole('heading', { level: 3 })
+    expect(screen.queryByRole('button', { name: 'Show more days' })).not.toBeInTheDocument()
+  })
+
   test('accessibility with axe', async () => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-CA')
     const exercises: PlannedExercise[] = [

@@ -8,7 +8,7 @@ import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
 
 /**
- * The next days of the user's active plan, from this device.
+ * The days left of the user's active plan, from this device.
  * @param from - The first day.
  * @returns The planned days, in date order; none when there's no active plan.
  * @throws When the exercises or the user's data can't be read.
