@@ -12,6 +12,7 @@ import type { DateString } from '../../../core/src/dates/types'
 import Celebration from '../celebration/Celebration'
 import { nextCelebration } from '../celebration/nextCelebration'
 import PlannedWorkout from '../plan/PlannedWorkout'
+import type { Rest } from '../rest/useRest'
 import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
 import TodayEntries from './TodayEntries'
@@ -32,18 +33,23 @@ type WorkoutGroupProps = {
   /** The planned day being done, if any. */
   startedDay: DateString | undefined,
   /** Do a planned day, or stop doing one. */
-  onStartDay: (day: DateString | undefined) => void
+  onStartDay: (day: DateString | undefined) => void,
+  /** The rest that starts after each line. */
+  rest: Rest
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onRemoved, onAddExercise, startedDay, onStartDay, rest }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
   /** Whether a planned day is showing; not known until the plan is read. */
   const [isPlanned, setIsPlanned] = useState<boolean>()
   const [celebration, setCelebration] = useState<number>()
-  const celebrate = (): void => { setCelebration(nextCelebration()) }
+  const celebrate = (): void => {
+    rest.stop()
+    setCelebration(nextCelebration())
+  }
   /** The exercise in the form with changed numbers, if they aren't saved. */
   const [unsaved, setUnsaved] = useState<LoggingExercise>()
   // A new key gives an empty form
@@ -73,6 +79,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   const log = async (exerciseId: ExerciseId, line: LoggedLine, planned?: ExerciseId): Promise<void> => {
     const instead = planned === undefined || planned === exerciseId ? {} : { instead_of: planned }
     onSaved(await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type, ...instead }))
+    rest.start()
   }
 
   // What was done for each planned exercise: itself, or another in its place
@@ -94,6 +101,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
       onFound={setIsPlanned}
       onStop={() => { onStartDay(undefined) }}
       onAllDone={celebrate}
+      onNext={rest.setNext}
       onDone={planned => log(planned.exercise_id, plannedLine(planned))}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)

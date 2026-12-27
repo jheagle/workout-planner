@@ -10,6 +10,7 @@ import { saveEntry } from '../data/entries/saveEntry'
 import { readLoggingExercises } from '../data/exercises/readLoggingExercises'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { testEntry } from '../test/testEntry'
+import { testRest } from '../test/testRest'
 import WorkoutGroups from './WorkoutGroups'
 
 vi.mock('../data/exercises/readLoggingExercises', () => ({ readLoggingExercises: vi.fn() }))
@@ -40,7 +41,7 @@ const numbers = () => [/^Weight/, /^Sets/, /^(Reps|Seconds)/].map(name => (field
 const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }))
 const open = async (exercise?: string) => {
   const user = userEvent.setup()
-  const { container } = render(<WorkoutGroups onStartDay={vi.fn()} />)
+  const { container } = render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
   await user.click(await screen.findByRole('combobox', { name: 'Exercise' }))
   if (exercise) await user.click(screen.getByRole('option', { name: exercise }))
   else await user.keyboard('{Escape}')
@@ -152,7 +153,7 @@ test('no tip when a workout is planned for today, or on the first day', async ()
 
 test("says so when the exercises can't be loaded", async () => {
   vi.mocked(readLoggingExercises).mockRejectedValue(new Error('offline'))
-  render(<WorkoutGroups onStartDay={vi.fn()} />)
+  render(<WorkoutGroups onStartDay={vi.fn()} rest={testRest()} />)
   expect(await screen.findByText(/^Couldn't load your exercises/)).toBeInTheDocument()
 })
 
@@ -281,4 +282,35 @@ test("the next morning, coming back to the app shows a new day and keeps the for
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('a rest starts once a line is saved, and stops when the workout is finished', async () => {
+  const rest = testRest()
+  const user = userEvent.setup()
+  render(<WorkoutGroups onStartDay={vi.fn()} rest={rest} />)
+  await user.click(await screen.findByRole('combobox', { name: 'Exercise' }))
+  await user.click(screen.getByRole('option', { name: 'Bench Press' }))
+  expect(rest.start).not.toHaveBeenCalled()
+  await press(user, 'Save')
+  await screen.findByText(/^Saved: Bench Press/)
+  expect([vi.mocked(rest.start).mock.calls.length, vi.mocked(rest.stop).mock.calls.length]).toEqual([1, 0])
+  await press(user, 'Finish workout')
+  expect(rest.stop).toHaveBeenCalledOnce()
+})
+
+test('a planned day says what is next, and its last exercise ends the rest', async () => {
+  const rest = testRest()
+  const today = localDate()
+  const planned = (exercise: LoggingExercise | undefined) => ({ exercise_id: exercise?._id ?? BENCH, name: exercise?.name ?? '', sets: 2, reps: 8, weight: '50', unit: 'lbs' as const })
+  vi.mocked(readPlannedDays).mockResolvedValue([{ date: today, week: 3, kind: 'build', exercises: [planned(exercises[0]), planned(exercises[2])] }] as Awaited<ReturnType<typeof readPlannedDays>>)
+  const user = userEvent.setup()
+  render(<WorkoutGroups onStartDay={vi.fn()} startedDay={today} rest={rest} />)
+  await user.click(await screen.findByRole('button', { name: 'Done as planned: Bench Press' }))
+  await screen.findByText('1 to go.')
+  expect(vi.mocked(rest.setNext).mock.calls.map(([name]) => name).filter(Boolean)).toEqual(['Bench Press', 'Snatch'])
+  expect(rest.stop).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Done as planned: Snatch' }))
+  await screen.findByRole('button', { name: 'Thanks!' })
+  expect(rest.setNext).toHaveBeenLastCalledWith(undefined)
+  expect(vi.mocked(rest.stop).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(rest.start).mock.invocationCallOrder[1] ?? Infinity)
 })

@@ -11,6 +11,9 @@ import PlanScreen from './plan/PlanScreen'
 import Privacy from './privacy/Privacy'
 import OwnExercises from './ownExercises/OwnExercises'
 import ProgressCharts from './progress/ProgressCharts'
+import RestBar from './rest/RestBar'
+import RestSelector from './rest/RestSelector'
+import { useRest } from './rest/useRest'
 import BottomBar from './screens/BottomBar'
 import type { MainScreen, Screen } from './screens/screens'
 import { HOME_SCREEN } from './screens/screens'
@@ -52,6 +55,8 @@ export default function App() {
     if (day) goTo(HOME_SCREEN)
   }
 
+  const rest = useRest()
+
   // On a new day, yesterday's planned day is over, and the plan and the charts start from today
   const today = useToday()
   const [shownDay, setShownDay] = useState(today)
@@ -73,12 +78,12 @@ export default function App() {
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
         plan: <PlanScreen version={dataVersion} onStart={startDay} />,
-        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} />,
+        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} startedDay={startedDay} onStartDay={startDay} rest={rest} />,
         progress: <ProgressCharts version={dataVersion} />
       }} />
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">
-          <div className="card"><UnitSelector /></div>
+          <div className="card grid gap-4"><UnitSelector /><RestSelector /></div>
           <OwnExercises version={dataVersion} onChanged={reloadLog} />
           <Backup onRestored={reloadLog} />
           <div className="card grid justify-items-start gap-1 py-2">
@@ -104,6 +109,7 @@ export default function App() {
         <Privacy />
       </section>}
     </main>
+    <RestBar rest={rest} />
     <BottomBar current={screen} />
     {/* Its first step links to the privacy page, and it's there again after */}
     {isIntro && !isPrivacy && <Intro onClose={closeIntro} onRestore={() => {
