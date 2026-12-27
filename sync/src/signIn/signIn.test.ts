@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createSyncServer } from '../http/createSyncServer.ts'
@@ -36,6 +37,12 @@ const post = (url: string, body: unknown, headers: Record<string, string> = {}) 
   fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 const ask = (at: string, email: string) => post(`${at}/sign-in`, { email })
 const tokenIn = (mail: Mail | undefined): string => /https:\/\/app\.example\/#sign-in=([\w-]{43})\n/.exec(mail?.text ?? '')?.[1] ?? ''
+const codeIn = (mail: Mail | undefined): string => /\n([B-Z2-9]{4}-[B-Z2-9]{4})\n/.exec(mail?.text ?? '')?.[1] ?? ''
+/** Ask for a code, and get what the device and the person have. */
+const askForCode = async (at: string, email: string) => {
+  const { request } = await (await ask(at, email)).json() as { request: string }
+  return { request, code: codeIn(mails.at(-1)) }
+}
 const cookieOf = (response: Response): string => response.headers.get('set-cookie')?.split(';')[0] ?? ''
 const accounts = async (email: string) => (await database.owner.query<{ id: string }>('select id from accounts where email = $1', [email])).rows
 
@@ -43,7 +50,7 @@ describe('signing in by email', () => {
   test('the first link makes the account, the next one finds it, and the session works', async () => {
     const at = await start()
     const asked = await ask(at, 'New@Example.com')
-    expect([asked.status, await asked.json()]).toEqual([200, {}])
+    expect([asked.status, await asked.json()]).toEqual([200, { request: expect.stringMatching(/^[\w-]{43}$/) as string }])
     expect(mails).toMatchObject([{ to: 'new@example.com', subject: 'Sign in to Relevo Fit' }])
     // Asking alone makes nothing
     expect(await accounts('new@example.com')).toEqual([])
@@ -56,8 +63,9 @@ describe('signing in by email', () => {
     const before = await accounts('new@example.com')
     const again = await ask(at, 'new@example.com')
     // With an account, the answer and the email are the same
-    expect([again.status, await again.json()]).toEqual([200, {}])
-    expect(mails[1]?.text.replace(tokenIn(mails[1]), '')).toBe(mails[0]?.text.replace(tokenIn(mails[0]), ''))
+    expect([again.status, Object.keys(await again.json() as object)]).toEqual([200, ['request']])
+    const plain = (mail: Mail | undefined) => mail?.text.replace(tokenIn(mail), '').replace(codeIn(mail), '')
+    expect(plain(mails[1])).toBe(plain(mails[0]))
     expect((await post(`${at}/session`, { token: tokenIn(mails[1]) })).status).toBe(200)
     expect(await accounts('new@example.com')).toEqual(before)
     expect(before).toHaveLength(1)
@@ -89,6 +97,39 @@ describe('signing in by email', () => {
     expect((await post(`${at}/session`, { token })).status).toBe(200)
   })
 
+  test('the code signs in too, however it is typed, once, and ends the link', async () => {
+    const at = await start()
+    const { request, code } = await askForCode(at, 'code@example.com')
+    const typed = ` ${code.toLowerCase().replace('-', ' ')} `
+    const signedIn = await post(`${at}/session`, { request, code: typed })
+    expect([signedIn.status, await signedIn.json()]).toEqual([200, { email: 'code@example.com' }])
+    expect((await fetch(`${at}/entries`, { headers: { cookie: cookieOf(signedIn) } })).status).toBe(200)
+    expect((await post(`${at}/session`, { request, code })).status).toBe(401)
+    expect((await post(`${at}/session`, { token: tokenIn(mails[0]) })).status).toBe(401)
+  })
+
+  test('a code only works with its own request, and not when it is too old', async () => {
+    const at = await start()
+    const [ann, bo] = [await askForCode(at, 'ann@example.com'), await askForCode(at, 'bo@example.com')]
+    for (const body of [{ request: ann.request, code: bo.code }, { request: 'x'.repeat(43), code: ann.code }, { code: ann.code }, { request: ann.request }]) {
+      expect((await post(`${at}/session`, body)).status).toBe(401)
+    }
+    await database.owner.query('update sign_in_links set created_at = now() - make_interval(mins => $1)', [limits.minutes + 1])
+    expect((await post(`${at}/session`, ann)).status).toBe(401)
+  })
+
+  test('a code stops after some wrong tries, also at the same moment, but its link and other codes still work', async () => {
+    const at = await start()
+    const [one, two] = [await askForCode(at, 'try@example.com'), await askForCode(at, 'try@example.com')]
+    const wrong = (request: string) => post(`${at}/session`, { request, code: 'BBBB-BBBB' })
+    await Promise.all(Array.from({ length: limits.perCode }, () => wrong(one.request)))
+    for (let turn = 1; turn < limits.perCode; turn++) await wrong(two.request)
+    expect((await post(`${at}/session`, one)).status).toBe(401)
+    expect((await post(`${at}/session`, two)).status).toBe(200)
+    await askForCode(at, 'link@example.com').then(({ request }) => Promise.all(Array.from({ length: limits.perCode }, () => wrong(request))))
+    expect((await post(`${at}/session`, { token: tokenIn(mails.at(-1)) })).status).toBe(200)
+  })
+
   test('signing in on a device that was signed in ends its old session', async () => {
     const at = await start()
     await ask(at, 'one@example.com')
@@ -100,11 +141,13 @@ describe('signing in by email', () => {
 
   test('the database keeps no token, and forgets the address after an hour', async () => {
     const at = await start()
-    await ask(at, 'gone@example.com')
+    const { request, code } = await askForCode(at, 'gone@example.com')
     const rows = async () => (await database.owner.query<{ row: string }>('select sign_in_links::text as row from sign_in_links')).rows.map(({ row }) => row).join()
     const token = tokenIn(mails[0])
     expect(await rows()).toContain('gone@example.com')
-    for (const form of [token, Buffer.from(token).toString('hex'), Buffer.from(token, 'base64url').toString('hex')]) expect(await rows()).not.toContain(form)
+    const bare = createHash('sha256').update(code.replace('-', '')).digest('hex')
+    // Not even the code's own hash: that could be guessed
+    for (const form of [bare, code, code.replace('-', ''), request, token, Buffer.from(token).toString('hex'), Buffer.from(token, 'base64url').toString('hex')]) expect(await rows()).not.toContain(form)
     await database.owner.query("update sign_in_links set created_at = now() - interval '61 minutes'")
     await ask(at, 'next@example.com')
     expect(await rows()).not.toContain('gone@example.com')
@@ -122,7 +165,7 @@ describe('signing in by email', () => {
   })
 
   test('two requests at once cannot both be the last one allowed: the second waits for the first', async () => {
-    const add = "select add_sign_in_link(sha256($1), 'race@example.com', 1, 100) as is_added"
+    const add = "select add_sign_in_link(sha256($1), sha256($1), sha256($1), 'race@example.com', 1, 100) as is_added"
     const [first, second] = [await database.pool.connect(), await database.pool.connect()]
     try {
       await first.query('begin')
@@ -141,7 +184,7 @@ describe('signing in by email', () => {
 
   test('everyone together gets so many an hour', async () => {
     const at = await start()
-    await database.owner.query("insert into sign_in_links (token_hash, email) select sha256(n::text::bytea), n || '@example.com' from generate_series(2, $1) as n", [limits.inAll])
+    await database.owner.query("insert into sign_in_links (token_hash, request_hash, code_hash, email) select hash, hash, hash, n || '@example.com' from generate_series(2, $1) as n, sha256(n::text::bytea) as hash", [limits.inAll])
     expect((await ask(at, 'last@example.com')).status).toBe(200)
     expect((await ask(at, 'late@example.com')).status).toBe(429)
   })

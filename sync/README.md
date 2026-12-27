@@ -13,8 +13,8 @@ host (WP-36), so there's nothing to start.
 |---|---|
 | `POST /entries` | `{ "entries": [{ "device", "number", "iv", "data" }] }`, iv and data in base64. Answers `{ "last": <place> }`. All are stored, or none. Sending the same ones again is fine |
 | `GET /entries?after=<place>&limit=<n>` | `{ "entries": [{ "place", "device", "number", "iv", "data" }], "more" }`, in the order they arrived. Ask again from the last place while `more` is true |
-| `POST /sign-in` | `{ "email" }`. Emails a link to sign in with. The answer is the same with and without an account |
-| `POST /session` | `{ "token" }`, from the link. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
+| `POST /sign-in` | `{ "email" }`. Emails a link and a code to sign in with. Answers `{ "request" }`, which the code needs. It's the same with and without an account |
+| `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
 | `DELETE /session` | Signs this device out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers or a
@@ -29,10 +29,12 @@ when each device signed in, and about which day it was last used. Never what's i
 
 There are no passwords. A link in an email shows that someone can read that address, and the first one makes the account.
 
-- It works once, for 15 minutes. Using one also ends the other links of that address.
+- It works once, for 15 minutes. Using one also ends the other links and codes of that address.
 - Its token comes after the `#`, so browsers never send it with a page's address. The app has to send it itself, after a tap,
   so a mail scanner that only opens links doesn't use it up.
-- The database keeps only the token's hash. The address next to it goes with the first new link after an hour.
+- The email also has a code to type in, since a link on an iPhone opens in Safari and not in the app on the home screen. It has 8
+  letters and digits, works only on the device that asked, and stops after 5 wrong tries.
+- The database keeps only the hashes of the token and the code. The address next to it goes with the first new link after an hour.
 - Nothing looks up whether an address has an account, so nothing can tell. Each address can be sent 5 links an hour, and each
   network can ask for 20 in a quarter of an hour. Networks are counted in memory only.
 - Behind our own proxy, set `isBehindProxy`, or everyone counts as one network. Without one, don't: the header it reads could be
@@ -52,7 +54,7 @@ gets sealed entries, not what's in them.
 3. Postgres checks again (row-level security in `src/database/schema.sql`): a query that forgets the account finds nothing.
    For that, the server must sign in as a member of `sync_app`, never as the owner. That role can add entries, but not
    change or remove them. A session's row is open only to its own token and its own account. Accounts are made, and sign-in
-   links kept and used, only by two functions that run as the owner.
+   links kept and used, only by a few functions that run as the owner.
 
 ## Working on it
 

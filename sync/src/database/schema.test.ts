@@ -49,7 +49,8 @@ describe('the database keeps accounts apart on its own', () => {
     ['add an account', "insert into accounts (id, email) values (gen_random_uuid(), 'new@example.com')"],
     ['change its email address', "update accounts set email = 'new@example.com'"],
     ['read the sign-in links', 'select * from sign_in_links'],
-    ['add a sign-in link past the count', "insert into sign_in_links (token_hash, email) values (sha256('x'), 'new@example.com')"],
+    ['get an account without a link', "select * from finish_sign_in('new@example.com')"],
+    ['add a sign-in link past the count', "insert into sign_in_links (token_hash, request_hash, code_hash, email) values (sha256('x'), sha256('x'), sha256('x'), 'new@example.com')"],
     ['turn the rules off', 'alter table entries disable row level security']
   ])("the server's own sign-in can't %s", async (_, statement) => {
     await expect(asAccount(database.pool, ann, client => client.query(statement))).rejects.toThrow(/permission denied|must be owner/)
