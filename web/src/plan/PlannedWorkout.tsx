@@ -18,6 +18,8 @@ import { t } from '../text/t'
 type PlannedWorkoutProps = {
   /** The planned or past day being done; without one, it only offers today's plan. */
   started: StartedWorkout | undefined,
+  /** Whether today's workout is finished. Then today's plan isn't offered, also when some of it was skipped. */
+  isFinished: boolean,
   /** What was done today for each exercise to do. */
   logged: ReadonlyMap<ExerciseId, DoneExercise>,
   onStart: (workout: StartedWorkout) => void,
@@ -39,7 +41,7 @@ type PlannedWorkoutProps = {
 }
 
 /** A planned day, or a past one to do again, as a list to tick off while training, set by set. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ started, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ started, isFinished, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
   const [toDo, setToDo] = useState<WorkoutToDo>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -92,7 +94,7 @@ export default function PlannedWorkout({ started, logged, onStart, onStop, onFou
   const { day } = toDo
   if (!started) {
     // Done already: nothing to offer
-    if (left === 0 || !day) return null
+    if (isFinished || left === 0 || !day) return null
     return <div className="card grid gap-3">
       <div className="grid gap-1">
         <h3 className="text-sm text-muted">{t('plan.today')}</h3>

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -70,27 +70,66 @@ test("today's planned day is ticked off, one in one go and one changed, and surv
   await press('More: Sets')
   await press('More: Sets')
   await press('Save')
-  expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
   expect(await screen.findByRole('dialog', { name: 'Well done!' })).toHaveTextContent('Today: 2 exercises, 6 sets')
-  // The line is saved a moment before the form closes and the focus goes back
-  await waitFor(() => { expect(screen.getByRole('button', { name: 'Add a line: Pull-ups' })).toHaveFocus() })
-  expect(screen.queryByRole('form', { name: 'Log Pull-ups' })).not.toBeInTheDocument()
+  expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }])
+  // Finished is closed: now, and when the app is opened again later
+  const isClosed = () => {
+    expect(screen.queryByRole('region', { name: 'Planned workout' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Planned for today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
+  }
+  isClosed()
   await press('Thanks!')
-  // A last set with fewer reps is a line of its own
-  await press('Add a line: Pull-ups')
-  await press('Save')
-  await vi.waitFor(async () => { expect(await listAllEntries()).toHaveLength(3) })
-  // Once is enough
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect((await listAllEntries()).slice(1)).toMatchObject([{ exercise_id: pullUps, sets: 3, reps: 7 }, { exercise_id: pullUps, sets: 1, reps: 7 }])
+  isClosed()
   cleanup()
-  // Opening the app again with everything done isn't finishing it
   render(<App />)
-  expect(await within(await list()).findByText('All done!')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^Remove Pull-ups/ })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  await press('Close this workout')
+  isClosed()
+})
+
+test('a last set tapped by mistake can be taken back from the Plan screen, and then the workout is finished again', async () => {
+  await savePlan(localDate())
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  await list()
+  await press('All 3 sets done: Bench Press')
+  await within(await list()).findByText('3 sets to go.')
+  await press('All 3 sets done: Pull-ups')
+  await userEvent.click(await screen.findByRole('button', { name: 'Thanks!' }))
+  const reopen = async () => {
+    window.location.hash = 'plan'
+    await userEvent.click(await screen.findByRole('button', { name: `Do this workout: ${localDate()}` }))
+    await within(await list()).findByText('All done!')
+  }
+  await reopen()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await afterTap()
+  await press('Undo set 3: Pull-ups')
+  await within(await list()).findByText('1 set to go.')
+  await afterTap()
+  await press('Set 3 done: Pull-ups')
+  await userEvent.click(await screen.findByRole('button', { name: 'Thanks!' }))
   expect(screen.queryByRole('region', { name: 'Planned workout' })).not.toBeInTheDocument()
+  // Only looking at it again doesn't make it unfinished
+  await reopen()
+  await press('Close this workout')
+  expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
+})
+
+test("finishing early is finishing too: the rest of today's plan isn't offered again", async () => {
+  await savePlan(localDate())
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  await list()
+  await press('All 3 sets done: Bench Press')
+  await within(await list()).findByText('3 sets to go.')
+  await press('Pause this workout')
+  expect(await screen.findByRole('heading', { name: 'Planned for today' })).toBeInTheDocument()
+  await press('Finish workout')
+  await press('Thanks!')
   expect(screen.queryByRole('heading', { name: 'Planned for today' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
 })
 
 test('another day can be done today, from the Plan screen', async () => {
