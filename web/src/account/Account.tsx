@@ -2,15 +2,20 @@ import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { askForCode, readAccount, signIn, signOut } from '../data/account/account'
 import { readWaitingCode, saveWaitingCode } from '../data/account/waitingCode'
+import { serverAddress } from '../data/account/serverAddress'
+import { keyServer } from '../data/key/keyServer'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
 import CodeForm from './CodeForm'
 import EmailForm from './EmailForm'
+import RecoveryKey from './RecoveryKey'
+import { useAsk } from './useAsk'
 import { forgetSignInLink } from './useSignInLink'
 
 /** What to say for each way the server says no. */
 const REFUSALS: Partial<Record<number, TextKey>> = { 400: 'account.wrongEmail', 401: 'account.wrongCode', 429: 'account.tooMany' }
+const problemOf = (error: unknown): TextKey => (error instanceof ServerRefusal ? REFUSALS[error.status] : undefined) ?? 'account.unreachable'
 
 /**
  * Signing in and out. Only for a build with a server (serverAddress).
@@ -23,8 +28,8 @@ export default function Account({ linkToken }: { linkToken: string | undefined }
   const [email, setEmail] = useState<string | null>()
   const [waiting, setWaiting] = useState(readWaitingCode)
   const [typedEmail, setTypedEmail] = useState(waiting?.email ?? '')
-  const [problem, setProblem] = useState('')
-  const [isBusy, setIsBusy] = useState(false)
+  const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
+  const [server] = useState(() => keyServer(serverAddress() ?? ''))
   const [tries, setTries] = useState(0)
 
   useEffect(() => {
@@ -33,22 +38,8 @@ export default function Account({ linkToken }: { linkToken: string | undefined }
       found => { if (isMounted) { setProblem(''); setEmail(found) } },
       () => { if (isMounted) setProblem(t('account.unreachable')) })
     return () => { isMounted = false }
-  }, [tries])
+  }, [tries, setProblem])
 
-  /** Ask the server something, once at a time, and say what went wrong if it did. */
-  const ask = async (question: () => Promise<void>): Promise<void> => {
-    if (isBusy) return
-    setIsBusy(true)
-    setProblem('')
-    try {
-      await question()
-    } catch (error) {
-      const refusal = error instanceof ServerRefusal ? REFUSALS[error.status] : undefined
-      setProblem(t(refusal ?? 'account.unreachable'))
-    } finally {
-      setIsBusy(false)
-    }
-  }
   const wait = (code: typeof waiting): void => {
     saveWaitingCode(code)
     setWaiting(code)
@@ -78,6 +69,7 @@ export default function Account({ linkToken }: { linkToken: string | undefined }
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
+        <RecoveryKey key={email} server={server} />
         <p className="text-sm text-muted">{t('account.notSynced')}</p>
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
