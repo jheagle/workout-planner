@@ -45,6 +45,8 @@ describe('the database keeps accounts apart on its own', () => {
   test.each([
     ['change an entry', "update entries set data = '\\x00'"],
     ['remove an entry', 'delete from entries'],
+    ['change a locked key', "update recovery_locks set data = sha256('x') || '\\x00000000000000000000000000000000'"],
+    ['remove a locked key', 'delete from recovery_locks'],
     ['remove an account', 'delete from accounts'],
     ['add an account', "insert into accounts (id, email) values (gen_random_uuid(), 'new@example.com')"],
     ['change its email address', "update accounts set email = 'new@example.com'"],
