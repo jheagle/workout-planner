@@ -17,12 +17,14 @@ type Loaded = { exercises: LoggingExercise[], filters: ExerciseFilters, entries:
 
 /**
  * Today's workout by type, and the form to log it.
+ * @param props.version - A new number reads the data again, and keeps what's in the form.
  * @param props.onChanged - Called after a line is saved, changed or removed, or an exercise is added.
  * @param props.started - The planned or past day being done, if any.
  * @param props.onStart - Do a planned or past day, or stop doing one.
  * @param props.rest - The rest that starts after each line.
  */
-export default function WorkoutGroups({ onChanged, started, onStart, rest }: {
+export default function WorkoutGroups({ version = 0, onChanged, started, onStart, rest }: {
+  version?: number,
   onChanged?: () => void,
   started?: StartedWorkout | undefined,
   onStart: (workout: StartedWorkout | undefined) => void,
@@ -39,7 +41,7 @@ export default function WorkoutGroups({ onChanged, started, onStart, rest }: {
       () => { if (isMounted) setFailed(true) }
     )
     return () => { isMounted = false }
-  }, [today])
+  }, [today, version])
 
   if (failed) return <p role="alert">{t('log.loadFailed')}</p>
   if (!loaded) return <p>{t('log.loading')}</p>
@@ -62,6 +64,7 @@ export default function WorkoutGroups({ onChanged, started, onStart, rest }: {
     type={type}
     exercises={loaded.exercises}
     filters={loaded.filters}
+    version={version}
     started={started}
     onStart={onStart}
     rest={rest}

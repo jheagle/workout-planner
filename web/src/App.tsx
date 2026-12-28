@@ -25,6 +25,7 @@ import SwipeScreens from './screens/SwipeScreens'
 import TopBar from './screens/TopBar'
 import { useScreen } from './screens/useScreen'
 import { useToday } from './screens/useToday'
+import { useSync } from './sync/useSync'
 import { t } from './text/t'
 import YourData from './yourData/YourData'
 
@@ -62,6 +63,12 @@ export default function App() {
 
   const rest = useRest()
 
+  const [syncVersion, setSyncVersion] = useState(0)
+  const sync = useSync(() => {
+    setSyncVersion(version => version + 1)
+    dataChanged()
+  })
+
   // On a new day, yesterday's workout is over, and the plan and the charts start from today
   const today = useToday()
   const [shownDay, setShownDay] = useState(today)
@@ -83,13 +90,13 @@ export default function App() {
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
         plan: <PlanScreen version={dataVersion} onStart={date => { start({ from: 'plan', date }) }} />,
-        today: <WorkoutGroups key={logVersion} onChanged={dataChanged} started={started} onStart={start} rest={rest} />,
+        today: <WorkoutGroups key={logVersion} version={syncVersion} onChanged={dataChanged} started={started} onStart={start} rest={rest} />,
         progress: <ProgressCharts version={dataVersion} onAgain={date => { start({ from: 'past', date }) }} />
       }} />
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">
           {/* First, so a sign-in link opens right at its button */}
-          {serverAddress() && <Account linkToken={signInToken} />}
+          {serverAddress() && <Account linkToken={signInToken} sync={sync} />}
           <div className="card grid gap-4"><UnitSelector /><RestSelector /></div>
           <OwnExercises version={dataVersion} onChanged={reloadLog} />
           <Backup onRestored={reloadLog} />

@@ -26,6 +26,8 @@ import { t } from '../text/t'
 import DailyTip from '../tips/DailyTip'
 
 type WorkoutGroupProps = {
+  /** A new number reads the plan again. */
+  version: number,
   type: WorkoutType,
   exercises: LoggingExercise[],
   /** What the exercise list can be filtered by. */
@@ -46,7 +48,7 @@ type WorkoutGroupProps = {
 }
 
 /** One type of workout: what's logged today, then the form to add to it. */
-export default function WorkoutGroup({ type, exercises, filters, entries, onSaved, onUpdated, onRemoved, onAddExercise, started, onStart, rest }: WorkoutGroupProps): ReactNode {
+export default function WorkoutGroup({ version, type, exercises, filters, entries, onSaved, onUpdated, onRemoved, onAddExercise, started, onStart, rest }: WorkoutGroupProps): ReactNode {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [problem, setProblem] = useState('')
@@ -141,6 +143,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     <p role="alert" className="font-semibold empty:-mt-4">{problem}</p>
     {/* Plans are all strength for now */}
     <PlannedWorkout
+      version={version}
       started={started}
       isFinished={isFinished}
       logged={new Map([...doneFor].map(([planned, lines]) => [planned, { name: nameOf(lines.at(-1)?.exercise_id ?? planned), lines }]))}

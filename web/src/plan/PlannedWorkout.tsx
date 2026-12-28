@@ -16,6 +16,8 @@ import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
 
 type PlannedWorkoutProps = {
+  /** A new number reads the plan again. */
+  version: number,
   /** The planned or past day being done; without one, it only offers today's plan. */
   started: StartedWorkout | undefined,
   /** Whether today's workout is finished. Then today's plan isn't offered, also when some of it was skipped. */
@@ -41,7 +43,7 @@ type PlannedWorkoutProps = {
 }
 
 /** A planned day, or a past one to do again, as a list to tick off while training, set by set. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ started, isFinished, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ version, started, isFinished, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
   const [toDo, setToDo] = useState<WorkoutToDo>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -66,7 +68,7 @@ export default function PlannedWorkout({ started, isFinished, logged, onStart, o
       () => { if (isMounted) found(undefined) }
     )
     return () => { isMounted = false }
-  }, [from, date])
+  }, [from, date, version])
 
   const isRead = toDo?.date === date && toDo.from === from
   const exercises = isRead ? toDo.exercises : []

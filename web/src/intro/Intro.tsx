@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { serverAddress } from '../data/account/serverAddress'
 import UnitSelector from '../components/UnitSelector'
 import { t } from '../text/t'
 import { tNodes } from '../text/tNodes'
@@ -55,7 +56,7 @@ export default function Intro({ onClose, onRestore }: IntroProps): ReactNode {
     basics: () => <>
       {title(t('intro.basics.title'))}
       <UnitSelector />
-      <p>{t('intro.basics.text')}</p>
+      <p>{t(serverAddress() ? 'intro.basics.withAccount' : 'intro.basics.text')}</p>
     </>,
     log: () => <>
       {title(t('intro.log.title'))}
