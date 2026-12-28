@@ -143,6 +143,7 @@ the app's own site. The live build has none, so nothing shows. Before that chang
 - The server's backups have to let go of a deleted account within 30 days (WP-36), and the privacy page has to say so.
 - The privacy page and the intro already say what's different in a build with accounts. Read them again before it goes live: the
   page about who hosts the app depends on where that is.
+- The Account card says it's an unfinished test version, in every build with accounts. Take that out last.
 
 Settings then has an Account card (`src/account/`): an email address, then the code from the email. The app remembers that it waits
 for a code, since phones often close it while someone looks at their email. A sign-in link's token is taken out of the address at

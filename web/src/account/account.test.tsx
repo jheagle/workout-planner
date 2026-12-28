@@ -57,6 +57,7 @@ test('there is nothing about accounts in a build without a server, and nothing i
   act(() => { window.location.hash = 'settings' })
   expect(await screen.findByRole('heading', { name: 'Backup' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Account' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Unfinished test version')).not.toBeInTheDocument()
   expect(vi.mocked(fetch).mock.calls.filter(([url]) => typeof url === 'string' && url.includes('session'))).toEqual([])
 })
 
@@ -82,6 +83,17 @@ test('sign in with the emailed code, also after the app was closed meanwhile, an
   // The used code isn't waited for any more
   expect(await screen.findByLabelText('Email address')).toBeInTheDocument()
   expect(account).toBeNull()
+})
+
+test('it says that this is an unfinished test version, before and after signing in', async () => {
+  const { unmount } = render(<App />)
+  await screen.findByLabelText('Email address')
+  expect(screen.getByRole('note')).toHaveTextContent(/^Unfinished test version.*Don't enter anything confidential/)
+  unmount()
+  account = 'ann@example.com'
+  render(<App />)
+  await screen.findByText('Signed in as ann@example.com.')
+  expect(screen.getByRole('note')).toBeInTheDocument()
 })
 
 test('a code is not waited for longer than it works', async () => {

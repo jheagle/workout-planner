@@ -109,6 +109,11 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
 
   return <section aria-labelledby={`${id}-title`} className="card grid gap-3">
     <h2 id={`${id}-title`} className="text-lg font-semibold">{t('account.title')}</h2>
+    {/* Take this out when real accounts open (web/README.md, "Accounts") */}
+    <div role="note" className="rounded-xl bg-tint p-4">
+      <p className="font-semibold">{t('account.testTitle')}</p>
+      <p>{t('account.testAbout')}</p>
+    </div>
     <p role="status" className="empty:hidden">{isDeleted && t('account.deleted')}</p>
     {content()}
     <p role="alert" className="font-semibold">{problem}</p>
