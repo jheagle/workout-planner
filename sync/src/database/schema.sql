@@ -1,6 +1,6 @@
 -- The sync server's tables. It stores sealed entries it has no key for (WP/security-design, D4).
 -- Run by the owner of the database (applySchema). The server itself signs in as a member of sync_app, which can't
--- change the tables, and can't change or remove an entry or a locked key.
+-- change the tables, and can't change or remove an entry or a locked key, except by deleting the whole account.
 
 do $$ begin
   create role sync_app nologin;
@@ -158,5 +158,17 @@ begin
   end if;
 end $$;
 
-revoke execute on function add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
-grant execute on function add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
+-- Delete the account set by asAccount, with everything kept for it. A function, so the server can remove a whole account but
+-- not one entry of it, which the devices would only notice as a gap
+create or replace function delete_own_account() returns void
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  found_email text;
+begin
+  -- The other tables refer to it, and go with it. The links only have the address
+  delete from accounts where id = nullif(current_setting('sync.account', true), '')::uuid returning accounts.email into found_email;
+  delete from sign_in_links as links where links.email = found_email;
+end $$;
+
+revoke execute on function delete_own_account, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
+grant execute on function delete_own_account, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;

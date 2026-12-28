@@ -20,6 +20,7 @@ host (WP-36), so there's nothing to start.
 | `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
+| `DELETE /account` | Deletes the account and everything kept for it, and signs all its devices out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
 different entry under a stored one, or a second key, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
@@ -60,13 +61,23 @@ app's own requests (`src/sessions/sessionCookie.ts`). The database keeps only th
 in. A session ends after 30 days without use, and after 180 days in any case (`src/sessions/lifetimes.ts`). A stolen one
 gets sealed entries, not what's in them.
 
+## Deleting an account
+
+`DELETE /account` removes the account's row, and everything that refers to it goes with it: entries, the locked key and the
+sessions of every device. The sign-in links of its address go too. The server can only remove a whole account
+(`delete_own_account` in `src/database/schema.sql`), never one entry. What's on the devices stays there, so a stolen sign-in
+that deletes the account doesn't take anyone's workouts. The same address can start again with a new, empty account.
+
+`src/account/deleteAccount.test.ts` looks for the account in every table, so a new table can't be forgotten. The backups have to
+let go of it as well: within 30 days (WP-36).
+
 ## How accounts are kept apart
 
 1. The account comes from the session, never from the request.
 2. Every query names the account.
 3. Postgres checks again (row-level security in `src/database/schema.sql`): a query that forgets the account finds nothing.
    For that, the server must sign in as a member of `sync_app`, never as the owner. That role can add entries, but not
-   change or remove them. A session's row is open only to its own token and its own account. Accounts are made, and sign-in
+   change or remove them, other than with their whole account. A session's row is open only to its own token and its own account. Accounts are made, and sign-in
    links kept and used, only by a few functions that run as the owner.
 
 ## Working on it

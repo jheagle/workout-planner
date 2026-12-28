@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Pool } from 'pg'
+import { deleteAccount } from '../account/deleteAccount.ts'
 import { addEntries } from '../entries/addEntries.ts'
 import { limits } from '../entries/limits.ts'
 import { listEntries } from '../entries/listEntries.ts'
@@ -79,9 +80,15 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
-  if (pathname !== '/entries' && pathname !== '/key') throw new Refused(404, 'Not found')
+  if (!['/entries', '/key', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
   const account = token && await findSession(pool, token)
   if (!account) throw new Refused(401, 'Sign in first')
+  if (pathname === '/account') {
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only DELETE')
+    await deleteAccount(pool, account)
+    response.setHeader('set-cookie', sessionCookie(null))
+    return {}
+  }
   if (pathname === '/key') {
     if (request.method === 'POST') {
       await addRecoveryLock(pool, account, parseRecoveryLock(await readBody(request, signInLimits.body)))
@@ -113,7 +120,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, `POST /key` and `GET /key` keep and give the account's locked data key, and `DELETE /session` signs the device out. Not listening yet.
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet.
  */
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15) }

@@ -21,5 +21,8 @@ export const askForCode = async (email: string): Promise<string> =>
 export const signIn = async (proof: { token: string } | { request: string, code: string }): Promise<string> =>
   (await postToServer(session(), proof) as { email: string }).email
 
+/** Delete the account and everything the server keeps for it. This signs all its devices out. What's on them stays. */
+export const deleteAccount = async (): Promise<void> => { await askServer(`${serverAddress() ?? ''}/account`, { method: 'DELETE' }) }
+
 /** Sign this device out. It goes on when the page is closed or loaded again meanwhile. */
 export const signOut = async (): Promise<void> => { await askServer(session(), { method: 'DELETE', keepalive: true }) }
