@@ -1,5 +1,6 @@
 import { showCode } from './code.ts'
 import { limits } from './limits.ts'
+import { signInHtml } from './signInHtml.ts'
 import type { Mail } from './types.ts'
 
 /**
@@ -10,19 +11,23 @@ import type { Mail } from './types.ts'
  * @param token - What the link proves. After the "#", so a browser never sends it along with a page's address.
  * @param code - The code that goes with it.
  */
-export const signInMail = (to: string, app: string, token: string, code: string): Mail => ({
-  to,
-  subject: 'Sign in to Relevo Fit',
-  text: `To sign in to Relevo Fit, type this code where you asked for it:
+export const signInMail = (to: string, app: string, token: string, code: string): Mail => {
+  const link = new URL(`/#sign-in=${token}`, app).href
+  return {
+    to,
+    subject: 'Sign in to Relevo Fit',
+    html: signInHtml(link, showCode(code)),
+    text: `To sign in to Relevo Fit, type this code where you asked for it:
 
 ${showCode(code)}
 
 Or open this link, if you use it in a browser:
 
-${new URL(`/#sign-in=${token}`, app).href}
+${link}
 
 They work once, for ${String(limits.minutes)} minutes.
 
 Didn't ask for this? Then you can ignore it, and don't share the code or the link with anyone: they let someone in.
 `
-})
+  }
+}

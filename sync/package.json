@@ -5,6 +5,9 @@
   "description": "Stores each account's encrypted entries and hands them to its other devices. It can't read them.",
   "type": "module",
   "scripts": {
+    "start": "node src/start/server.ts",
+    "mail:mock": "node src/mock/signInMail.ts",
+    "setup": "node src/database/setUp.ts",
     "db": "docker run --rm -d --name workout-planner-sync-test -e POSTGRES_PASSWORD=test -p 127.0.0.1:54329:5432 --tmpfs /var/lib/postgresql postgres:18-alpine",
     "db:stop": "docker stop workout-planner-sync-test",
     "test": "vitest run",
