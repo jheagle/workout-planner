@@ -5,6 +5,9 @@ import { addEntries } from '../entries/addEntries.ts'
 import { limits } from '../entries/limits.ts'
 import { listEntries } from '../entries/listEntries.ts'
 import { readEntries } from '../entries/readEntries.ts'
+import { addRecoveryLock } from '../key/addRecoveryLock.ts'
+import { findRecoveryLock } from '../key/findRecoveryLock.ts'
+import { parseRecoveryLock } from '../key/parseRecoveryLock.ts'
 import { createSession } from '../sessions/createSession.ts'
 import { endSession } from '../sessions/endSession.ts'
 import { findSession } from '../sessions/findSession.ts'
@@ -76,9 +79,18 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
-  if (pathname !== '/entries') throw new Refused(404, 'Not found')
+  if (pathname !== '/entries' && pathname !== '/key') throw new Refused(404, 'Not found')
   const account = token && await findSession(pool, token)
   if (!account) throw new Refused(401, 'Sign in first')
+  if (pathname === '/key') {
+    if (request.method === 'POST') {
+      await addRecoveryLock(pool, account, parseRecoveryLock(await readBody(request, signInLimits.body)))
+      return {}
+    }
+    if (request.method !== 'GET') throw new Refused(405, 'Only GET and POST')
+    const lock = await findRecoveryLock(pool, account)
+    return { account, lock: lock && { iv: lock.iv.toString('base64'), data: lock.data.toString('base64') } }
+  }
   if (request.method === 'POST') {
     return { last: await addEntries(pool, account, readEntries(await readBody(request, limits.body))) }
   }
@@ -101,7 +113,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, and `DELETE /session` signs the device out. Not listening yet.
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, and `DELETE /session` signs the device out. Not listening yet.
  */
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15) }

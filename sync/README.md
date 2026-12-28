@@ -14,18 +14,29 @@ host (WP-36), so there's nothing to start.
 |---|---|
 | `POST /entries` | `{ "entries": [{ "device", "number", "iv", "data" }] }`, iv and data in base64. Answers `{ "last": <place> }`. All are stored, or none. Sending the same ones again is fine |
 | `GET /entries?after=<place>&limit=<n>` | `{ "entries": [{ "place", "device", "number", "iv", "data" }], "more" }`, in the order they arrived. Ask again from the last place while `more` is true |
+| `GET /key` | `{ "account", "lock": { "iv", "data" } }`: the account's data key, locked with its recovery key, or null when it has none yet. The lock only opens together with the account's id |
+| `POST /key` | `{ "iv", "data" }`. Keeps the first one. Answers `{}`, also when the same one is sent again |
 | `POST /sign-in` | `{ "email" }`. Emails a link and a code to sign in with. Answers `{ "request" }`, which the code needs. It's the same with and without an account |
 | `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
 
-An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers or a
-different entry under a stored one, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
+An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
+different entry under a stored one, or a second key, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
 
 ## What the server can see
 
 Each account's email address. Which account an entry belongs to, which device wrote it (a random id), its number, its size and when it arrived. Also
 when each device signed in, and about which day it was last used. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
+
+## The data key
+
+Everything in an account is sealed with one key, made on its first device. A second device needs the same one, so the first
+sends it here, locked with the recovery key. That's a long code shown once at sign-up, which only the user has. The server
+never gets the code or the open key, so nobody here can open the data, and a lost code can't be made again.
+
+The first one sent stays: the database lets the server add a locked key, but not change or remove one. So a stolen sign-in
+can't put another in its place, and when two devices make a key at once, the second is told to use the first one's.
 
 ## Signing in
 
