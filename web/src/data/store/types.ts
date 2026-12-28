@@ -63,7 +63,8 @@ export type UserStore = StoreView & {
   save: (edits: readonly Edit[] | ((now: StoreView) => readonly Edit[])) => Promise<void>,
   /**
    * Send this device's new changes and get the other devices'. Saving goes on as usual in the meantime.
+   * @param onNews - Called when the data here changed, by another device or tab. Also when the rest fails after it.
    * @throws When the server can't be reached, or sends something that doesn't fit. Nothing is lost: try again later.
    */
-  sync: (server: SyncServer) => Promise<void>
+  sync: (server: SyncServer, onNews?: () => void) => Promise<void>
 }

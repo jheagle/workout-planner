@@ -21,8 +21,9 @@ const problemOf = (error: unknown): TextKey => {
  * What a signed-in device still has to do before its data can go to the account: make a recovery key, or enter the one
  * from another device.
  * @param props.server - Where the locked key is kept. Keep it the same object: a new one asks again.
+ * @param props.onReady - Called when this device just got the account's key.
  */
-export default function RecoveryKey({ server }: { server: KeyServer }): ReactNode {
+export default function RecoveryKey({ server, onReady }: { server: KeyServer, onReady?: () => void }): ReactNode {
   const [state, setState] = useState<KeyState>()
   const [tries, setTries] = useState(0)
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
@@ -48,10 +49,15 @@ export default function RecoveryKey({ server }: { server: KeyServer }): ReactNod
       }
     }
     setState('ready')
+    onReady?.()
   }
   const join = async (recoveryKey: string): Promise<void> => {
-    if (await joinAccount(recoveryKey, server)) setState('ready')
-    else setProblem(t('key.wrong'))
+    if (!await joinAccount(recoveryKey, server)) {
+      setProblem(t('key.wrong'))
+      return
+    }
+    setState('ready')
+    onReady?.()
   }
 
   const content = (): ReactNode => {

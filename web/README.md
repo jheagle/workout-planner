@@ -140,8 +140,9 @@ with it. The muscles are in the exercise's own record: the main one counts for w
 A build only has accounts when it's told where the sync server is: `VITE_SYNC_SERVER=/sync npm run build`. The server has to be on
 the app's own site. The live build has none, so nothing shows. Before that changes:
 
-- The data has to sync (WP-34). Signing in and making a recovery key moves nothing yet.
-- The privacy page says there's no account. It has to say what the server sees instead (`sync/README.md`).
+- Someone has to be able to delete their account and what the server keeps for it (WP-54).
+- The privacy page and the intro already say what's different in a build with accounts. Read them again before it goes live: the
+  page about who hosts the app depends on where that is.
 
 Settings then has an Account card (`src/account/`): an email address, then the code from the email. The app remembers that it waits
 for a code, since phones often close it while someone looks at their email. A sign-in link's token is taken out of the address at
@@ -159,6 +160,17 @@ able to read it: the server only keeps it locked with the recovery key, 55 lette
 - A typo is noticed before anything is tried. A lost recovery key can't be made again by anyone: the data is then only on the
   devices that have it, and in backups.
 - Do this before the first sync: changes encrypted with another key don't open on the other devices.
+
+### Syncing
+
+`src/data/sync/autoSync.ts` syncs when the app opens or is opened again, two seconds after a save, and when the connection comes
+back. Without one it tries again after 1, 2, 4 and at most 16 minutes. `src/sync/useSync.ts` runs it for the whole app, and the
+Account card shows how it's going, with "Sync now".
+
+- Each time it first checks that this device has the key of the account that's signed in. If not, nothing is sent or received.
+- What comes from another device shows up on the screens by itself. What's typed in a form stays.
+- "Only sync by itself on Wi-Fi" only shows where the browser tells what the connection is: Chrome on Android does, iPhones don't.
+- Once the server says nobody is signed in, it asks nothing more until someone signs in or taps "Sync now".
 
 ### Backup
 

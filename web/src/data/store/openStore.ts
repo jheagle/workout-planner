@@ -65,7 +65,8 @@ export const openStore = async (): Promise<UserStore> => {
     read: table => view(state).read(table),
     knows: (table, _id) => view(state).knows(table, _id),
     save: edits => inTurn(() => saveNow(edits)),
-    sync: async server => {
+    sync: async (server, onNews) => {
+      const before = state.heads
       await inTurn(async () => {
         unlocked = await startSync(unlocked)
         state = (await loadLog(unlocked)).state
@@ -75,6 +76,9 @@ export const openStore = async (): Promise<UserStore> => {
       } finally {
         // What came before a failure is stored, and another tab may have got more
         await inTurn(async () => { state = (await loadLog(unlocked)).state })
+        // This device's own don't count: they're on the screen already
+        const isNews = [...state.heads].some(([device, { number }]) => device !== unlocked.device && number > (before.get(device)?.number ?? 0))
+        if (isNews) onNews?.()
       }
     }
   }

@@ -1,5 +1,6 @@
 import { moveOldEntries } from '../entries/moveOldEntries'
 import { openStore } from './openStore'
+import { tellSaved } from './watchSaves'
 import type { UserStore } from './types'
 
 let opened: Promise<UserStore> | undefined
@@ -12,7 +13,13 @@ export const userStore = (): Promise<UserStore> => {
   if (!opened) {
     const opening = openStore().then(async store => {
       await moveOldEntries(store)
-      return store
+      return {
+        ...store,
+        save: async (edits: Parameters<UserStore['save']>[0]) => {
+          await store.save(edits)
+          tellSaved()
+        }
+      }
     })
     opening.catch(() => { if (opened === opening) opened = undefined })
     opened = opening

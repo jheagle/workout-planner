@@ -7,6 +7,8 @@ import { keyServer } from '../data/key/keyServer'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
+import SyncStatus from '../sync/SyncStatus'
+import type { Sync } from '../sync/useSync'
 import CodeForm from './CodeForm'
 import EmailForm from './EmailForm'
 import RecoveryKey from './RecoveryKey'
@@ -21,8 +23,9 @@ const problemOf = (error: unknown): TextKey => (error instanceof ServerRefusal ?
  * Signing in and out. Only for a build with a server (serverAddress).
  * @param props.linkToken - From the sign-in link the app was opened with. It's only used after a tap: programs that check
  *   links in emails open them too.
+ * @param props.sync - How syncing is going.
  */
-export default function Account({ linkToken }: { linkToken: string | undefined }): ReactNode {
+export default function Account({ linkToken, sync }: { linkToken: string | undefined, sync: Sync }): ReactNode {
   const id = useId()
   // null: nobody. undefined: not known yet
   const [email, setEmail] = useState<string | null>()
@@ -48,6 +51,8 @@ export default function Account({ linkToken }: { linkToken: string | undefined }
     wait(undefined)
     forgetSignInLink()
     setEmail(who)
+    // Someone who signs in again has the key already
+    sync.run()
   }
 
   const content = (): ReactNode => {
@@ -69,8 +74,8 @@ export default function Account({ linkToken }: { linkToken: string | undefined }
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
-        <RecoveryKey key={email} server={server} />
-        <p className="text-sm text-muted">{t('account.notSynced')}</p>
+        <RecoveryKey key={email} server={server} onReady={sync.run} />
+        <SyncStatus sync={sync} />
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
         }}>{t('account.signOut')}</button>
