@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
-import { askForCode, readAccount, signIn, signOut } from '../data/account/account'
+import { askForCode, deleteAccount, readAccount, signIn, signOut } from '../data/account/account'
 import { readWaitingCode, saveWaitingCode } from '../data/account/waitingCode'
 import { serverAddress } from '../data/account/serverAddress'
+import { leaveAccount } from '../data/key/leaveAccount'
 import { keyServer } from '../data/key/keyServer'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
@@ -10,6 +11,7 @@ import { t } from '../text/t'
 import SyncStatus from '../sync/SyncStatus'
 import type { Sync } from '../sync/useSync'
 import CodeForm from './CodeForm'
+import DeleteAccount from './DeleteAccount'
 import EmailForm from './EmailForm'
 import RecoveryKey from './RecoveryKey'
 import { useAsk } from './useAsk'
@@ -34,6 +36,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
   const [server] = useState(() => keyServer(serverAddress() ?? ''))
   const [tries, setTries] = useState(0)
+  const [isDeleted, setIsDeleted] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -49,9 +52,18 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
   }
   const signedIn = (who: string): void => {
     wait(undefined)
+    setIsDeleted(false)
     forgetSignInLink()
     setEmail(who)
     // Someone who signs in again has the key already
+    sync.run()
+  }
+
+  const deleteAll = async (): Promise<void> => {
+    await deleteAccount()
+    setIsDeleted(true)
+    setEmail(null)
+    await leaveAccount()
     sync.run()
   }
 
@@ -79,6 +91,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
         }}>{t('account.signOut')}</button>
+        <DeleteAccount isBusy={isBusy} isSynced={sync.state === 'done'} onDelete={() => { void ask(deleteAll) }} />
       </>
     }
     if (waiting) {
@@ -96,6 +109,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
 
   return <section aria-labelledby={`${id}-title`} className="card grid gap-3">
     <h2 id={`${id}-title`} className="text-lg font-semibold">{t('account.title')}</h2>
+    <p role="status" className="empty:hidden">{isDeleted && t('account.deleted')}</p>
     {content()}
     <p role="alert" className="font-semibold">{problem}</p>
   </section>

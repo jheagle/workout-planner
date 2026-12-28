@@ -112,6 +112,20 @@ describe('the sync server', () => {
     expect((await fetch(`${address}/session`, { method: 'PUT' })).status).toBe(405)
   })
 
+  test('deleting the account takes its entries and signs all its devices out, and nobody else', async () => {
+    const eve = await database.addAccount()
+    ;[cookies.eve, cookies.evesPhone] = [await signIn(eve), await signIn(eve)]
+    await post({ entries: wire(makeEntries(randomUUID(), 1, 2)) }, 'eve')
+    const ask = (method: string, who: string) => fetch(`${address}/account`, { method, headers: { cookie: cookies[who] ?? '' } })
+    expect((await ask('GET', 'eve')).status).toBe(405)
+    expect((await ask('DELETE', 'nobody')).status).toBe(401)
+    expect((await get('/entries', 'evesPhone')).status).toBe(200)
+    const response = await ask('DELETE', 'eve')
+    expect([response.status, response.headers.get('set-cookie')]).toEqual([200, expect.stringMatching(/^__Host-session=; .*Max-Age=0;/)])
+    expect([(await get('/entries', 'eve')).status, (await get('/entries', 'evesPhone')).status, (await get('/entries', 'ann')).status]).toEqual([401, 401, 200])
+    expect((await database.owner.query('select 1 from entries where account = $1', [eve])).rowCount).toBe(0)
+  })
+
   test('a database failure tells the sender nothing, and only its code is reported', async () => {
     const reported: string[] = []
     const secret = 'the values that were sent'

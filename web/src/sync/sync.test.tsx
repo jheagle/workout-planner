@@ -28,12 +28,20 @@ let account: string
 let locks: Map<string, Lock>
 let entries: Entry[]
 let isDown: boolean
+let isSignedIn: boolean
 
 const server = (url: string, { method = 'GET', body }: RequestInit = {}): Promise<Response> => {
   if (isDown) return Promise.reject(new TypeError('Failed to fetch'))
   const { pathname, searchParams } = new URL(url, 'https://a.example')
   const sent = typeof body === 'string' ? JSON.parse(body) as Body : undefined
-  if (pathname === '/sync/session') return Promise.resolve(Response.json({ email: 'ann@example.com' }))
+  if (pathname === '/sync/session') return Promise.resolve(Response.json({ email: isSignedIn ? 'ann@example.com' : null }))
+  if (!isSignedIn) return Promise.resolve(Response.json({ error: 'Sign in first' }, { status: 401 }))
+  if (pathname === '/sync/account' && method === 'DELETE') {
+    locks.delete(account)
+    entries = []
+    isSignedIn = false
+    return Promise.resolve(Response.json({}))
+  }
   if (pathname === '/sync/key') {
     if (method === 'POST' && sent) locks.set(account, sent)
     return Promise.resolve(Response.json({ account, lock: locks.get(account) ?? null }))
@@ -62,6 +70,7 @@ beforeEach(() => {
   locks = new Map()
   entries = []
   isDown = false
+  isSignedIn = true
   vi.stubGlobal('IDBKeyRange', IDBKeyRange)
   vi.stubGlobal('fetch', vi.fn(server))
   vi.stubEnv('VITE_SYNC_SERVER', '/sync')
@@ -141,6 +150,49 @@ test("someone else signed in here gets nothing of this person's workouts", async
   goTo('settings')
   expect(await screen.findByText(/^The workouts on this device belong to another account/)).toBeInTheDocument()
   expect(entries).toEqual([])
+})
+
+test('deleting the account keeps the workouts here, and they can go to a new account', async () => {
+  await keepRecoveryKey(await writeRecoveryKey(), keyServer('/sync'))
+  await saveEntry(testEntry({ date: localDate(), sets: 4, reps: 6 }))
+  const { container } = render(<App />)
+  goTo('settings')
+  await card().findByText(/^Synced at/)
+  expect(entries).toHaveLength(1)
+  await userEvent.click(card().getByRole('button', { name: 'Delete my account' }))
+  expect(card().getByRole('heading', { name: 'Delete your account?' })).toHaveFocus()
+  expect(card().queryByText(/^This device may not have everything/)).not.toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+  await userEvent.click(card().getByRole('button', { name: 'Keep my account' }))
+  expect(entries).toHaveLength(1)
+
+  isDown = true
+  await userEvent.click(card().getByRole('button', { name: 'Delete my account' }))
+  await userEvent.click(card().getByRole('button', { name: 'Yes, delete my account' }))
+  expect(await card().findByText(/^Couldn't reach the server\. The rest/)).toBeInTheDocument()
+  isDown = false
+  await userEvent.click(card().getByRole('button', { name: 'Yes, delete my account' }))
+  expect(await card().findByText(/^Your account is deleted/)).toBeInTheDocument()
+  expect(card().getByLabelText('Email address')).toBeInTheDocument()
+  expect(entries).toEqual([])
+  cleanup()
+
+  // A new account, with the same device: everything goes there, from the start
+  account = BO
+  isSignedIn = true
+  await keepRecoveryKey(await writeRecoveryKey(), keyServer('/sync'))
+  expect(await syncAccount('/sync', () => undefined)).toBe(true)
+  expect(entries).toHaveLength(1)
+  render(<App />)
+  expect((await screen.findAllByText(/4 x 6/)).length).toBeGreaterThan(0)
+})
+
+test('it warns before deleting when this device may not have everything', async () => {
+  locks.set(ANN, { iv: '', data: '' })
+  render(<App />)
+  goTo('settings')
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  expect(card().getByText(/^This device may not have everything/)).toBeInTheDocument()
 })
 
 test('the privacy page and the intro tell about accounts only in a build that has them', async () => {

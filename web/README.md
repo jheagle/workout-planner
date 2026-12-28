@@ -140,7 +140,7 @@ with it. The muscles are in the exercise's own record: the main one counts for w
 A build only has accounts when it's told where the sync server is: `VITE_SYNC_SERVER=/sync npm run build`. The server has to be on
 the app's own site. The live build has none, so nothing shows. Before that changes:
 
-- Someone has to be able to delete their account and what the server keeps for it (WP-54).
+- The server's backups have to let go of a deleted account within 30 days (WP-36), and the privacy page has to say so.
 - The privacy page and the intro already say what's different in a build with accounts. Read them again before it goes live: the
   page about who hosts the app depends on where that is.
 
@@ -171,6 +171,10 @@ Account card shows how it's going, with "Sync now".
 - What comes from another device shows up on the screens by itself. What's typed in a form stays.
 - "Only sync by itself on Wi-Fi" only shows where the browser tells what the connection is: Chrome on Android does, iPhones don't.
 - Once the server says nobody is signed in, it asks nothing more until someone signs in or taps "Sync now".
+
+"Delete my account" in the Account card deletes everything the server keeps (`sync/README.md`), then `leaveAccount()` lets go of it
+on this device. The workouts stay, and can go to a new account. The account's other devices are signed out and keep theirs. To use
+one of those with a new account, its data first has to go through a backup.
 
 ### Backup
 
