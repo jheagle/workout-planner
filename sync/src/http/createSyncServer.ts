@@ -120,7 +120,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet.
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
  */
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15) }

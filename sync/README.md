@@ -4,9 +4,8 @@ Keeps each account's data in step between its devices, without being able to rea
 before it sends it (`web/src/data/store/seal.ts`); this server stores the sealed entries in order and hands them to the
 account's other devices. The design is in tm: `WP/security-design`, D4.
 
-**Not in use yet.** The app's sign-in screen is left out of its builds until there's a server (`VITE_SYNC_SERVER`,
-`web/README.md`), there's no email service to pass in as `sendMail` (HOST-2), and there's no
-host (WP-36), so there's nothing to start.
+**Not in use yet.** The app's sign-in screen is left out of the live build (`VITE_SYNC_SERVER`, `web/README.md`). The server
+can run as a test for people we list. It has no email service (HOST-4), and real accounts wait for a host of their own (WP-36).
 
 ## Requests
 
@@ -79,6 +78,34 @@ let go of it as well: within 30 days (WP-36).
    For that, the server must sign in as a member of `sync_app`, never as the owner. That role can add entries, but not
    change or remove them, other than with their whole account. A session's row is open only to its own token and its own account. Accounts are made, and sign-in
    links kept and used, only by a few functions that run as the owner.
+
+## Running it
+
+`compose.yaml` runs it next to a Postgres of its own. It needs a `.env` file in this folder, readable only by you
+(`chmod 600 .env`), which git ignores:
+
+| | |
+|---|---|
+| `OWNER_PASSWORD` | The database owner's, for the setup only. `openssl rand -hex 32` |
+| `SERVER_PASSWORD` | The server's own, made the same way. Not the same one |
+| `APP_ADDRESS` | Where the app is, for the link in the emails: `https://...` |
+| `TESTERS` | The email addresses that may sign in, with commas between them |
+
+```shell
+docker compose up -d --build --wait server
+```
+
+- **The setup** (`src/database/setUp.ts`) runs before each start. It makes what's missing in the database, and the server's own
+  role in it, then stops. The server never has the owner's password, and doesn't start when it's signed in as the owner.
+- **Emails aren't sent.** They're files in the server's memory, gone when it stops, and only for the addresses in `TESTERS`. The
+  others get the same answer and no email. To read them: `docker compose exec server sh -c 'cat /mail/*'`
+- **Nothing is open to the outside.** There are no ports, and the containers can't reach the internet. A proxy that joins the
+  network `workout-planner-internal` reaches it at `server:3200`. It has to serve it on the app's own site, take the `/sync` off the
+  address, and add the visitor's address to `X-Forwarded-For`.
+- `OWNER_PASSWORD` only counts when the database is first made. The other three can change: start it again after.
+- `docker compose down` keeps the data. With `-v` it's deleted for good. There are no backups yet, so no real accounts.
+
+`npm run mail:mock` makes a page that shows how the sign-in email looks.
 
 ## Working on it
 

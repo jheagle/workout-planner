@@ -1,0 +1,91 @@
+# The sync server with a database of its own (README.md, "Running it"). Its secrets are in a .env file next to this one.
+name: workout-planner-sync
+
+x-locked: &locked
+  restart: unless-stopped
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 100
+
+services:
+  database:
+    <<: *locked
+    image: postgres:18-alpine
+    user: postgres
+    # Terse: an error's details can hold an email address
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_DB: sync
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?Set OWNER_PASSWORD in .env first (openssl rand -hex 32)}
+    volumes:
+      - database:/var/lib/postgresql
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=70,gid=70,mode=0775
+    networks:
+      - database
+    mem_limit: 512m
+    healthcheck:
+      # Over the network: while it's being made, it only listens on its socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "sync"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Makes the tables and the server's own sign-in, then stops. The only one here with the owner's password
+  setup:
+    <<: *locked
+    build: .
+    image: workout-planner-sync
+    restart: "no"
+    command: ["node", "src/database/setUp.ts"]
+    healthcheck:
+      disable: true
+    environment:
+      PGHOST: database
+      PGDATABASE: sync
+      PGUSER: postgres
+      PGPASSWORD: ${OWNER_PASSWORD}
+      SERVER_PASSWORD: ${SERVER_PASSWORD:?Set SERVER_PASSWORD in .env first (openssl rand -hex 32)}
+    networks:
+      - database
+    mem_limit: 256m
+    depends_on:
+      database:
+        condition: service_healthy
+
+  server:
+    <<: *locked
+    image: workout-planner-sync
+    environment:
+      PGHOST: database
+      PGDATABASE: sync
+      PGUSER: sync_server
+      PGPASSWORD: ${SERVER_PASSWORD}
+      APP_ADDRESS: ${APP_ADDRESS:?Set APP_ADDRESS in .env first, where the app is}
+      TESTERS: ${TESTERS:?Set TESTERS in .env first, the email addresses that may sign in}
+      MAIL_FOLDER: /mail
+    tmpfs:
+      # In memory only, and only for the server's own user
+      - /mail:uid=1000,gid=1000,mode=0700,size=1m
+    networks:
+      - database
+      - proxy
+    mem_limit: 256m
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+networks:
+  # Neither has a way out to the internet, and there are no ports. Nothing else joins the first; the proxy joins the second
+  database:
+    internal: true
+  proxy:
+    name: workout-planner-internal
+    internal: true
+
+volumes:
+  database:

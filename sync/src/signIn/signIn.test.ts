@@ -7,6 +7,7 @@ import { hashToken } from '../sessions/hashToken.ts'
 import { testDatabase } from '../test/testDatabase.ts'
 import type { TestDatabase } from '../test/testDatabase.ts'
 import { limits } from './limits.ts'
+import { signInMail } from './signInMail.ts'
 import type { Mail } from './types.ts'
 
 let database: TestDatabase
@@ -235,4 +236,13 @@ describe('signing in by email', () => {
     expect([response.status, await response.json()]).toEqual([500, { error: 'Something went wrong' }])
     expect(report.mock.calls).toEqual([['EMAIL_DOWN']])
   })
+})
+
+test('the page in the email says the same as its text, and loads nothing', () => {
+  const { text, html } = signInMail('ann@example.com', 'https://app.example', 'a'.repeat(43), 'KTRW4M7P')
+  const link = `https://app.example/#sign-in=${'a'.repeat(43)}`
+  const words = (from: string) => from.replace(/<head>[\s\S]*<\/head>|<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim()
+  expect(html).toContain(`<a href="${link}">`)
+  expect(words(html)).toBe(words(text).replace('open this link, if you use it in a browser: ' + link, 'open this link, if you use it in a browser.'))
+  expect(html).not.toMatch(/<(img|script|link)|url\(/)
 })
