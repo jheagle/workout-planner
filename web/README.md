@@ -140,7 +140,7 @@ with it. The muscles are in the exercise's own record: the main one counts for w
 A build only has accounts when it's told where the sync server is: `VITE_SYNC_SERVER=/sync npm run build`. The server has to be on
 the app's own site. The live build has none, so nothing shows. Before that changes:
 
-- Someone has to be able to delete their account and what the server keeps for it (WP-38).
+- Someone has to be able to delete their account and what the server keeps for it (WP-54).
 - The privacy page and the intro already say what's different in a build with accounts. Read them again before it goes live: the
   page about who hosts the app depends on where that is.
 
