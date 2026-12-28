@@ -72,8 +72,11 @@ services:
       # In memory only, and only for the server's own user
       - /mail:uid=1000,gid=1000,mode=0700,size=1m
     networks:
-      - database
-      - proxy
+      database:
+      proxy:
+        # The proxy is on other apps' networks too, where "server" could be anyone
+        aliases:
+          - workout-planner-sync
     mem_limit: 256m
     depends_on:
       setup:

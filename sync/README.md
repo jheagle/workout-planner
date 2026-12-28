@@ -100,10 +100,11 @@ docker compose up -d --build --wait server
 - **Emails aren't sent.** They're files in the server's memory, gone when it stops, and only for the addresses in `TESTERS`. The
   others get the same answer and no email. To read them: `docker compose exec server sh -c 'cat /mail/*'`
 - **Nothing is open to the outside.** There are no ports, and the containers can't reach the internet. A proxy that joins the
-  network `workout-planner-internal` reaches it at `server:3200`. It has to serve it on the app's own site, take the `/sync` off the
+  network `workout-planner-internal` reaches it at `workout-planner-sync:3200`. It has to serve it on the app's own site, take the `/sync` off the
   address, and add the visitor's address to `X-Forwarded-For`.
 - `OWNER_PASSWORD` only counts when the database is first made. The other three can change: start it again after.
 - `docker compose down` keeps the data. With `-v` it's deleted for good. There are no backups yet, so no real accounts.
+- `HOSTING.md` has the steps to put it on a server, with the proxy's settings.
 
 `npm run mail:mock` makes a page that shows how the sign-in email looks.
 
