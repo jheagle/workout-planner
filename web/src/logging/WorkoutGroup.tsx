@@ -12,6 +12,7 @@ import { saveEntry } from '../data/entries/saveEntry'
 import { updateEntry } from '../data/entries/updateEntry'
 import { nextSet } from '../../../core/src/plan/nextSet'
 import type { ExerciseToDo } from '../../../core/src/plan/exercisesToDo'
+import { readFinishedDay, saveFinishedDay } from '../data/plan/finishedDay'
 import type { StartedWorkout } from '../data/plan/startedWorkout'
 import Celebration from '../celebration/Celebration'
 import { nextCelebration } from '../celebration/nextCelebration'
@@ -52,9 +53,19 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
   /** Whether a planned day is showing; not known until the plan is read. */
   const [isPlanned, setIsPlanned] = useState<boolean>()
   const [celebration, setCelebration] = useState<number>()
+  const [finishedDay, setFinishedDay] = useState(readFinishedDay)
+  /** The workout is finished, so it's closed too, also when the app is opened again later. */
   const celebrate = (): void => {
     rest.stop()
+    saveFinishedDay(true)
+    setFinishedDay(localDate())
+    onStart(undefined)
     setCelebration(nextCelebration())
+  }
+  /** Something more was logged: it can be finished again. */
+  const goOn = (): void => {
+    saveFinishedDay(false)
+    setFinishedDay(null)
   }
   /** The exercise in the form with changed numbers, if they aren't saved. */
   const [unsaved, setUnsaved] = useState<LoggingExercise>()
@@ -66,6 +77,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     celebrate()
   }
   const today = localDate()
+  const isFinished = finishedDay === today
   const todayEntries = entries.filter(({ date }) => date === today)
   // Workouts from before the app aren't entries, but they do give an exercise its last session
   const isNew = todayEntries.length === entries.length && !exercises.some(({ lastSession }) => lastSession)
@@ -84,7 +96,9 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
 
   const log = async (exerciseId: ExerciseId, line: LoggedLine, planned?: ExerciseId): Promise<void> => {
     const instead = planned === undefined || planned === exerciseId ? {} : { instead_of: planned }
-    onSaved(await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type, ...instead }))
+    const saved = await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type, ...instead })
+    goOn()
+    onSaved(saved)
     rest.start()
   }
 
@@ -98,7 +112,9 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     const last = lines.at(-1)
     const set = nextSet(planned, lines)
     if (last && isSameSet(last, set)) {
-      onUpdated(await updateEntry(last._id, { ...last, sets: countSets([last, set]) }))
+      const updated = await updateEntry(last._id, { ...last, sets: countSets([last, set]) })
+      goOn()
+      onUpdated(updated)
       rest.start()
     } else await log(last?.exercise_id ?? planned.exercise_id, set, planned.exercise_id)
   }
@@ -126,6 +142,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     {/* Plans are all strength for now */}
     <PlannedWorkout
       started={started}
+      isFinished={isFinished}
       logged={new Map([...doneFor].map(([planned, lines]) => [planned, { name: nameOf(lines.at(-1)?.exercise_id ?? planned), lines }]))}
       onStart={onStart}
       onFound={setIsPlanned}
@@ -166,7 +183,7 @@ export default function WorkoutGroup({ type, exercises, filters, entries, onSave
     {isStart && <ExampleEntries />}
     {!isStart && todayEntries.length === 0 && isPlanned === false && <DailyTip date={today} />}
     {/* A planned workout is finished with its last exercise */}
-    {todayEntries.length > 0 && !started && <button type="button" className="button-tint" onClick={finish}>{t('celebrate.finish')}</button>}
+    {todayEntries.length > 0 && !started && !isFinished && <button type="button" className="button-tint" onClick={finish}>{t('celebrate.finish')}</button>}
     {celebration !== undefined && <Celebration
       number={celebration}
       exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}

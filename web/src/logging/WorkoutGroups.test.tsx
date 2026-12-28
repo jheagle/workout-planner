@@ -28,6 +28,7 @@ const exercises: LoggingExercise[] = [
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
+  window.localStorage.removeItem('workoutPlanner.finishedDay')
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('en-US')
   vi.mocked(readLoggingExercises).mockResolvedValue(exercises)
 })
@@ -184,7 +185,7 @@ test("someone with only workouts from before the app isn't new", async () => {
   expect(screen.queryByRole('link', { name: "See what's ready" })).not.toBeInTheDocument()
 })
 
-test('a workout without a plan is finished with a button, with new words each time', async () => {
+test('a workout without a plan is finished with a button, once, until more is logged', async () => {
   window.localStorage.removeItem('workoutPlanner.celebrations')
   const { user } = await open()
   expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
@@ -198,7 +199,14 @@ test('a workout without a plan is finished with a button, with new words each ti
   await press(user, 'Thanks!')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Strength' })).toHaveFocus()
-  await press(user, 'Finish workout')
+  expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
+  // Also when the app is opened again
+  cleanup()
+  const { user: later } = await open('Bench Press')
+  expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
+  await press(later, 'Save')
+  await screen.findByText(/^Saved: Bench Press/)
+  await press(later, 'Finish workout')
   expect(screen.getByRole('dialog', { name: "That's a workout!" })).toBeInTheDocument()
 })
 
