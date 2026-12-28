@@ -140,12 +140,24 @@ with it. The muscles are in the exercise's own record: the main one counts for w
 A build only has accounts when it's told where the sync server is: `VITE_SYNC_SERVER=/sync npm run build`. The server has to be on
 the app's own site. The live build has none, so nothing shows. Before that changes:
 
-- The data has to sync, and a new device needs the key to read it (WP-34, WP-52). Signing in alone moves nothing yet.
+- The data has to sync, and the screens for the recovery key have to be there (WP-34, WP-52). Signing in alone moves nothing yet.
 - The privacy page says there's no account. It has to say what the server sees instead (`sync/README.md`).
 
 Settings then has an Account card (`src/account/`): an email address, then the code from the email. The app remembers that it waits
 for a code, since phones often close it while someone looks at their email. A sign-in link's token is taken out of the address at
 once, and only used after a tap, since programs that check emails open links too.
+
+### The recovery key (no screens yet)
+
+All of an account's devices use one data key. `src/data/key/` gets it from the first device to the next without the server being
+able to read it: the server only keeps it locked with the recovery key, 55 letters and digits that only the user has.
+
+- `findKeyState()` says what a signed-in device has to do. On the first one, show a `writeRecoveryKey()`, make sure it's saved, and
+  then `keepRecoveryKey()`. On another, ask for it and `joinAccount()`, then load the page again.
+- What was logged on a device before it joined is kept, and goes to the others with the next sync.
+- A typo is noticed before anything is tried. A lost recovery key can't be made again by anyone: the data is then only on the
+  devices that have it, and in backups.
+- Do this before the first sync: changes encrypted with another key don't open on the other devices.
 
 ### Backup
 
