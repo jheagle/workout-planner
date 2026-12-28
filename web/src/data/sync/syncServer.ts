@@ -1,15 +1,10 @@
 import type { UUID } from '../../../../core/src/records/types'
 import { askServer, postToServer } from './askServer'
+import { fromBase64 } from './fromBase64'
+import { toBase64 } from './toBase64'
 import type { PlacedChange, SyncServer } from './types'
 
 type Entry = { place: number, device: UUID, number: number, iv: string, data: string }
-
-const toBase64 = (bytes: Uint8Array): string => {
-  let text = ''
-  for (const byte of bytes) text += String.fromCharCode(byte)
-  return btoa(text)
-}
-const toBytes = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), character => character.charCodeAt(0))
 
 /**
  * The sync server at an address (sync/README.md has its requests). Who is asking comes from the sign-in's cookie.
@@ -25,7 +20,7 @@ export const syncServer = (address: string): SyncServer => ({
     const { entries, more } = await askServer(`${address}/entries?after=${String(after)}`) as { entries: Entry[], more: boolean }
     return {
       changes: entries.map(({ place, device, number, iv, data }): PlacedChange =>
-        ({ place, device, number, iv: toBytes(iv), data: toBytes(data).buffer })),
+        ({ place, device, number, iv: fromBase64(iv), data: fromBase64(data).buffer })),
       more
     }
   }

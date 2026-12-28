@@ -25,6 +25,8 @@ export type StoredDevice = {
   lock: CryptoKey,
   /** The key everything is encrypted with, itself encrypted with the lock. */
   dataKey: Sealed,
+  /** The account the data key belongs to, once it does (../key). Its other devices have the same one. */
+  account?: UUID,
   /** Only when its data is kept in step with other devices (../sync). */
   sync?: SyncPoint
 }
