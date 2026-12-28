@@ -135,6 +135,18 @@ with it. The muscles are in the exercise's own record: the main one counts for w
 - After 500 changes, the next opening replaces them with one snapshot.
 - Several tabs can save at once. A tab sees another's changes when it saves, or when it's opened again.
 
+### Accounts (not in the live app yet)
+
+A build only has accounts when it's told where the sync server is: `VITE_SYNC_SERVER=/sync npm run build`. The server has to be on
+the app's own site. The live build has none, so nothing shows. Before that changes:
+
+- The data has to sync, and a new device needs the key to read it (WP-34, WP-52). Signing in alone moves nothing yet.
+- The privacy page says there's no account. It has to say what the server sees instead (`sync/README.md`).
+
+Settings then has an Account card (`src/account/`): an email address, then the code from the email. The app remembers that it waits
+for a code, since phones often close it while someone looks at their email. A sign-in link's token is taken out of the address at
+once, and only used after a tap, since programs that check emails open links too.
+
 ### Backup
 
 The Backup section in Settings saves every table to a JSON file, and puts one back (`src/data/backup/`, with the format in

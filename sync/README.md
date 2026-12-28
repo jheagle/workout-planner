@@ -4,7 +4,8 @@ Keeps each account's data in step between its devices, without being able to rea
 before it sends it (`web/src/data/store/seal.ts`); this server stores the sealed entries in order and hands them to the
 account's other devices. The design is in tm: `WP/security-design`, D4.
 
-**Not in use yet.** The app has no sign-in screen, there's no email service to pass in as `sendMail` (HOST-2), and there's no
+**Not in use yet.** The app's sign-in screen is left out of its builds until there's a server (`VITE_SYNC_SERVER`,
+`web/README.md`), there's no email service to pass in as `sendMail` (HOST-2), and there's no
 host (WP-36), so there's nothing to start.
 
 ## Requests
@@ -15,6 +16,7 @@ host (WP-36), so there's nothing to start.
 | `GET /entries?after=<place>&limit=<n>` | `{ "entries": [{ "place", "device", "number", "iv", "data" }], "more" }`, in the order they arrived. Ask again from the last place while `more` is true |
 | `POST /sign-in` | `{ "email" }`. Emails a link and a code to sign in with. Answers `{ "request" }`, which the code needs. It's the same with and without an account |
 | `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
+| `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers or a
