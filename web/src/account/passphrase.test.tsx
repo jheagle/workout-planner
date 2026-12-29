@@ -127,7 +127,7 @@ test('the recovery key still works for someone with a passphrase, and they can g
 })
 
 test.each([
-  ['no passkey yet', [], false], ['one that opens the workouts', [true], false], ['one of each', [false, true], false], ['only one that signs in', [false], true]
+  ['no passkey yet', [], true], ['one that opens the workouts', [true], false], ['one of each', [false, true], true], ['only one that signs in', [false], true]
 ])('%s: whether a passphrase is offered', async (_, passkeys, isOffered) => {
   render(settings(passkeysThat(...passkeys)))
   await screen.findByRole('button', { name: 'Add a passkey' })

@@ -49,7 +49,8 @@ export default function Passkeys({ email, server, keys, passphrases }: { email: 
       setDone(text)
     })
   }
-  const isAnyUnlocking = passkeys.some(({ canUnlock }) => canUnlock)
+  // One that opens them on the phone doesn't help on a laptop that has another
+  const areAllUnlocking = passkeys.length > 0 && passkeys.every(({ canUnlock }) => canUnlock)
   return <><div className="grid gap-3 border-t border-rule pt-3">
     <h3 className="font-semibold">{t('passkey.title')}</h3>
     <p>{t('passkey.about')}</p>
@@ -74,5 +75,5 @@ export default function Passkeys({ email, server, keys, passphrases }: { email: 
     <p role="status" className="empty:hidden">{done && t(done)}</p>
     <p role="alert" className="font-semibold empty:hidden">{problem}</p>
   </div>
-  <Passphrase server={passphrases} isOffered={!canUsePasskeys() || (passkeys.length > 0 && !isAnyUnlocking)} /></>
+  <Passphrase server={passphrases} isOffered={!canUsePasskeys() || !areAllUnlocking} /></>
 }

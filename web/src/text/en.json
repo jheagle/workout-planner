@@ -412,7 +412,7 @@
   "key.signInAgain": "You're not signed in any more. Load the page again and sign in.",
   "key.failed": "That didn't work, and nothing was changed. Try again.",
   "passphrase.title": "Passphrase",
-  "passphrase.about": "Your passkey can't open your workouts on a new device. Set a passphrase, and you don't need your recovery key there.",
+  "passphrase.about": "A passphrase opens your workouts on a new device where your passkey can't. Then you don't need your recovery key there.",
   "passphrase.isSet": "You have a passphrase. It opens your workouts on a new device, after you sign in.",
   "passphrase.rules": "At least {count} characters. Four or five words that don't belong together work well. Don't use a saying, or a password you have somewhere else: we never see it, but someone who steals our data can keep guessing.",
   "passphrase.new": "New passphrase",
