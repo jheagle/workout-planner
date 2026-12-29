@@ -6,7 +6,10 @@ import { axe } from 'vitest-axe'
 import App from '../App'
 import { keepRecoveryKey } from '../data/key/keepRecoveryKey'
 import { writeRecoveryKey } from '../data/key/writeRecoveryKey'
+import { deleteAllData } from '../data/store/deleteAllData'
+import { readDevice } from '../data/store/readDevice'
 import { forgetStore } from '../data/store/userStore'
+import { withStore } from '../data/store/withStore'
 import { toBase64 } from '../data/sync/toBase64'
 import { fakePasskeys } from '../test/fakePasskeys'
 import type { FakePasskeys } from '../test/fakePasskeys'
@@ -96,6 +99,25 @@ test('add a passkey, sign in with it on a new device, and remove it', async () =
   await press('Remove the passkey: Added Dec 28, 2026')
   expect(await screen.findByText(/^Removed\./)).toBeInTheDocument()
   expect(screen.queryByText('Added Dec 28, 2026')).not.toBeInTheDocument()
+})
+
+test('on a shared computer it opens the workouts too, and nothing that opens them is stored', async () => {
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_: string, __: LockOptions, work: () => Promise<void>) => work() } })
+  const { unmount } = render(<App />)
+  await press('Add a passkey')
+  await screen.findByText(/^Your passkey is ready/)
+  unmount()
+  email = null
+  newDevice()
+  render(<App />)
+  await userEvent.click(await screen.findByRole('checkbox', { name: "I'm on a shared computer" }))
+  await press('Sign in with a passkey')
+  expect(await screen.findByText(/^Your recovery key is set/)).toBeInTheDocument()
+  expect(vi.mocked(fetch).mock.calls.some(([, init]) => typeof init?.body === 'string' && init.body.includes('"isShared":true'))).toBe(true)
+  expect(await withStore('readonly', readDevice)).toEqual(expect.not.objectContaining({ lock: expect.anything() as unknown }))
+  cleanup()
+  await deleteAllData()
+  Reflect.deleteProperty(navigator, 'locks')
 })
 
 test('one that only signs in says so, and a new device asks for the recovery key', async () => {

@@ -40,7 +40,7 @@ test('saves, edits and removes records, and has them when opened again', async (
 test('nothing readable is stored, and the browser gives neither key out', async () => {
   await (await openStore()).save([put(1)])
   const { changes: [saved], device } = await stored()
-  if (!saved || !device) throw new Error('Nothing was stored')
+  if (!saved || !device?.lock) throw new Error('Nothing was stored')
   const text = new TextDecoder('latin1').decode(saved.data)
   for (const word of ['knee', 'reps', 'workouts', id(1)]) expect(text).not.toContain(word)
   expect(Object.keys(saved).sort()).toEqual(['data', 'device', 'iv', 'number'])

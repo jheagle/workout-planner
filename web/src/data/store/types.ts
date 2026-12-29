@@ -21,8 +21,11 @@ export type StoredDevice = {
   device: UUID,
   /** The number of its last change. A tab that is behind sees that here before it writes. */
   last: number,
-  /** Locks the data key. The browser uses it but never gives it out. A passkey can take its place (WP-52). */
-  lock: CryptoKey,
+  /**
+   * Locks the data key. The browser uses it but never gives it out. A shared computer has none here: it's only in the open
+   * tabs (../shared/tabKey).
+   */
+  lock?: CryptoKey,
   /** The key everything is encrypted with, itself encrypted with the lock. */
   dataKey: Sealed,
   /** The account the data key belongs to, once it does (../key). Its other devices have the same one. */

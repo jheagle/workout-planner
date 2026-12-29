@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { SyncState } from '../data/sync/autoSync'
+import { isSharedComputer } from '../data/shared/tabKey'
 import { readConnection, readWifiOnly, saveWifiOnly } from '../data/sync/wifiOnly'
 import type { TextKey } from '../text/catalog'
 import { LOCALE } from '../text/locale'
@@ -23,6 +24,7 @@ export default function SyncStatus({ sync: { state, doneAt, run } }: { sync: Syn
     <p role="status" className="text-sm text-muted">{state === 'done'
       ? t('sync.done', { time: doneAt?.toLocaleTimeString(LOCALE, { timeStyle: 'short' }) ?? '' })
       : t(TEXTS[state])}</p>
+    {isSharedComputer() && state !== 'done' && state !== 'syncing' && <p className="font-semibold">{t('shared.unsent')}</p>}
     {state !== 'off' && <>
       <button type="button" className="button-quiet px-0" aria-disabled={state === 'syncing'} onClick={() => { if (state !== 'syncing') run() }}>{t('sync.now')}</button>
       {readConnection() && <label className="flex min-h-11 items-center gap-2">

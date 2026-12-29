@@ -20,8 +20,8 @@ export const passkeyServer = (address: string): PasskeyServer => ({
     await postToServer(`${address}/passkeys`, { passkey, lock: lock && { iv: toBase64(lock.iv), data: toBase64(new Uint8Array(lock.data)) } })
   },
   remove: async id => { await askServer(`${address}/passkeys?id=${encodeURIComponent(id)}`, { method: 'DELETE' }) },
-  signIn: async passkey => {
-    const { email, account, lock } = await postToServer(`${address}/session`, { passkey }) as SentSignIn
+  signIn: async (passkey, isShared) => {
+    const { email, account, lock } = await postToServer(`${address}/session`, isShared ? { passkey, isShared } : { passkey }) as SentSignIn
     return { email, account, lock: lock && { iv: fromBase64(lock.iv), data: fromBase64(lock.data).buffer } }
   }
 })

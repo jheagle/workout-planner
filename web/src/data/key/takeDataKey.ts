@@ -1,4 +1,5 @@
 import type { UUID } from '../../../../core/src/records/types'
+import { lockOf } from '../store/lockOf'
 import { readDevice } from '../store/readDevice'
 import { rewriteLog } from '../store/rewriteLog'
 import type { Sealed } from '../store/types'
@@ -32,7 +33,7 @@ export const takeDataKey = async (lock: Sealed, secret: Uint8Array<ArrayBuffer>,
     if (!device) throw new Error('The data on this device was deleted')
     if (device.account === account) return true
     if (device.account) throw new Error('The data on this device belongs to another account')
-    const dataKey = await wrapDataKey(opened, device.lock)
+    const dataKey = await wrapDataKey(opened, lockOf(device))
     if (await rewriteLog(unlocked, opened, { dataKey, account })) {
       // What this page has open can't save any more. The next one to need the data opens it with the new key
       forgetStore()

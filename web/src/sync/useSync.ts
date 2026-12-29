@@ -3,6 +3,7 @@ import { serverAddress } from '../data/account/serverAddress'
 import type { SyncState } from '../data/sync/autoSync'
 import { autoSync } from '../data/sync/autoSync'
 import { hasAccountKey, syncAccount } from '../data/sync/syncAccount'
+import { useClosingWarning } from './useClosingWarning'
 
 export type Sync = {
   state: SyncState,
@@ -31,5 +32,6 @@ export const useSync = (onNews: () => void): Sync => {
     syncing.current = started
     return () => { started.stop() }
   }, [])
+  useClosingWarning(state)
   return { state, doneAt, run: () => { syncing.current?.run() } }
 }

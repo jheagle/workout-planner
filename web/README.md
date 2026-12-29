@@ -204,6 +204,14 @@ Account card shows how it's going, with "Sync now".
 only deletes them when `hasUnsentChanges()` says the server has everything. Signed in to one account on a device with another one's
 workouts, `src/account/OtherAccount.tsx` offers to delete those: the two never mix.
 
+"I'm on a shared computer" at sign-in (`src/data/shared/`) is for a library, for example. What's stored there is the same, but the
+lock of its data key isn't stored with it: it's only in the open tabs (`tabKey.ts`, in `sessionStorage`). So nobody can read what's
+left after the app is closed, however that happens, and `openSharedComputer()` deletes it when the app opens again.
+- A second tab asks the first one for the lock. Web Locks tell it whether there is one.
+- The lock works for 12 hours after signing in, like the session on the server: some browsers open the last tabs again.
+- It syncs at once after each save, and the browser asks before the app is closed with something unsent.
+- Settings, such as the unit and the time a rest ends, aren't encrypted, here or on any device. They're deleted with the rest.
+
 "Sign out my other devices" is for a lost phone (`src/account/SignOutOthers.tsx`): that phone stops syncing and has to sign in again.
 What's on it stays, and so does its passkey, so the text says to remove that too.
 
