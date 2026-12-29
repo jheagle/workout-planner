@@ -19,7 +19,7 @@ const days = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' })
 const problemOf = (error: unknown): TextKey => error instanceof ServerRefusal && error.status === 401 ? 'key.signInAgain' : passkeyProblem(error)
 
 /**
- * The account's passkeys: add one, or remove one. Then a passphrase, for when they can't open the workouts. It shows once this device has the account's key, since a new passkey
+ * The account's passkeys: add one, or remove one. Then a passphrase, for a device where they can't open the workouts. It's always there: a passkey that opens them on the phone may not be on the laptop. It shows once this device has the account's key, since a new passkey
  * locks that.
  * @param props.server - Where they're kept. Keep it, `keys` and `passphrases` the same objects: new ones ask again.
  */
@@ -49,8 +49,6 @@ export default function Passkeys({ email, server, keys, passphrases }: { email: 
       setDone(text)
     })
   }
-  // One that opens them on the phone doesn't help on a laptop that has another
-  const areAllUnlocking = passkeys.length > 0 && passkeys.every(({ canUnlock }) => canUnlock)
   return <><div className="grid gap-3 border-t border-rule pt-3">
     <h3 className="font-semibold">{t('passkey.title')}</h3>
     <p>{t('passkey.about')}</p>
@@ -75,5 +73,5 @@ export default function Passkeys({ email, server, keys, passphrases }: { email: 
     <p role="status" className="empty:hidden">{done && t(done)}</p>
     <p role="alert" className="font-semibold empty:hidden">{problem}</p>
   </div>
-  <Passphrase server={passphrases} isOffered={!canUsePasskeys() || !areAllUnlocking} /></>
+  <Passphrase server={passphrases} /></>
 }

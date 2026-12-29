@@ -127,17 +127,13 @@ test('the recovery key still works for someone with a passphrase, and they can g
 })
 
 test.each([
-  ['no passkey yet', [], true], ['one that opens the workouts', [true], false], ['one of each', [false, true], true], ['only one that signs in', [false], true]
-])('%s: whether a passphrase is offered', async (_, passkeys, isOffered) => {
+  ['no passkey yet', []], ['one that opens the workouts', [true]], ['one of each', [false, true]], ['only one that signs in', [false]]
+])('%s: a passphrase is offered', async (_, passkeys) => {
   render(settings(passkeysThat(...passkeys)))
-  await screen.findByRole('button', { name: 'Add a passkey' })
-  if (isOffered) await screen.findByRole('button', { name: 'Set a passphrase' })
-  // Both were asked by now
-  await new Promise(resolve => { setTimeout(resolve, 50) })
-  expect(screen.queryAllByRole('button', { name: 'Set a passphrase' })).toHaveLength(isOffered ? 1 : 0)
+  expect(await screen.findByRole('button', { name: 'Set a passphrase' })).toBeInTheDocument()
 })
 
-test('one that was set before stays in view, also with a passkey that opens the workouts', async () => {
+test('one that was set before can be removed', async () => {
   lock = { salt: new Uint8Array(16), memory: 64, passes: 2, iv: new Uint8Array(12), data: new ArrayBuffer(48) }
   render(settings(passkeysThat(true)))
   expect(await screen.findByText(/^You have a passphrase/)).toBeInTheDocument()
