@@ -95,7 +95,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
-        <RecoveryKey key={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
+        <RecoveryKey key={email} email={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
         <SyncStatus sync={sync} />
         <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} passphrases={passphrases} />
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {

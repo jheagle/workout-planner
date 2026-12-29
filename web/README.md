@@ -178,8 +178,8 @@ that only this site gets. The data key is locked with it once more, so a new dev
 For someone whose passkey can't open the workouts (LastPass): `setPassphrase()` locks the data key with a passphrase as well, and
 `joinWithPassphrase()` opens it on a new device (WP-42).
 
-- Settings offers one (`src/account/Passphrase.tsx`) unless the account has passkeys and all of them open the workouts: a
-  passkey that opens the workouts is safer. One that's set can always be changed or removed.
+- Settings always offers one (`src/account/Passphrase.tsx`), below the passkeys. A passkey that opens the workouts is safer, but the
+  one on the phone may not be on the laptop, and the app can't tell.
 - A new device asks for it first, and the recovery key always works instead.
 - Argon2id stretches it first, with 64 MiB and 3 passes: about 0.7 seconds on a laptop, and 3 on a slow phone. We use
   `@noble/hashes`, which is plain JavaScript. The page's policy (`security/contentPolicy.ts`) would need an exception for WebAssembly.

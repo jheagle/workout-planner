@@ -17,10 +17,10 @@ const problemOf = (error: unknown): TextKey => {
 
 /**
  * The account's passphrase, for someone whose passkeys can't open the workouts on a new device: set, change or remove it.
+ * @param props.email - The account's, for password managers.
  * @param props.server - Where the key locked with it is kept. Keep it the same object: a new one asks again.
- * @param props.isOffered - Whether to offer one. An account that has one always shows it.
  */
-export default function Passphrase({ server, isOffered }: { server: PassphraseServer, isOffered: boolean }): ReactNode {
+export default function Passphrase({ email, server }: { email: string, server: PassphraseServer }): ReactNode {
   const id = useId()
   /** Whether the account has one; undefined when it's not known. */
   const [isSet, setIsSet] = useState<boolean>()
@@ -36,7 +36,7 @@ export default function Passphrase({ server, isOffered }: { server: PassphraseSe
     return () => { isMounted = false }
   }, [server])
 
-  if (isSet === undefined || !(isSet || isOffered || done)) return null
+  if (isSet === undefined) return null
   const toggle = (open: boolean): void => {
     setIsOpen(open)
     setTyped('')
@@ -69,7 +69,7 @@ export default function Passphrase({ server, isOffered }: { server: PassphraseSe
     {isOpen
       ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); save() }}>
         <p id={id}>{t('passphrase.rules', { count: SHORTEST })}</p>
-        <PassphraseField isNew label={t('passphrase.new')} aboutId={id} value={typed} onChange={setTyped} />
+        <PassphraseField email={email} isNew label={t('passphrase.new')} aboutId={id} value={typed} onChange={setTyped} />
         <button type="submit" className="button-main" aria-disabled={isBusy}>{t('passphrase.save')}</button>
         <button type="button" className="button-quiet" aria-disabled={isBusy} onClick={() => { if (!isBusy) toggle(false) }}>{t('passphrase.cancel')}</button>
       </form>
