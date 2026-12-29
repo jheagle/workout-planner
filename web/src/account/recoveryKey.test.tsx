@@ -65,7 +65,7 @@ const make = async (): Promise<string> => {
 }
 
 test('the first device shows a key, and keeps it only once its start and end are typed back', async () => {
-  const { container } = render(<RecoveryKey server={server} passphrases={none} />)
+  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
   expect(await screen.findByText(/^Nobody can make it again if you lose it/)).toBeInTheDocument()
   expect(await axe(container)).toHaveNoViolations()
   const recoveryKey = await make()
@@ -92,13 +92,13 @@ test('the first device shows a key, and keeps it only once its start and end are
   expect(kept).not.toBeNull()
 
   cleanup()
-  render(<RecoveryKey server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
   expect(await screen.findByText(READY)).toBeInTheDocument()
 })
 
 test('copies the key, or says to do it by hand', async () => {
   const user = userEvent.setup()
-  render(<RecoveryKey server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
   await user.click(await screen.findByRole('button', { name: 'Make my recovery key' }))
   const shown = await screen.findByText(/^([0-9A-Z]{4}-){13}/)
   await user.click(screen.getByRole('button', { name: 'Copy it' }))
@@ -112,7 +112,7 @@ test('copies the key, or says to do it by hand', async () => {
 test('another device asks for the key, and can go on logging right after', async () => {
   const recoveryKey = await madeElsewhere()
   await (await userStore()).save([{ table: 'workouts', put: { _id: WORKOUT } }])
-  const { container } = render(<RecoveryKey server={server} passphrases={none} />)
+  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
   await screen.findByRole('heading', { name: 'Enter your recovery key' })
   expect(await axe(container)).toHaveNoViolations()
   await fill('Recovery key', await writeRecoveryKey())
@@ -137,7 +137,7 @@ test('when the answer gets lost, Finish again is enough', async () => {
     await server.keep(lock)
     throw new TypeError('Failed to fetch')
   })
-  render(<RecoveryKey server={{ ...server, keep }} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={{ ...server, keep }} passphrases={none} />)
   await finish(await make())
   expect(await screen.findByText(/^Couldn't reach the server/)).toBeInTheDocument()
   await press('Finish')
@@ -145,7 +145,7 @@ test('when the answer gets lost, Finish again is enough', async () => {
 })
 
 test('when another device was first, it says so and asks for that key', async () => {
-  render(<RecoveryKey server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
   const recoveryKey = await make()
   const here = indexedDB
   const other = await madeElsewhere()
@@ -160,7 +160,7 @@ test('when another device was first, it says so and asks for that key', async ()
 
 test("another account's data is left alone, with a way out", async () => {
   await keepRecoveryKey(await writeRecoveryKey(), server)
-  render(<RecoveryKey server={{ ...server, find: () => Promise.resolve({ account: WORKOUT, lock: null }) }} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={{ ...server, find: () => Promise.resolve({ account: WORKOUT, lock: null }) }} passphrases={none} />)
   expect(await screen.findByText(/^The workouts on this device belong to another account/)).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
@@ -168,7 +168,7 @@ test("another account's data is left alone, with a way out", async () => {
 test('without a connection it can be tried again, and it says when the sign-in is over', async () => {
   const find = vi.fn(server.find).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new ServerRefusal(401, 'Sign in first'))
   const unsure = { ...server, find }
-  render(<RecoveryKey server={unsure} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={unsure} passphrases={none} />)
   expect(await screen.findByText(/^Couldn't reach the server/)).toBeInTheDocument()
   await press('Try again')
   expect(await screen.findByText(/^You're not signed in any more/)).toBeInTheDocument()

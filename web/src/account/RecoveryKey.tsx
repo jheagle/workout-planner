@@ -22,11 +22,12 @@ const problemOf = (error: unknown): TextKey => {
 /**
  * What a signed-in device still has to do before its data can go to the account: make a recovery key, or enter the one
  * from another device, or its passphrase.
+ * @param props.email - The account's, for password managers.
  * @param props.server - Where the locked key is kept. Keep it and `passphrases` the same objects: new ones ask again.
  * @param props.passphrases - Where the one locked with a passphrase is.
  * @param props.onReady - Called when this device just got the account's key.
  */
-export default function RecoveryKey({ server, passphrases, onReady }: { server: KeyServer, passphrases: PassphraseServer, onReady?: () => void }): ReactNode {
+export default function RecoveryKey({ email, server, passphrases, onReady }: { email: string, server: KeyServer, passphrases: PassphraseServer, onReady?: () => void }): ReactNode {
   const [state, setState] = useState<KeyState>()
   /** Whether the account has a passphrase, and whether to ask for that. */
   const [hasPassphrase, setHasPassphrase] = useState(false)
@@ -85,7 +86,7 @@ export default function RecoveryKey({ server, passphrases, onReady }: { server: 
       case undefined: return problem && <button type="button" className="button-tint" onClick={() => { setProblem(''); setTries(count => count + 1) }}>{t('account.tryAgain')}</button>
       case 'new': return <NewRecoveryKey isBusy={isBusy} onSaved={recoveryKey => { void ask(() => keep(recoveryKey)) }} onProblem={setProblem} />
       case 'locked': return usesPassphrase
-        ? <EnterPassphrase isBusy={isBusy} onEnter={typed => { void ask(() => join(typed)) }} onRecoveryKey={() => { switchTo(false) }} />
+        ? <EnterPassphrase email={email} isBusy={isBusy} onEnter={typed => { void ask(() => join(typed)) }} onRecoveryKey={() => { switchTo(false) }} />
         : <>
           <EnterRecoveryKey isBusy={isBusy} onEnter={recoveryKey => { void ask(() => join(recoveryKey)) }} />
           {hasPassphrase && <button type="button" className="button-quiet" onClick={() => { switchTo(true) }}>{t('passphrase.usePassphrase')}</button>}

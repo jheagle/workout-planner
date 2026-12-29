@@ -61,6 +61,11 @@ afterEach(() => {
 })
 
 const press = async (name: string) => { await userEvent.click(await screen.findByRole('button', { name })) }
+/** The names a password manager finds in the page's forms, each before its passphrase. */
+const names = () => [...document.querySelectorAll('form')].map(form => {
+  const [name, passphrase] = form.querySelectorAll('input')
+  return [name?.autocomplete, name?.value, passphrase?.autocomplete]
+})
 const set = async (text: string) => {
   await userEvent.type(await screen.findByLabelText('New passphrase'), text)
   await press('Save my passphrase')
@@ -70,6 +75,7 @@ test('set one, open the workouts with it on a new device, change it, and remove 
   const { container } = render(settings(passkeysThat(false)))
   await press('Set a passphrase')
   const field = screen.getByLabelText('New passphrase')
+  expect(names()).toEqual([['username', 'ann@example.com', 'new-password']])
   expect(field).toHaveAttribute('type', 'password')
   await userEvent.click(screen.getByRole('checkbox', { name: 'Show what I type' }))
   expect(field).toHaveAttribute('type', 'text')
@@ -86,7 +92,7 @@ test('set one, open the workouts with it on a new device, change it, and remove 
 
   newDevice()
   const onReady = vi.fn()
-  const { container: second } = render(<RecoveryKey server={keys} passphrases={passphrases} onReady={onReady} />)
+  const { container: second } = render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} onReady={onReady} />)
   await screen.findByRole('heading', { name: 'Enter your passphrase' })
   expect(await axe(second)).toHaveNoViolations()
   await userEvent.type(screen.getByLabelText('Passphrase'), GOOD.toUpperCase())
@@ -117,7 +123,9 @@ test('the recovery key still works for someone with a passphrase, and they can g
   await set(GOOD)
   await screen.findByText(/^Your passphrase is set/)
   newDevice()
-  render(<RecoveryKey server={keys} passphrases={passphrases} />)
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} />)
+  await screen.findByLabelText('Passphrase')
+  expect(names()).toEqual([['username', 'ann@example.com', 'current-password']])
   await press('Use my recovery key instead')
   await press('Use my passphrase instead')
   await press('Use my recovery key instead')
@@ -153,7 +161,7 @@ test.each([
 
 test("when the server doesn't say whether there's one, a new device asks for the recovery key", async () => {
   newDevice()
-  render(<RecoveryKey server={keys} passphrases={{ ...passphrases, find: () => Promise.reject(new TypeError('Failed to fetch')) }} />)
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={{ ...passphrases, find: () => Promise.reject(new TypeError('Failed to fetch')) }} />)
   expect(await screen.findByRole('heading', { name: 'Enter your recovery key' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Use my passphrase instead' })).not.toBeInTheDocument()
 })

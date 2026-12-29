@@ -73,5 +73,5 @@ export default function Passkeys({ email, server, keys, passphrases }: { email: 
     <p role="status" className="empty:hidden">{done && t(done)}</p>
     <p role="alert" className="font-semibold empty:hidden">{problem}</p>
   </div>
-  <Passphrase server={passphrases} /></>
+  <Passphrase email={email} server={passphrases} /></>
 }
