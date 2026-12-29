@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { signOut } from '../data/account/account'
+import { startSharing } from '../data/shared/startSharing'
+import { isSharedComputer } from '../data/shared/tabKey'
 import { hasUnsentChanges } from '../data/sync/hasUnsentChanges'
 import { t } from '../text/t'
 import DeleteDialog from '../yourData/DeleteDialog'
@@ -9,6 +12,13 @@ import DeleteDialog from '../yourData/DeleteDialog'
  * @param props.onRemoved - They're deleted: load the page again.
  */
 export default function OtherAccount({ onRemoved }: { onRemoved: () => void }): ReactNode {
+  // Deleting everything ends that too, and this account's workouts are next
+  const [isShared] = useState(isSharedComputer)
+  const removed = async (): Promise<void> => {
+    // Rather signed out than going on as if this was their own device
+    if (isShared && !await startSharing().catch(() => false)) await signOut().catch(() => undefined)
+    onRemoved()
+  }
   const [isDeleting, setIsDeleting] = useState(false)
   const [isOnlyCopy, setIsOnlyCopy] = useState(false)
   useEffect(() => {
@@ -22,6 +32,6 @@ export default function OtherAccount({ onRemoved }: { onRemoved: () => void }): 
     <p>{t('key.otherLast')}</p>
     {isOnlyCopy && <p className="font-semibold">{t('key.otherUnsent')}</p>}
     <button type="button" className="button-tint" onClick={() => { setIsDeleting(true) }}>{t('key.otherDelete')}</button>
-    {isDeleting && <DeleteDialog onClose={() => { setIsDeleting(false) }} onBackup={() => undefined} onDeleted={onRemoved} />}
+    {isDeleting && <DeleteDialog onClose={() => { setIsDeleting(false) }} onBackup={() => undefined} onDeleted={() => { void removed() }} />}
   </>
 }

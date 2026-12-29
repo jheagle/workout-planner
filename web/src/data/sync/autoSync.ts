@@ -1,3 +1,4 @@
+import { isSharedComputer } from '../shared/tabKey'
 import { watchSaves } from '../store/watchSaves'
 import { ServerRefusal } from './askServer'
 import { isWaitingForWifi, readConnection } from './wifiOnly'
@@ -12,7 +13,7 @@ import { isWaitingForWifi, readConnection } from './wifiOnly'
  */
 export type SyncState = 'off' | 'syncing' | 'done' | 'wifi' | 'unreachable' | 'signedOut' | 'failed'
 
-/** After a save, so a few in a row go together. */
+/** After a save, so a few in a row go together. On a shared computer it's at once: closing the app loses what isn't sent. */
 const AFTER_SAVE = 2000
 /** Coming back to the app sooner than this after a sync doesn't sync again. */
 const FRESH = 30_000
@@ -96,7 +97,7 @@ export const autoSync = (isReady: () => Promise<boolean>, sync: () => Promise<bo
   }
   const connected = (): void => { void start() }
   const connection = readConnection()
-  const stopWatching = watchSaves(() => { later(AFTER_SAVE) })
+  const stopWatching = watchSaves(() => { later(isSharedComputer() ? 0 : AFTER_SAVE) })
   document.addEventListener('visibilitychange', seen)
   window.addEventListener('online', connected)
   connection?.addEventListener('change', connected)

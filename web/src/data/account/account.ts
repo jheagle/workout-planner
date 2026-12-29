@@ -16,10 +16,11 @@ export const askForCode = async (email: string): Promise<string> =>
 
 /**
  * Sign this device in, with the token of a link or a request and its typed code.
+ * @param isShared - Others use this computer: the server ends it sooner, and the browser when it closes.
  * @returns Who that is.
  */
-export const signIn = async (proof: { token: string } | { request: string, code: string }): Promise<string> =>
-  (await postToServer(session(), proof) as { email: string }).email
+export const signIn = async (proof: { token: string } | { request: string, code: string }, isShared = false): Promise<string> =>
+  (await postToServer(session(), isShared ? { ...proof, isShared } : proof) as { email: string }).email
 
 /** Delete the account and everything the server keeps for it. This signs all its devices out. What's on them stays. */
 export const deleteAccount = async (): Promise<void> => { await askServer(`${serverAddress() ?? ''}/account`, { method: 'DELETE' }) }

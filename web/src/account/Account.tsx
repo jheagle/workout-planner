@@ -9,6 +9,9 @@ import { passphraseServer } from '../data/key/passphraseServer'
 import { canUsePasskeys } from '../data/passkey/canUsePasskeys'
 import { passkeyServer } from '../data/passkey/passkeyServer'
 import { signInWithPasskey } from '../data/passkey/signInWithPasskey'
+import { signInShared } from '../data/shared/signInShared'
+import { isSharedComputer } from '../data/shared/tabKey'
+import { deleteAllData } from '../data/store/deleteAllData'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
@@ -20,6 +23,7 @@ import EmailForm from './EmailForm'
 import Passkeys from './Passkeys'
 import { passkeyProblem } from './passkeyProblem'
 import RecoveryKey from './RecoveryKey'
+import SharedChoice from './SharedChoice'
 import SignOut from './SignOut'
 import SignOutOthers from './SignOutOthers'
 import { useAsk } from './useAsk'
@@ -41,6 +45,7 @@ export default function Account({ linkToken, sync, onRemoved }: { linkToken: str
   // null: nobody. undefined: not known yet
   const [email, setEmail] = useState<string | null>()
   const [waiting, setWaiting] = useState(readWaitingCode)
+  const [isShared, setIsShared] = useState(waiting?.isShared ?? false)
   const [typedEmail, setTypedEmail] = useState(waiting?.email ?? '')
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
   const [server] = useState(() => keyServer(serverAddress() ?? ''))
@@ -62,6 +67,13 @@ export default function Account({ linkToken, sync, onRemoved }: { linkToken: str
     saveWaitingCode(code)
     setWaiting(code)
   }
+  /** Each way to sign in goes through here. */
+  const signInWith = async (how: (isShared: boolean) => Promise<string>): Promise<void> => {
+    // Once it's shared, it stays that way until everything on it is deleted
+    const who = isShared || isSharedComputer() ? await signInShared(() => how(true)) : await how(false)
+    if (who === null) setProblem(t('shared.hasWorkouts'))
+    else signedIn(who)
+  }
   const signedIn = (who: string): void => {
     wait(undefined)
     setIsDeleted(false)
@@ -75,16 +87,23 @@ export default function Account({ linkToken, sync, onRemoved }: { linkToken: str
     await deleteAccount()
     setIsDeleted(true)
     setEmail(null)
+    if (isSharedComputer()) {
+      await deleteAllData()
+      onRemoved()
+      return
+    }
     await leaveAccount()
     sync.run()
   }
 
+  const choice = !isSharedComputer() && <SharedChoice isShared={isShared} onChange={setIsShared} />
   const content = (): ReactNode => {
     if (linkToken) {
       return <>
         <p>{t(email ? 'account.linkOther' : 'account.link', { email: email ?? '' })}</p>
+        {choice}
         <button type="button" className="button-main" aria-disabled={isBusy} onClick={() => {
-          void ask(async () => { signedIn(await signIn({ token: linkToken })) })
+          void ask(() => signInWith(shared => signIn({ token: linkToken }, shared)))
         }}>{t('account.signIn')}</button>
         <p className="text-sm text-muted">{t('account.linkHint')}</p>
         <button type="button" className="button-quiet" onClick={() => { setProblem(''); forgetSignInLink() }}>{t('account.linkSkip')}</button>
@@ -98,30 +117,32 @@ export default function Account({ linkToken, sync, onRemoved }: { linkToken: str
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
+        {isSharedComputer() && <p>{t('shared.signedIn')}</p>}
         <RecoveryKey key={email} email={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} onRemoved={onRemoved} />
         <SyncStatus sync={sync} />
-        <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} passphrases={passphrases} />
+        {/* Those are for a device of one's own */}
+        {!isSharedComputer() && <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} passphrases={passphrases} />}
         <SignOut server={server} onSignedOut={() => { setProblem(''); setEmail(null) }} onRemoved={onRemoved} />
         <SignOutOthers />
-        <DeleteAccount isBusy={isBusy} isSynced={sync.state === 'done'} onDelete={() => { void ask(deleteAll) }} />
+        <DeleteAccount isBusy={isBusy} isSynced={sync.state === 'done'} isShared={isSharedComputer()} onDelete={() => { void ask(deleteAll) }} />
       </>
     }
     if (waiting) {
       return <CodeForm
         email={waiting.email}
         isBusy={isBusy}
-        onCode={code => { void ask(async () => { signedIn(await signIn({ request: waiting.request, code })) }) }}
+        onCode={code => { void ask(() => signInWith(shared => signIn({ request: waiting.request, code }, shared))) }}
         onAgain={() => { setProblem(''); wait(undefined) }}
-      />
+      >{choice}</CodeForm>
     }
     return <>
       <EmailForm email={typedEmail} isBusy={isBusy} onChange={setTypedEmail} onSend={() => {
-        void ask(async () => { wait({ email: typedEmail.trim(), request: await askForCode(typedEmail) }) })
-      }} />
+        void ask(async () => { wait({ email: typedEmail.trim(), request: await askForCode(typedEmail), isShared }) })
+      }}>{choice}</EmailForm>
       {canUsePasskeys() && <button type="button" className="button-quiet" aria-disabled={isBusy} onClick={() => {
         void ask(async () => {
           try {
-            signedIn(await signInWithPasskey(passkeys))
+            await signInWith(shared => signInWithPasskey(passkeys, shared))
           } catch (error) {
             setProblem(t(passkeyProblem(error)))
           }

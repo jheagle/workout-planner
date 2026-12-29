@@ -4,6 +4,7 @@ import { signOut } from '../data/account/account'
 import { serverAddress } from '../data/account/serverAddress'
 import { findKeyState } from '../data/key/findKeyState'
 import type { KeyServer } from '../data/key/types'
+import { isSharedComputer } from '../data/shared/tabKey'
 import { deleteAllData } from '../data/store/deleteAllData'
 import { ServerRefusal } from '../data/sync/askServer'
 import { hasUnsentChanges } from '../data/sync/hasUnsentChanges'
@@ -21,7 +22,8 @@ type SignOutProps = {
 
 /**
  * Signing out. When the account's workouts are on this device, it first asks whether they go too: on a computer that others
- * use, the next person could read them. They're only deleted once the server has them all.
+ * use, the next person could read them. They're only deleted once the server has them all. On one the user already said is
+ * shared, it doesn't ask.
  */
 export default function SignOut({ server, onSignedOut, onRemoved }: SignOutProps): ReactNode {
   const [isOpen, setIsOpen] = useState(false)
@@ -83,7 +85,8 @@ export default function SignOut({ server, onSignedOut, onRemoved }: SignOutProps
       </div>
       : <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
         void ask(async () => {
-          if (await hasTheirWorkouts()) setIsOpen(true)
+          if (isSharedComputer()) await removeAndLeave()
+          else if (await hasTheirWorkouts()) setIsOpen(true)
           else await leave()
         })
       }}>{t('account.signOut')}</button>}

@@ -27,5 +27,5 @@ export type PasskeyServer = {
   add: (passkey: PasskeyAnswer, lock: Sealed | null) => Promise<void>,
   remove: (id: string) => Promise<void>,
   /** Sign this device in. The lock is the data key locked with this passkey, or null when it only signs in. */
-  signIn: (passkey: PasskeyAnswer) => Promise<{ email: string, account: UUID, lock: Sealed | null }>
+  signIn: (passkey: PasskeyAnswer, isShared?: boolean) => Promise<{ email: string, account: UUID, lock: Sealed | null }>
 }

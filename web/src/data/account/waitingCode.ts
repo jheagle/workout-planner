@@ -5,14 +5,19 @@ const KEY = 'workoutPlanner.signIn'
 const LASTS = 15 * 60 * 1000
 
 /** An emailed code this device asked for. */
-export type WaitingCode = { email: string, request: string }
+export type WaitingCode = {
+  email: string,
+  request: string,
+  /** Whether the user said others use this computer. */
+  isShared?: boolean
+}
 
 /** The code that's still to be typed in: phones often close the app while someone looks at their email. */
 export const readWaitingCode = (): WaitingCode | undefined => {
   try {
     const stored: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? 'null')
     if (!isRecord(stored) || typeof stored.email !== 'string' || typeof stored.request !== 'string' || typeof stored.asked !== 'number') return undefined
-    return Math.abs(Date.now() - stored.asked) < LASTS ? { email: stored.email, request: stored.request } : undefined
+    return Math.abs(Date.now() - stored.asked) < LASTS ? { email: stored.email, request: stored.request, isShared: stored.isShared === true } : undefined
   } catch {
     return undefined
   }

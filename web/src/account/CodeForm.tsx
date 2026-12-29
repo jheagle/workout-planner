@@ -8,11 +8,13 @@ type CodeFormProps = {
   isBusy: boolean,
   onCode: (code: string) => void,
   /** Another code, or another address. */
-  onAgain: () => void
+  onAgain: () => void,
+  /** What else to choose, before the button. */
+  children: ReactNode
 }
 
 /** The second step of signing in: the code from the email. */
-export default function CodeForm({ email, isBusy, onCode, onAgain }: CodeFormProps): ReactNode {
+export default function CodeForm({ email, isBusy, onCode, onAgain, children }: CodeFormProps): ReactNode {
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState('')
@@ -30,6 +32,7 @@ export default function CodeForm({ email, isBusy, onCode, onAgain }: CodeFormPro
         aria-describedby={`${id}-about`} className="w-full text-lg tracking-widest" value={code} onChange={({ target: { value } }) => { if (!value.includes('@')) setCode(value) }}
       />
     </div>
+    {children}
     <button type="submit" className="button-main" aria-disabled={isBusy}>{t('account.signIn')}</button>
     <button type="button" className="button-quiet" onClick={onAgain}>{t('account.again')}</button>
   </form>

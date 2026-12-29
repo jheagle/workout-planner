@@ -1,3 +1,4 @@
+import { forgetTabKey, isSharedComputer, tellTabsGone } from '../shared/tabKey'
 import { forgetStore } from './userStore'
 
 /** The encrypted store, and the one from before it (../entries/withEntries). */
@@ -20,6 +21,9 @@ const deleteDatabase = (name: string): Promise<void> => new Promise((resolve, re
 export const deleteAllData = async (): Promise<void> => {
   for (const name of DATABASES) await deleteDatabase(name)
   forgetStore()
+  const isShared = isSharedComputer()
+  forgetTabKey()
+  if (isShared) tellTabsGone()
   try {
     Object.keys(window.localStorage).filter(isOurs).forEach(key => { window.localStorage.removeItem(key) })
   } catch {
