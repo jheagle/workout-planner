@@ -13,11 +13,13 @@ type CelebrationProps = {
   exercises: number,
   /** How many sets were done today. */
   sets: number,
-  onClose: () => void
+  onClose: () => void,
+  /** Go back to the planned workout, to do more than it said. Without it, there's no button for that. */
+  onMore?: (() => void) | undefined
 }
 
 /** A finished workout: a picture that moves for a moment, a few kind words that change each time, and what was done. */
-export default function Celebration({ number, exercises, sets, onClose }: CelebrationProps): ReactNode {
+export default function Celebration({ number, exercises, sets, onClose, onMore }: CelebrationProps): ReactNode {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const words = WORDS[number % WORDS.length] ?? WORDS[0]
@@ -38,7 +40,10 @@ export default function Celebration({ number, exercises, sets, onClose }: Celebr
         exercises: t('plan.exerciseCount', { count: exercises }),
         sets: t('plan.setCount', { count: sets })
       })}</p>
-      <button type="button" className="button-main" onClick={onClose}>{t('celebrate.close')}</button>
+      <div className="grid gap-1">
+        <button type="button" className="button-main" onClick={onClose}>{t('celebrate.close')}</button>
+        {onMore && <button type="button" className="button-quiet" onClick={onMore}>{t('celebrate.more')}</button>}
+      </div>
     </div>
   </dialog>
 }
