@@ -1,8 +1,9 @@
 # The test server
 
-The app with accounts, for people we list, behind HTTPS and one shared password. Only for made-up workouts: real accounts wait
-for a server of their own, with backups (WP-36). The server needs Docker and Caddy, and the domain has to point at it first:
-Caddy gets the HTTPS certificate by itself, but only then.
+The app with accounts, for people we list, behind HTTPS. One shared password opens the app; syncing has only its own sign-in
+(`deploy/Caddyfile` says why). Only for made-up workouts: real accounts wait for a server of their own, with backups (WP-36).
+The server needs Docker and Caddy, and the domain has to point at it first: Caddy gets the HTTPS certificate by itself, but only
+then.
 
 Below, `user@server` is the server and `test.example` the domain.
 
@@ -38,8 +39,9 @@ Below, `user@server` is the server and `test.example` the domain.
 
 ## Check it
 
-- Without the password, `https://test.example/` and `https://test.example/sync/session` answer 401.
+- Without the password, `https://test.example/` answers 401, and `https://test.example/sync/session` answers `{"email":null}`.
 - With it, ask for a code in Settings, read it on the server (README.md, "Running it"), and sign in.
+- The app is sent compressed: `curl -sI --compressed -u name https://test.example/` shows a `content-encoding`.
 - The other sites still work.
 
 ## Update it
