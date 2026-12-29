@@ -1,14 +1,7 @@
 # The site block for the test server (HOSTING.md): goes into the server's Caddyfile. Its environment sets WORKOUT_TEST_SITE
-# (the domain), WORKOUT_TEST_USER and WORKOUT_TEST_PASSWORD_HASH (`caddy hash-password`).
+# (the domain). There's no password on the whole site: the saved app can't ask for one, so it stops syncing and updating once
+# the browser forgets it. Only the addresses in TESTERS can sign in.
 {$WORKOUT_TEST_SITE} {
-	# Phones ask for the manifest and icons without the password when the app goes on the home screen. They're in the public
-	# repo anyway. /sync has its own sign-in, for listed people only (TESTERS): the app opens from its saved copy, so a browser
-	# that forgot the password never asks for it again, and couldn't sync
-	@locked not path /sync/* /manifest.webmanifest /icon-*.png /favicon.svg
-	basic_auth @locked {
-		{$WORKOUT_TEST_USER} {$WORKOUT_TEST_PASSWORD_HASH}
-	}
-
 	# The page brings the rest of its policy itself (web/security/contentPolicy.ts), but can't say this one
 	header {
 		Content-Security-Policy "frame-ancestors 'none'"
@@ -21,10 +14,7 @@
 
 	# Caddy adds the visitor's address (X-Forwarded-For) itself, and doesn't believe one that was sent
 	handle_path /sync/* {
-		reverse_proxy workout-planner-sync:3200 {
-			# The server has no use for the password
-			header_up -Authorization
-		}
+		reverse_proxy workout-planner-sync:3200
 	}
 
 	handle {
