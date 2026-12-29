@@ -186,6 +186,7 @@ For someone whose passkey can't open the workouts (LastPass): `setPassphrase()` 
 - The server can't read it, but someone with a copy of the locked key can keep guessing. So it has at least 15 characters.
 - "Suggest one" fills in six random words (`suggestPassphrase()`). The list is the EFF's short one, CC BY 4.0, without a few words
   (`src/data/key/words.ts`). That's 1,278 words, so about 62 bits: far more than anyone can guess.
+  `typeInto()` puts them in the field as if they were typed, since password managers watch for that.
 - Each lock says its own cost, so `COST` can go up later. `cleanPassphrase()` is part of the format: changing it locks people out.
 
 ### Syncing
