@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
-import { askForCode, deleteAccount, readAccount, signIn, signOut } from '../data/account/account'
+import { askForCode, deleteAccount, readAccount, signIn } from '../data/account/account'
 import { readWaitingCode, saveWaitingCode } from '../data/account/waitingCode'
 import { serverAddress } from '../data/account/serverAddress'
 import { leaveAccount } from '../data/key/leaveAccount'
@@ -20,6 +20,7 @@ import EmailForm from './EmailForm'
 import Passkeys from './Passkeys'
 import { passkeyProblem } from './passkeyProblem'
 import RecoveryKey from './RecoveryKey'
+import SignOut from './SignOut'
 import SignOutOthers from './SignOutOthers'
 import { useAsk } from './useAsk'
 import { forgetSignInLink } from './useSignInLink'
@@ -33,8 +34,9 @@ const problemOf = (error: unknown): TextKey => (error instanceof ServerRefusal ?
  * @param props.linkToken - From the sign-in link the app was opened with. It's only used after a tap: programs that check
  *   links in emails open them too.
  * @param props.sync - How syncing is going.
+ * @param props.onRemoved - The workouts were deleted from this device: load the page again.
  */
-export default function Account({ linkToken, sync }: { linkToken: string | undefined, sync: Sync }): ReactNode {
+export default function Account({ linkToken, sync, onRemoved }: { linkToken: string | undefined, sync: Sync, onRemoved: () => void }): ReactNode {
   const id = useId()
   // null: nobody. undefined: not known yet
   const [email, setEmail] = useState<string | null>()
@@ -96,12 +98,10 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
-        <RecoveryKey key={email} email={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
+        <RecoveryKey key={email} email={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} onRemoved={onRemoved} />
         <SyncStatus sync={sync} />
         <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} passphrases={passphrases} />
-        <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
-          void ask(async () => { await signOut(); setEmail(null) })
-        }}>{t('account.signOut')}</button>
+        <SignOut server={server} onSignedOut={() => { setProblem(''); setEmail(null) }} onRemoved={onRemoved} />
         <SignOutOthers />
         <DeleteAccount isBusy={isBusy} isSynced={sync.state === 'done'} onDelete={() => { void ask(deleteAll) }} />
       </>

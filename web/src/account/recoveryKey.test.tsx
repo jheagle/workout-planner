@@ -3,12 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { saveEntry } from '../data/entries/saveEntry'
 import { keepRecoveryKey } from '../data/key/keepRecoveryKey'
 import type { KeyServer, PassphraseServer } from '../data/key/types'
 import { writeRecoveryKey } from '../data/key/writeRecoveryKey'
 import type { Sealed } from '../data/store/types'
 import { forgetStore, userStore } from '../data/store/userStore'
 import { ServerRefusal } from '../data/sync/askServer'
+import { hasAccountKey } from '../data/sync/syncAccount'
+import { testEntry } from '../test/testEntry'
 import RecoveryKey from './RecoveryKey'
 
 const ACCOUNT = '00000000-0000-4000-8000-000000000900'
@@ -65,7 +68,7 @@ const make = async (): Promise<string> => {
 }
 
 test('the first device shows a key, and keeps it only once its start and end are typed back', async () => {
-  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
+  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} onRemoved={vi.fn()} />)
   expect(await screen.findByText(/^Nobody can make it again if you lose it/)).toBeInTheDocument()
   expect(await axe(container)).toHaveNoViolations()
   const recoveryKey = await make()
@@ -92,13 +95,13 @@ test('the first device shows a key, and keeps it only once its start and end are
   expect(kept).not.toBeNull()
 
   cleanup()
-  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} onRemoved={vi.fn()} />)
   expect(await screen.findByText(READY)).toBeInTheDocument()
 })
 
 test('copies the key, or says to do it by hand', async () => {
   const user = userEvent.setup()
-  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} onRemoved={vi.fn()} />)
   await user.click(await screen.findByRole('button', { name: 'Make my recovery key' }))
   const shown = await screen.findByText(/^([0-9A-Z]{4}-){13}/)
   await user.click(screen.getByRole('button', { name: 'Copy it' }))
@@ -112,7 +115,7 @@ test('copies the key, or says to do it by hand', async () => {
 test('another device asks for the key, and can go on logging right after', async () => {
   const recoveryKey = await madeElsewhere()
   await (await userStore()).save([{ table: 'workouts', put: { _id: WORKOUT } }])
-  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
+  const { container } = render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} onRemoved={vi.fn()} />)
   await screen.findByRole('heading', { name: 'Enter your recovery key' })
   expect(await axe(container)).toHaveNoViolations()
   await fill('Recovery key', await writeRecoveryKey())
@@ -137,7 +140,7 @@ test('when the answer gets lost, Finish again is enough', async () => {
     await server.keep(lock)
     throw new TypeError('Failed to fetch')
   })
-  render(<RecoveryKey email="ann@example.com" server={{ ...server, keep }} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={{ ...server, keep }} passphrases={none} onRemoved={vi.fn()} />)
   await finish(await make())
   expect(await screen.findByText(/^Couldn't reach the server/)).toBeInTheDocument()
   await press('Finish')
@@ -145,7 +148,7 @@ test('when the answer gets lost, Finish again is enough', async () => {
 })
 
 test('when another device was first, it says so and asks for that key', async () => {
-  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={server} passphrases={none} onRemoved={vi.fn()} />)
   const recoveryKey = await make()
   const here = indexedDB
   const other = await madeElsewhere()
@@ -158,17 +161,35 @@ test('when another device was first, it says so and asks for that key', async ()
   expect(await screen.findByText(READY)).toBeInTheDocument()
 })
 
-test("another account's data is left alone, with a way out", async () => {
+test("another account's data is left alone, and can be deleted here to go on with this one", async () => {
+  const onRemoved = vi.fn()
   await keepRecoveryKey(await writeRecoveryKey(), server)
-  render(<RecoveryKey email="ann@example.com" server={{ ...server, find: () => Promise.resolve({ account: WORKOUT, lock: null }) }} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={{ ...server, find: () => Promise.resolve({ account: WORKOUT, lock: null }) }} passphrases={none} onRemoved={onRemoved} />)
   expect(await screen.findByText(/^The workouts on this device belong to another account/)).toBeInTheDocument()
-  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  // Nothing was logged here yet
+  expect(screen.queryByText(/^Some of them were never synced/)).not.toBeInTheDocument()
+  await press('Delete them from this device')
+  await press('Cancel')
+  expect(await hasAccountKey()).toBe(true)
+  await press('Delete them from this device')
+  await userEvent.type(screen.getByRole('textbox'), 'delete')
+  await press('Delete everything')
+  await waitFor(() => { expect(onRemoved).toHaveBeenCalledOnce() })
+  expect(await hasAccountKey()).toBe(false)
+})
+
+test("another account's workouts that were never synced are said to be the only copy", async () => {
+  await keepRecoveryKey(await writeRecoveryKey(), server)
+  await saveEntry(testEntry())
+  const { container } = render(<RecoveryKey email="ann@example.com" server={{ ...server, find: () => Promise.resolve({ account: WORKOUT, lock: null }) }} passphrases={none} onRemoved={vi.fn()} />)
+  expect(await screen.findByText(/^Some of them were never synced/)).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
 })
 
 test('without a connection it can be tried again, and it says when the sign-in is over', async () => {
   const find = vi.fn(server.find).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new ServerRefusal(401, 'Sign in first'))
   const unsure = { ...server, find }
-  render(<RecoveryKey email="ann@example.com" server={unsure} passphrases={none} />)
+  render(<RecoveryKey email="ann@example.com" server={unsure} passphrases={none} onRemoved={vi.fn()} />)
   expect(await screen.findByText(/^Couldn't reach the server/)).toBeInTheDocument()
   await press('Try again')
   expect(await screen.findByText(/^You're not signed in any more/)).toBeInTheDocument()

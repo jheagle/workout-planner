@@ -72,6 +72,8 @@ test('sign in with the emailed code, also after the app was closed meanwhile, an
   unmount()
 
   render(<App />)
+  // Password managers put the email address in it otherwise
+  expect(await screen.findByLabelText('Code from the email')).toHaveAttribute('data-lpignore', 'true')
   await type('Code from the email', 'ktrw-4m7p')
   await press('Sign in')
   expect(await screen.findByText('Signed in as ann@example.com.')).toBeInTheDocument()

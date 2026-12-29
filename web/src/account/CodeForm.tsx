@@ -22,8 +22,10 @@ export default function CodeForm({ email, isBusy, onCode, onAgain }: CodeFormPro
     <p id={`${id}-about`}>{t('account.sent', { email })}</p>
     <div>
       <label htmlFor={id} className="field-label">{t('account.code')}</label>
+      {/* A password manager would fill in the email address here. The data- ones are LastPass's, 1Password's and Bitwarden's own */}
       <input
-        ref={field} id={id} type="text" required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false}
+        ref={field} id={id} name="one-time-code" type="text" required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false}
+        data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
         aria-describedby={`${id}-about`} className="w-full text-lg tracking-widest" value={code} onChange={event => { setCode(event.target.value) }}
       />
     </div>

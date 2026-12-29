@@ -38,6 +38,7 @@ const partsOf = (hasAccounts: boolean): readonly Part[] => [
     body: <ul className="grid list-disc gap-2 ps-5">
       <li>{t('privacy.you.files')}</li>
       <li>{t('privacy.you.copy')}</li>
+      {hasAccounts && <li>{t('privacy.account.shared')}</li>}
       <li>{t('privacy.you.erase')}{hasAccounts && ` ${t('privacy.account.erase')}`}</li>
     </ul>
   },

@@ -199,6 +199,10 @@ Account card shows how it's going, with "Sync now".
 - "Only sync by itself on Wi-Fi" only shows where the browser tells what the connection is: Chrome on Android does, iPhones don't.
 - Once the server says nobody is signed in, it asks nothing more until someone signs in or taps "Sync now".
 
+"Sign out" asks first whether the workouts go too, for a computer that others use (`src/account/SignOut.tsx`). It syncs once more, and
+only deletes them when `hasUnsentChanges()` says the server has everything. Signed in to one account on a device with another one's
+workouts, `src/account/OtherAccount.tsx` offers to delete those: the two never mix.
+
 "Sign out my other devices" is for a lost phone (`src/account/SignOutOthers.tsx`): that phone stops syncing and has to sign in again.
 What's on it stays, and so does its passkey, so the text says to remove that too.
 

@@ -29,6 +29,12 @@ import { useSync } from './sync/useSync'
 import { t } from './text/t'
 import YourData from './yourData/YourData'
 
+/** Start over as a new person, with nothing of the deleted data left in memory. */
+const startOver = (): void => {
+  window.history.replaceState(null, '', window.location.pathname)
+  window.location.reload()
+}
+
 const goTo = (screen: MainScreen): void => { window.location.hash = screen }
 
 export default function App() {
@@ -96,7 +102,7 @@ export default function App() {
       {isSettings && <section aria-label={t('screens.settings')} className="relative col-start-1 row-start-1 overflow-y-auto p-4">
         <div className="mx-auto grid max-w-3xl gap-4">
           {/* First, so a sign-in link opens right at its button */}
-          {serverAddress() && <Account linkToken={signInToken} sync={sync} />}
+          {serverAddress() && <Account linkToken={signInToken} sync={sync} onRemoved={startOver} />}
           <div className="card grid gap-4"><UnitSelector /><RestSelector /></div>
           <OwnExercises version={dataVersion} onChanged={reloadLog} />
           <Backup onRestored={reloadLog} />
@@ -115,9 +121,7 @@ export default function App() {
           <YourData version={dataVersion} onBackup={dataChanged} onDeleted={() => {
             // Whoever uses this phone next isn't this person
             if (serverAddress()) void signOut().catch(() => undefined)
-            // Start over as a new person, with nothing of the old data left in memory
-            window.history.replaceState(null, '', window.location.pathname)
-            window.location.reload()
+            startOver()
           }} />
         </div>
       </section>}

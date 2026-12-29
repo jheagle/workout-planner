@@ -92,7 +92,7 @@ test('set one, open the workouts with it on a new device, change it, and remove 
 
   newDevice()
   const onReady = vi.fn()
-  const { container: second } = render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} onReady={onReady} />)
+  const { container: second } = render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} onReady={onReady} onRemoved={vi.fn()} />)
   await screen.findByRole('heading', { name: 'Enter your passphrase' })
   expect(await axe(second)).toHaveNoViolations()
   await userEvent.type(screen.getByLabelText('Passphrase'), GOOD.toUpperCase())
@@ -123,7 +123,7 @@ test('the recovery key still works for someone with a passphrase, and they can g
   await set(GOOD)
   await screen.findByText(/^Your passphrase is set/)
   newDevice()
-  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} />)
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} onRemoved={vi.fn()} />)
   await screen.findByLabelText('Passphrase')
   expect(names()).toEqual([['username', 'ann@example.com', 'current-password']])
   await press('Use my recovery key instead')
@@ -165,7 +165,7 @@ test('a suggested one is filled in and shown, and opens the workouts on a new de
   expect(screen.queryByText(words)).not.toBeInTheDocument()
 
   newDevice()
-  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} />)
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} onRemoved={vi.fn()} />)
   await userEvent.type(await screen.findByLabelText('Passphrase'), words)
   await press('Open my workouts')
   expect(await screen.findByText(/^Your recovery key is set/)).toBeInTheDocument()
@@ -191,7 +191,7 @@ test.each([
 
 test("when the server doesn't say whether there's one, a new device asks for the recovery key", async () => {
   newDevice()
-  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={{ ...passphrases, find: () => Promise.reject(new TypeError('Failed to fetch')) }} />)
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={{ ...passphrases, find: () => Promise.reject(new TypeError('Failed to fetch')) }} onRemoved={vi.fn()} />)
   expect(await screen.findByRole('heading', { name: 'Enter your recovery key' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Use my passphrase instead' })).not.toBeInTheDocument()
 })
