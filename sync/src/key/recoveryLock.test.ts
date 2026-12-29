@@ -42,11 +42,11 @@ const ask = async (who: string, options: RequestInit = {}): Promise<[number, unk
 const keep = (who: string, lock: unknown) => ask(who, { method: 'POST', body: JSON.stringify(lock) })
 
 test("one device keeps its locked key, and the account's other device gets it, but nobody else does", async () => {
-  expect(await ask('laptop')).toEqual([200, { account: ann, lock: null }])
+  expect(await ask('laptop')).toEqual([200, { account: ann, lock: null, passphrase: null }])
   const lock = makeLock()
   expect(await keep('phone', lock)).toEqual([200, {}])
-  expect(await ask('laptop')).toEqual([200, { account: ann, lock }])
-  expect(await ask('bo')).toEqual([200, { account: bo, lock: null }])
+  expect(await ask('laptop')).toEqual([200, { account: ann, lock, passphrase: null }])
+  expect(await ask('bo')).toEqual([200, { account: bo, lock: null, passphrase: null }])
 })
 
 test('the first one stays: the same again is fine, another is refused', async () => {
@@ -56,19 +56,19 @@ test('the first one stays: the same again is fine, another is refused', async ()
   for (const other of [makeLock(), { ...lock, iv: makeLock().iv }]) {
     expect(await keep('laptop', other)).toEqual([409, { error: 'This account has a key already' }])
   }
-  expect(await ask('phone')).toEqual([200, { account: ann, lock }])
+  expect(await ask('phone')).toEqual([200, { account: ann, lock, passphrase: null }])
 })
 
 test('two devices at the same moment: one key is kept, and the other device is told', async () => {
   const locks = Array.from({ length: 6 }, () => makeLock())
   const answers = await Promise.all(locks.map((lock, index) => keep(index % 2 ? 'phone' : 'laptop', lock)))
   expect(answers.map(([status]) => status).sort()).toEqual([200, 409, 409, 409, 409, 409])
-  expect(await ask('phone')).toEqual([200, { account: ann, lock: locks[answers.findIndex(([status]) => status === 200)] }])
+  expect(await ask('phone')).toEqual([200, { account: ann, lock: locks[answers.findIndex(([status]) => status === 200)], passphrase: null }])
 })
 
 test('an account named in the request changes nothing', async () => {
   await keep('bo', { ...makeLock(), account: ann })
-  expect(await ask('phone')).toEqual([200, { account: ann, lock: null }])
+  expect(await ask('phone')).toEqual([200, { account: ann, lock: null, passphrase: null }])
 })
 
 test('nobody signed in gets 401, and other methods 405', async () => {

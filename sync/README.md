@@ -13,8 +13,10 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 |---|---|
 | `POST /entries` | `{ "entries": [{ "device", "number", "iv", "data" }] }`, iv and data in base64. Answers `{ "last": <place> }`. All are stored, or none. Sending the same ones again is fine |
 | `GET /entries?after=<place>&limit=<n>` | `{ "entries": [{ "place", "device", "number", "iv", "data" }], "more" }`, in the order they arrived. Ask again from the last place while `more` is true |
-| `GET /key` | `{ "account", "lock": { "iv", "data" } }`: the account's data key, locked with its recovery key, or null when it has none yet. The lock only opens together with the account's id |
+| `GET /key` | `{ "account", "lock": { "iv", "data" } }`: the account's data key, locked with its recovery key, or null when it has none yet. The lock only opens together with the account's id. Also `"passphrase": { "salt", "memory", "passes", "iv", "data" }`, or null |
 | `POST /key` | `{ "iv", "data" }`. Keeps the first one. Answers `{}`, also when the same one is sent again |
+| `POST /key/passphrase` | `{ "salt", "memory", "passes", "iv", "data" }`: the data key, locked with a passphrase. A new one takes the old one's place |
+| `DELETE /key/passphrase` | Forgets it. The recovery key still works |
 | `POST /sign-in` | `{ "email" }`. Emails a link and a code to sign in with. Answers `{ "request" }`, which the code needs. It's the same with and without an account |
 | `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
 | `POST /session` | `{ "passkey" }`, what the browser gave for a challenge. Answers `{ "email", "account", "lock" }`: the data key locked with this passkey, or null when it only signs in |
@@ -27,7 +29,7 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 | `DELETE /account` | Deletes the account and everything kept for it, and signs all its devices out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
-different entry under a stored one, a second key, or a passkey too many, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
+different entry under a stored one, a second key, a passphrase without a recovery key, or a passkey too many, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
 
 ## What the server can see
 
@@ -42,6 +44,17 @@ never gets the code or the open key, so nobody here can open the data, and a los
 
 The first one sent stays: the database lets the server add a locked key, but not change or remove one. So a stolen sign-in
 can't put another in its place, and when two devices make a key at once, the second is told to use the first one's.
+
+### A passphrase
+
+Someone whose passkey can't open the data (LastPass) would need the recovery key on every new device. They can choose a
+passphrase instead (WP-42). The app stretches it with Argon2id and locks the data key with the result. Not in the app yet.
+
+- The server gets the locked key and how it was stretched (salt, memory, passes), never the passphrase.
+- Unlike the other locks, this one can be guessed at by someone who has a copy of it: from the database, or with a stolen
+  sign-in. Stretching makes each guess slow, but only a long passphrase is safe. So the app has to ask for a good one.
+- It needs a recovery key first, and can be changed or removed. With a stolen sign-in someone could do that too: then the
+  recovery key still opens everything.
 
 ## Signing in
 
