@@ -162,6 +162,17 @@ able to read it: the server only keeps it locked with the recovery key, 55 lette
   devices that have it, and in backups.
 - Do this before the first sync: changes encrypted with another key don't open on the other devices.
 
+### Passkeys
+
+`src/data/passkey/` adds a passkey to the account and signs in with one. Most passkeys can also make a secret, the same each time,
+that only this site gets. The data key is locked with it once more, so a new device signs in and opens the workouts in one tap.
+
+- The secret never leaves the device. `writeAnswer()` writes out what's sent by hand, because the browser's own `toJSON()` includes it.
+- Some can't make one, such as those kept in LastPass. They only sign in, and a new device also asks for the recovery key.
+- "Add a passkey" shows once the device has the account's key, so after the recovery key.
+- A passkey belongs to the domain it was made on. It doesn't work on another one, nor on a preview.
+- `src/data/key/accountLock.ts` and `src/data/passkey/readSecret.ts` hold the texts the keys are made from. Changing one locks people out.
+
 ### Syncing
 
 `src/data/sync/autoSync.ts` syncs when the app opens or is opened again, two seconds after a save, and when the connection comes
