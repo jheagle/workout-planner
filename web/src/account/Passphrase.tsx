@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { SHORTEST } from '../data/key/passphrase'
 import { setPassphrase } from '../data/key/setPassphrase'
+import { suggestPassphrase } from '../data/key/suggestPassphrase'
 import type { PassphraseServer } from '../data/key/types'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
@@ -26,6 +27,7 @@ export default function Passphrase({ email, server }: { email: string, server: P
   const [isSet, setIsSet] = useState<boolean>()
   const [isOpen, setIsOpen] = useState(false)
   const [typed, setTyped] = useState('')
+  const [suggested, setSuggested] = useState('')
   const [done, setDone] = useState<TextKey>()
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
 
@@ -40,6 +42,7 @@ export default function Passphrase({ email, server }: { email: string, server: P
   const toggle = (open: boolean): void => {
     setIsOpen(open)
     setTyped('')
+    setSuggested('')
     setProblem('')
     setDone(undefined)
   }
@@ -70,6 +73,18 @@ export default function Passphrase({ email, server }: { email: string, server: P
       ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); save() }}>
         <p id={id}>{t('passphrase.rules', { count: SHORTEST })}</p>
         <PassphraseField email={email} isNew label={t('passphrase.new')} aboutId={id} value={typed} onChange={setTyped} />
+        <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
+          if (isBusy) return
+          const words = suggestPassphrase()
+          setSuggested(words)
+          setTyped(words)
+        }}>{t(suggested ? 'passphrase.suggestAgain' : 'passphrase.suggest')}</button>
+        {/* Shown here, so the field stays a password: managers only offer to save those. Gone once it's no longer what's typed */}
+        <div role="status" className="grid gap-2 empty:hidden">{suggested && typed === suggested && <>
+          <p className="select-all rounded-xl bg-tint p-4 font-mono text-lg" translate="no">{suggested}</p>
+          <p>{t('passphrase.suggested')}</p>
+          <p className="text-sm text-muted">{t('passphrase.wordsFrom')}</p>
+        </>}</div>
         <button type="submit" className="button-main" aria-disabled={isBusy}>{t('passphrase.save')}</button>
         <button type="button" className="button-quiet" aria-disabled={isBusy} onClick={() => { if (!isBusy) toggle(false) }}>{t('passphrase.cancel')}</button>
       </form>

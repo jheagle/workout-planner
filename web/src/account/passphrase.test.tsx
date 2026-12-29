@@ -141,6 +141,36 @@ test.each([
   expect(await screen.findByRole('button', { name: 'Set a passphrase' })).toBeInTheDocument()
 })
 
+test('a suggested one is filled in and shown, and opens the workouts on a new device', async () => {
+  const { container } = render(settings(passkeysThat(false)))
+  await press('Set a passphrase')
+  await press('Suggest one')
+  const field = screen.getByLabelText<HTMLInputElement>('New passphrase')
+  const first = field.value
+  expect(first.split(' ')).toHaveLength(6)
+  // Still a password: a password manager offers to save it
+  expect(field).toHaveAttribute('type', 'password')
+  expect(screen.getByText(first)).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+  await press('Suggest another')
+  expect(field.value).not.toBe(first)
+  expect(screen.queryByText(first)).not.toBeInTheDocument()
+  // What's shown is always what's saved
+  const words = field.value
+  await userEvent.type(field, 'x')
+  expect(screen.queryByText(words)).not.toBeInTheDocument()
+  await userEvent.type(field, '{Backspace}')
+  await press('Save my passphrase')
+  await screen.findByText(/^Your passphrase is set/)
+  expect(screen.queryByText(words)).not.toBeInTheDocument()
+
+  newDevice()
+  render(<RecoveryKey email="ann@example.com" server={keys} passphrases={passphrases} />)
+  await userEvent.type(await screen.findByLabelText('Passphrase'), words)
+  await press('Open my workouts')
+  expect(await screen.findByText(/^Your recovery key is set/)).toBeInTheDocument()
+})
+
 test('one that was set before can be removed', async () => {
   lock = { salt: new Uint8Array(16), memory: 64, passes: 2, iv: new Uint8Array(12), data: new ArrayBuffer(48) }
   render(settings(passkeysThat(true)))
