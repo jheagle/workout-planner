@@ -11,6 +11,7 @@ import { t } from '../text/t'
 import EnterPassphrase from './EnterPassphrase'
 import EnterRecoveryKey from './EnterRecoveryKey'
 import NewRecoveryKey from './NewRecoveryKey'
+import OtherAccount from './OtherAccount'
 import { useAsk } from './useAsk'
 
 const problemOf = (error: unknown): TextKey => {
@@ -26,8 +27,9 @@ const problemOf = (error: unknown): TextKey => {
  * @param props.server - Where the locked key is kept. Keep it and `passphrases` the same objects: new ones ask again.
  * @param props.passphrases - Where the one locked with a passphrase is.
  * @param props.onReady - Called when this device just got the account's key.
+ * @param props.onRemoved - Called when another account's workouts were deleted from here: load the page again.
  */
-export default function RecoveryKey({ email, server, passphrases, onReady }: { email: string, server: KeyServer, passphrases: PassphraseServer, onReady?: () => void }): ReactNode {
+export default function RecoveryKey({ email, server, passphrases, onReady, onRemoved }: { email: string, server: KeyServer, passphrases: PassphraseServer, onReady?: () => void, onRemoved: () => void }): ReactNode {
   const [state, setState] = useState<KeyState>()
   /** Whether the account has a passphrase, and whether to ask for that. */
   const [hasPassphrase, setHasPassphrase] = useState(false)
@@ -91,7 +93,7 @@ export default function RecoveryKey({ email, server, passphrases, onReady }: { e
           <EnterRecoveryKey isBusy={isBusy} onEnter={recoveryKey => { void ask(() => join(recoveryKey)) }} />
           {hasPassphrase && <button type="button" className="button-quiet" onClick={() => { switchTo(true) }}>{t('passphrase.usePassphrase')}</button>}
         </>
-      case 'other': return <p>{t('key.other')}</p>
+      case 'other': return <OtherAccount onRemoved={onRemoved} />
       case 'ready': return null
     }
   }

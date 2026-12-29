@@ -130,7 +130,7 @@ test('nothing is sent before there is a key, and it starts once there is', async
   render(<App />)
   goTo('settings')
   await userEvent.click(await screen.findByRole('button', { name: 'Make my recovery key' }))
-  expect(card().getByText('Your workouts are still only on this phone.')).toBeInTheDocument()
+  expect(card().getByText('Nothing syncs with this account yet.')).toBeInTheDocument()
   const key = (await screen.findByText(/^([0-9A-Z]{4}-){13}/)).textContent
   await userEvent.click(screen.getByRole('button', { name: "I've saved it" }))
   await userEvent.type(screen.getByLabelText('The first 4 characters'), key.slice(0, 4))
