@@ -1,8 +1,10 @@
 # The site block for the test server (HOSTING.md): goes into the server's Caddyfile. Its environment sets WORKOUT_TEST_SITE
 # (the domain), WORKOUT_TEST_USER and WORKOUT_TEST_PASSWORD_HASH (`caddy hash-password`).
 {$WORKOUT_TEST_SITE} {
-	# Phones ask for these without the password when the app goes on the home screen. They're in the public repo anyway
-	@locked not path /manifest.webmanifest /icon-*.png /favicon.svg
+	# Phones ask for the manifest and icons without the password when the app goes on the home screen. They're in the public
+	# repo anyway. /sync has its own sign-in, for listed people only (TESTERS): the app opens from its saved copy, so a browser
+	# that forgot the password never asks for it again, and couldn't sync
+	@locked not path /sync/* /manifest.webmanifest /icon-*.png /favicon.svg
 	basic_auth @locked {
 		{$WORKOUT_TEST_USER} {$WORKOUT_TEST_PASSWORD_HASH}
 	}
@@ -27,6 +29,8 @@
 
 	handle {
 		header Cache-Control no-cache
+		# Only the app's files: what the sync server answers is private, and compressing that can give away what's in it
+		encode zstd gzip
 		root * /srv/workout-planner
 		file_server
 	}
