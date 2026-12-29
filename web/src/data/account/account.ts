@@ -24,5 +24,8 @@ export const signIn = async (proof: { token: string } | { request: string, code:
 /** Delete the account and everything the server keeps for it. This signs all its devices out. What's on them stays. */
 export const deleteAccount = async (): Promise<void> => { await askServer(`${serverAddress() ?? ''}/account`, { method: 'DELETE' }) }
 
+/** Sign the account's other devices out, for a lost phone. This one stays signed in. */
+export const signOutOthers = async (): Promise<void> => { await askServer(`${session()}/others`, { method: 'DELETE' }) }
+
 /** Sign this device out. It goes on when the page is closed or loaded again meanwhile. */
 export const signOut = async (): Promise<void> => { await askServer(session(), { method: 'DELETE', keepalive: true }) }

@@ -20,6 +20,7 @@ import EmailForm from './EmailForm'
 import Passkeys from './Passkeys'
 import { passkeyProblem } from './passkeyProblem'
 import RecoveryKey from './RecoveryKey'
+import SignOutOthers from './SignOutOthers'
 import { useAsk } from './useAsk'
 import { forgetSignInLink } from './useSignInLink'
 
@@ -101,6 +102,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
         }}>{t('account.signOut')}</button>
+        <SignOutOthers />
         <DeleteAccount isBusy={isBusy} isSynced={sync.state === 'done'} onDelete={() => { void ask(deleteAll) }} />
       </>
     }
