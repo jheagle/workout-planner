@@ -1,0 +1,33 @@
+# The site block for the test server (HOSTING.md): goes into the server's Caddyfile. Its environment sets WORKOUT_TEST_SITE
+# (the domain), WORKOUT_TEST_USER and WORKOUT_TEST_PASSWORD_HASH (`caddy hash-password`).
+{$WORKOUT_TEST_SITE} {
+	# Phones ask for these without the password when the app goes on the home screen. They're in the public repo anyway
+	@locked not path /manifest.webmanifest /icon-*.png /favicon.svg
+	basic_auth @locked {
+		{$WORKOUT_TEST_USER} {$WORKOUT_TEST_PASSWORD_HASH}
+	}
+
+	# The page brings the rest of its policy itself (web/security/contentPolicy.ts), but can't say this one
+	header {
+		Content-Security-Policy "frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Caddy adds the visitor's address (X-Forwarded-For) itself, and doesn't believe one that was sent
+	handle_path /sync/* {
+		reverse_proxy workout-planner-sync:3200 {
+			# The server has no use for the password
+			header_up -Authorization
+		}
+	}
+
+	handle {
+		header Cache-Control no-cache
+		root * /srv/workout-planner
+		file_server
+	}
+}
