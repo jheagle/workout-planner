@@ -197,6 +197,9 @@ Account card shows how it's going, with "Sync now".
 - "Only sync by itself on Wi-Fi" only shows where the browser tells what the connection is: Chrome on Android does, iPhones don't.
 - Once the server says nobody is signed in, it asks nothing more until someone signs in or taps "Sync now".
 
+"Sign out my other devices" is for a lost phone (`src/account/SignOutOthers.tsx`): that phone stops syncing and has to sign in again.
+What's on it stays, and so does its passkey, so the text says to remove that too.
+
 "Delete my account" in the Account card deletes everything the server keeps (`sync/README.md`), then `leaveAccount()` lets go of it
 on this device. The workouts stay, and can go to a new account. The account's other devices are signed out and keep theirs. To use
 one of those with a new account, its data first has to go through a backup.
