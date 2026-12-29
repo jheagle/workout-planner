@@ -8,9 +8,13 @@ import { limits } from '../entries/limits.ts'
 import { listEntries } from '../entries/listEntries.ts'
 import { readEntries } from '../entries/readEntries.ts'
 import { addRecoveryLock } from '../key/addRecoveryLock.ts'
+import { findPassphraseLock } from '../key/findPassphraseLock.ts'
 import { findRecoveryLock } from '../key/findRecoveryLock.ts'
+import { keepPassphraseLock } from '../key/keepPassphraseLock.ts'
+import { parsePassphraseLock } from '../key/parsePassphraseLock.ts'
 import { parseRecoveryLock } from '../key/parseRecoveryLock.ts'
-import type { RecoveryLock } from '../key/types.ts'
+import { removePassphraseLock } from '../key/removePassphraseLock.ts'
+import type { PassphraseLock, RecoveryLock } from '../key/types.ts'
 import { addPasskey } from '../passkeys/addPasskey.ts'
 import { createChallenges } from '../passkeys/createChallenges.ts'
 import type { Challenges } from '../passkeys/createChallenges.ts'
@@ -65,6 +69,8 @@ const fieldOf = (body: unknown, field: string): unknown =>
   typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[field] : undefined
 
 const writeLock = (lock: RecoveryLock | null) => lock && { iv: lock.iv.toString('base64'), data: lock.data.toString('base64') }
+const writePassphraseLock = (lock: PassphraseLock | null) =>
+  lock && { ...writeLock(lock), salt: lock.salt.toString('base64'), memory: lock.memory, passes: lock.passes }
 
 const answer = async (
   request: IncomingMessage, response: ServerResponse, { pool, app, sendMail, isBehindProxy = false }: SyncOptions, counts: Counts,
@@ -112,7 +118,7 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
-  if (!['/entries', '/key', '/passkeys', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
+  if (!['/entries', '/key', '/key/passphrase', '/passkeys', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
   const account = token && await findSession(pool, token)
   if (!account) throw new Refused(401, 'Sign in first')
   if (pathname === '/account') {
@@ -139,7 +145,17 @@ const answer = async (
       return {}
     }
     if (request.method !== 'GET') throw new Refused(405, 'Only GET and POST')
-    return { account, lock: writeLock(await findRecoveryLock(pool, account)) }
+    const [lock, passphrase] = await Promise.all([findRecoveryLock(pool, account), findPassphraseLock(pool, account)])
+    return { account, lock: writeLock(lock), passphrase: writePassphraseLock(passphrase) }
+  }
+  if (pathname === '/key/passphrase') {
+    if (request.method === 'POST') {
+      await keepPassphraseLock(pool, account, parsePassphraseLock(await readBody(request, signInLimits.body)))
+      return {}
+    }
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only POST and DELETE')
+    await removePassphraseLock(pool, account)
+    return {}
   }
   if (request.method === 'POST') {
     return { last: await addEntries(pool, account, readEntries(await readBody(request, limits.body))) }
@@ -163,7 +179,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `/passkeys` keeps its passkeys, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `/key/passphrase` keeps it locked with a passphrase too, `/passkeys` keeps its passkeys, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
  */
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15), challenged: rateLimit(passkeyLimits.asked, 15) }

@@ -39,6 +39,19 @@ create table if not exists recovery_locks (
   created_at timestamptz not null default now()
 );
 
+create table if not exists passphrase_locks (
+  -- One each, for someone whose passkey can't open the data (WP-42). A new passphrase takes its place
+  account uuid primary key references accounts (id) on delete cascade,
+  -- How Argon2id stretched the passphrase: another device needs the same. Memory in KiB
+  salt bytea not null check (octet_length(salt) = 16),
+  memory integer not null check (memory >= 19456),
+  passes integer not null check (passes >= 2),
+  -- The data key, sealed with what came out. The passphrase never comes here, but someone with this row can guess at it
+  iv bytea not null check (octet_length(iv) = 12),
+  data bytea not null check (octet_length(data) = 48),
+  created_at timestamptz not null default now()
+);
+
 create table if not exists sessions (
   -- SHA-256 of the token in the cookie. The token itself isn't kept, so a copy of this table signs nobody in
   token_hash bytea primary key check (octet_length(token_hash) = 32),
@@ -82,6 +95,7 @@ create table if not exists sign_in_links (
 alter table accounts enable row level security;
 alter table entries enable row level security;
 alter table recovery_locks enable row level security;
+alter table passphrase_locks enable row level security;
 alter table sessions enable row level security;
 alter table passkeys enable row level security;
 alter table sign_in_links enable row level security;
@@ -93,6 +107,10 @@ create policy own_entries on entries to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 drop policy if exists own_recovery_lock on recovery_locks;
 create policy own_recovery_lock on recovery_locks to sync_app
+  using (account = nullif(current_setting('sync.account', true), '')::uuid);
+
+drop policy if exists own_passphrase_lock on passphrase_locks;
+create policy own_passphrase_lock on passphrase_locks to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 
 drop policy if exists own_passkeys on passkeys;
@@ -118,6 +136,8 @@ grant select, update (last, bytes) on accounts to sync_app;
 grant select, insert on entries to sync_app;
 -- Not update or delete: with another key in its place, nobody could open the account's data
 grant select, insert on recovery_locks to sync_app;
+-- This one can change or go: the recovery key still opens the data
+grant select, insert, update, delete on passphrase_locks to sync_app;
 grant select, insert, update (last_used), delete on sessions to sync_app;
 -- Another key can't take a passkey's place: that's a new passkey
 grant select, insert, update (counter, last_used), delete on passkeys to sync_app;
