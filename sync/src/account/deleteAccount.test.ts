@@ -21,6 +21,7 @@ const fill = async (): Promise<{ account: UUID, token: string }> => {
   await addEntries(database.pool, account, makeEntries(crypto.randomUUID(), 1, 3))
   await addRecoveryLock(database.pool, account, { iv: randomBytes(12), data: randomBytes(48) })
   await sendLink(database.pool, `${account}@example.com`, 'https://app.example', () => Promise.resolve())
+  await database.owner.query("insert into passkeys (id, account, public_key, counter) values ($1, $2, '', 0)", [randomBytes(16), account])
   await createSession(database.pool, account)
   return { account, token: await createSession(database.pool, account) }
 }
@@ -36,11 +37,11 @@ const mentions = async (account: UUID): Promise<Record<string, number>> => {
 
 test("deletes everything of one account, in every table, and nothing of another's", async () => {
   const [ann, bo] = [await fill(), await fill()]
-  const all = { accounts: 1, entries: 3, recovery_locks: 1, sessions: 2, sign_in_links: 1 }
+  const all = { accounts: 1, entries: 3, passkeys: 1, recovery_locks: 1, sessions: 2, sign_in_links: 1 }
   // A new table has to be added here, and be emptied too
   expect(await mentions(ann.account)).toEqual(all)
   await deleteAccount(database.pool, ann.account)
-  expect(Object.values(await mentions(ann.account))).toEqual([0, 0, 0, 0, 0])
+  expect(Object.values(await mentions(ann.account))).toEqual([0, 0, 0, 0, 0, 0])
   expect(await findSession(database.pool, ann.token)).toBeNull()
   expect(await mentions(bo.account)).toEqual(all)
   expect(await findSession(database.pool, bo.token)).toBe(bo.account)

@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createSyncServer } from '../http/createSyncServer.ts'
 import type { SyncOptions } from '../http/createSyncServer.ts'
+import { limits as passkeyLimits } from '../passkeys/limits.ts'
 import { hashToken } from '../sessions/hashToken.ts'
 import { testDatabase } from '../test/testDatabase.ts'
 import type { TestDatabase } from '../test/testDatabase.ts'
@@ -220,9 +221,9 @@ describe('signing in by email', () => {
 
   test('another site cannot start either one: they only take JSON, and a small body', async () => {
     const at = await start()
-    for (const path of ['/sign-in', '/session']) {
+    for (const [path, most] of [['/sign-in', limits.body], ['/session', passkeyLimits.body]] as const) {
       expect((await post(`${at}${path}`, { email: 'ann@example.com' }, { 'content-type': 'text/plain' })).status).toBe(415)
-      expect((await post(`${at}${path}`, { email: 'x'.repeat(limits.body) })).status).toBe(413)
+      expect((await post(`${at}${path}`, { email: 'x'.repeat(most) })).status).toBe(413)
       expect((await fetch(`${at}${path}`, { method: 'PUT' })).status).toBe(405)
     }
     expect(mails).toEqual([])
