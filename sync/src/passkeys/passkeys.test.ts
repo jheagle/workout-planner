@@ -60,6 +60,9 @@ describe('adding a passkey and signing in with it', () => {
     expect([response.status, await response.json()]).toEqual([200, { email: `${ann}@example.com`, account: ann, lock }])
     cookies.phone = response.headers.get('set-cookie')?.split(';')[0] ?? ''
     expect(await ask('/session', 'GET', 'phone')).toEqual([200, { email: `${ann}@example.com` }])
+
+    const shared = await send('/session', 'POST', 'nobody', { passkey: passkey.use(await challenge()), isShared: true })
+    expect([response, shared].map(({ headers }) => headers.get('set-cookie')?.includes('Max-Age'))).toEqual([true, false])
   })
 
   test("one that can't unlock only signs in", async () => {

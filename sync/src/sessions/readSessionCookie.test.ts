@@ -11,6 +11,8 @@ test('the cookie the server sets is read back, alone or between others', () => {
 
 test('scripts, plain HTTP and other sites get no part of it', () => {
   expect(sessionCookie(token)).toBe(`__Host-session=${token}; Path=/; Max-Age=15552000; Secure; HttpOnly; SameSite=Strict`)
+  // On a shared computer it goes when the browser closes
+  expect(sessionCookie(token, true)).toBe(`__Host-session=${token}; Path=/; Secure; HttpOnly; SameSite=Strict`)
 })
 
 test.each([

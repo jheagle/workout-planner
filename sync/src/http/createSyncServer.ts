@@ -79,10 +79,11 @@ const answer = async (
 ): Promise<unknown> => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const token = readSessionCookie(request.headers.cookie)
-  const startSession = async (account: UUID): Promise<void> => {
+  const startSession = async (account: UUID, body: unknown): Promise<void> => {
     // The device may be signed in already, maybe as someone else
     if (token) await endSession(pool, token)
-    response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
+    const isShared = fieldOf(body, 'isShared') === true
+    response.setHeader('set-cookie', sessionCookie(await createSession(pool, account, isShared), isShared))
   }
   if (pathname === '/sign-in') {
     if (request.method !== 'POST') throw new Refused(405, 'Only POST')
@@ -106,12 +107,12 @@ const answer = async (
       const passkey = fieldOf(body, 'passkey')
       if (passkey) {
         const { account, email, lock } = await usePasskey(pool, passkey, site, challenges)
-        await startSession(account)
+        await startSession(account, body)
         return { email, account, lock: writeLock(lock) }
       }
       const [linkToken, asked, code] = ['token', 'request', 'code'].map(field => readField(body, field) ?? '') as [string, string, string]
       const { account, email } = await (linkToken ? useLink(pool, linkToken) : useCode(pool, asked, code))
-      await startSession(account)
+      await startSession(account, body)
       return { email }
     }
     if (request.method !== 'DELETE') throw new Refused(405, 'Only GET, POST and DELETE')

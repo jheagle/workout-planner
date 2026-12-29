@@ -51,6 +51,19 @@ describe('sessions', () => {
     expect(await findSession(database.pool, token)).toBeNull()
   })
 
+  test('on a shared computer it runs out after hours, also when it is used, and the next sign-in removes it', async () => {
+    const [shared, own] = [await createSession(database.pool, ann, true), await createSession(database.pool, ann)]
+    const started = (hours: number) => database.owner.query('update sessions set created_at = now() - make_interval(hours => $2) where account = $1', [ann, hours])
+    await started(lifetimes.shared - 1)
+    expect(await Promise.all([shared, own].map(token => findSession(database.pool, token)))).toEqual([ann, ann])
+    await started(lifetimes.shared + 1)
+    expect(await Promise.all([shared, own].map(token => findSession(database.pool, token)))).toEqual([null, ann])
+    await createSession(database.pool, bo)
+    expect(await count(ann)).toBe(2)
+    await createSession(database.pool, ann)
+    expect(await count(ann)).toBe(2)
+  })
+
   test('using it keeps it going', async () => {
     const token = await createSession(database.pool, ann)
     await age(token, 'last_used', lifetimes.unused - 1)

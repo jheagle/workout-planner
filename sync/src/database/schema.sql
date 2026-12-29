@@ -61,6 +61,8 @@ create table if not exists sessions (
   last_used timestamptz not null default now()
 );
 create index if not exists sessions_account on sessions (account);
+-- Signed in on a computer that others use too: it ends after hours (lifetimes.ts)
+alter table sessions add column if not exists is_shared boolean not null default false;
 
 create table if not exists passkeys (
   -- The id its maker gave it. Only the passkey itself can sign for it, so the id is no secret

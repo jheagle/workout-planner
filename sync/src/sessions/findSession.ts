@@ -15,8 +15,9 @@ export const findSession = (pool: Pool, token: string): Promise<UUID | null> => 
     const { rows: [found] } = await client.query<{ account: UUID, stale: boolean }>(
       `select account, last_used < now() - interval '1 day' as stale from sessions
        where token_hash = decode($1, 'hex')
-         and last_used >= now() - make_interval(days => $2) and created_at >= now() - make_interval(days => $3)`,
-      [hash, lifetimes.unused, lifetimes.most])
+         and last_used >= now() - make_interval(days => $2) and created_at >= now() - make_interval(days => $3)
+         and (not is_shared or created_at >= now() - make_interval(hours => $4))`,
+      [hash, lifetimes.unused, lifetimes.most, lifetimes.shared])
     // Once a day is enough, and saves a write on every request
     if (found?.stale) await client.query("update sessions set last_used = now() where token_hash = decode($1, 'hex')", [hash])
     return found?.account ?? null
