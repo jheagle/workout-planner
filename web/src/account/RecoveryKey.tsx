@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { findKeyState } from '../data/key/findKeyState'
 import { joinAccount } from '../data/key/joinAccount'
+import { joinWithPassphrase } from '../data/key/joinWithPassphrase'
 import { keepRecoveryKey } from '../data/key/keepRecoveryKey'
-import type { KeyServer, KeyState } from '../data/key/types'
+import type { KeyServer, KeyState, PassphraseServer } from '../data/key/types'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
+import EnterPassphrase from './EnterPassphrase'
 import EnterRecoveryKey from './EnterRecoveryKey'
 import NewRecoveryKey from './NewRecoveryKey'
 import { useAsk } from './useAsk'
@@ -19,22 +21,35 @@ const problemOf = (error: unknown): TextKey => {
 
 /**
  * What a signed-in device still has to do before its data can go to the account: make a recovery key, or enter the one
- * from another device.
- * @param props.server - Where the locked key is kept. Keep it the same object: a new one asks again.
+ * from another device, or its passphrase.
+ * @param props.server - Where the locked key is kept. Keep it and `passphrases` the same objects: new ones ask again.
+ * @param props.passphrases - Where the one locked with a passphrase is.
  * @param props.onReady - Called when this device just got the account's key.
  */
-export default function RecoveryKey({ server, onReady }: { server: KeyServer, onReady?: () => void }): ReactNode {
+export default function RecoveryKey({ server, passphrases, onReady }: { server: KeyServer, passphrases: PassphraseServer, onReady?: () => void }): ReactNode {
   const [state, setState] = useState<KeyState>()
+  /** Whether the account has a passphrase, and whether to ask for that. */
+  const [hasPassphrase, setHasPassphrase] = useState(false)
+  const [usesPassphrase, setUsesPassphrase] = useState(false)
   const [tries, setTries] = useState(0)
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
 
   useEffect(() => {
     let isMounted = true
-    findKeyState(server).then(
-      found => { if (isMounted) { setProblem(''); setState(found) } },
+    const look = async (): Promise<void> => {
+      const found = await findKeyState(server)
+      // Without an answer about that, the recovery key still works
+      const has = found === 'locked' && await passphrases.find().then(({ lock }) => lock !== null, () => false)
+      if (!isMounted) return
+      setProblem('')
+      setHasPassphrase(has)
+      setUsesPassphrase(has)
+      setState(found)
+    }
+    look().catch(
       (error: unknown) => { if (isMounted) setProblem(t(problemOf(error))) })
     return () => { isMounted = false }
-  }, [server, tries, setProblem])
+  }, [server, passphrases, tries, setProblem])
 
   const keep = async (recoveryKey: string): Promise<void> => {
     try {
@@ -51,27 +66,37 @@ export default function RecoveryKey({ server, onReady }: { server: KeyServer, on
     setState('ready')
     onReady?.()
   }
-  const join = async (recoveryKey: string): Promise<void> => {
-    if (!await joinAccount(recoveryKey, server)) {
-      setProblem(t('key.wrong'))
+  const join = async (typed: string): Promise<void> => {
+    if (!await (usesPassphrase ? joinWithPassphrase(typed, passphrases) : joinAccount(typed, server))) {
+      setProblem(t(usesPassphrase ? 'passphrase.wrong' : 'key.wrong'))
       return
     }
     setState('ready')
     onReady?.()
   }
 
+  const switchTo = (passphrase: boolean): void => {
+    setProblem('')
+    setUsesPassphrase(passphrase)
+  }
+
   const content = (): ReactNode => {
     switch (state) {
       case undefined: return problem && <button type="button" className="button-tint" onClick={() => { setProblem(''); setTries(count => count + 1) }}>{t('account.tryAgain')}</button>
       case 'new': return <NewRecoveryKey isBusy={isBusy} onSaved={recoveryKey => { void ask(() => keep(recoveryKey)) }} onProblem={setProblem} />
-      case 'locked': return <EnterRecoveryKey isBusy={isBusy} onEnter={recoveryKey => { void ask(() => join(recoveryKey)) }} />
+      case 'locked': return usesPassphrase
+        ? <EnterPassphrase isBusy={isBusy} onEnter={typed => { void ask(() => join(typed)) }} onRecoveryKey={() => { switchTo(false) }} />
+        : <>
+          <EnterRecoveryKey isBusy={isBusy} onEnter={recoveryKey => { void ask(() => join(recoveryKey)) }} />
+          {hasPassphrase && <button type="button" className="button-quiet" onClick={() => { switchTo(true) }}>{t('passphrase.usePassphrase')}</button>}
+        </>
       case 'other': return <p>{t('key.other')}</p>
       case 'ready': return null
     }
   }
   return <div className="grid gap-3 empty:hidden">
     {content()}
-    <p role="status" className="empty:hidden">{state === 'ready' && t('key.ready')}</p>
+    <p role="status" className="empty:hidden">{state === 'ready' ? t('key.ready') : usesPassphrase && isBusy && t('passphrase.busy')}</p>
     <p role="alert" className="font-semibold empty:hidden">{problem}</p>
   </div>
 }

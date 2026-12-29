@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { findKeyState } from '../data/key/findKeyState'
-import type { KeyServer } from '../data/key/types'
+import type { KeyServer, PassphraseServer } from '../data/key/types'
 import { addPasskey } from '../data/passkey/addPasskey'
 import { canUsePasskeys } from '../data/passkey/canUsePasskeys'
 import type { Passkey, PasskeyServer } from '../data/passkey/types'
@@ -10,6 +10,7 @@ import type { TextKey } from '../text/catalog'
 import { LOCALE } from '../text/locale'
 import { t } from '../text/t'
 import { passkeyProblem } from './passkeyProblem'
+import Passphrase from './Passphrase'
 import { useAsk } from './useAsk'
 
 const days = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' })
@@ -18,11 +19,11 @@ const days = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' })
 const problemOf = (error: unknown): TextKey => error instanceof ServerRefusal && error.status === 401 ? 'key.signInAgain' : passkeyProblem(error)
 
 /**
- * The account's passkeys: add one, or remove one. It shows once this device has the account's key, since a new passkey
+ * The account's passkeys: add one, or remove one. Then a passphrase, for when they can't open the workouts. It shows once this device has the account's key, since a new passkey
  * locks that.
- * @param props.server - Where they're kept. Keep it and `keys` the same objects: new ones ask again.
+ * @param props.server - Where they're kept. Keep it, `keys` and `passphrases` the same objects: new ones ask again.
  */
-export default function Passkeys({ email, server, keys }: { email: string, server: PasskeyServer, keys: KeyServer }): ReactNode {
+export default function Passkeys({ email, server, keys, passphrases }: { email: string, server: PasskeyServer, keys: KeyServer, passphrases: PassphraseServer }): ReactNode {
   const [passkeys, setPasskeys] = useState<Passkey[]>()
   const [done, setDone] = useState<TextKey>()
   const { ask, isBusy, problem } = useAsk(problemOf)
@@ -48,7 +49,8 @@ export default function Passkeys({ email, server, keys }: { email: string, serve
       setDone(text)
     })
   }
-  return <div className="grid gap-3 border-t border-rule pt-3">
+  const isAnyUnlocking = passkeys.some(({ canUnlock }) => canUnlock)
+  return <><div className="grid gap-3 border-t border-rule pt-3">
     <h3 className="font-semibold">{t('passkey.title')}</h3>
     <p>{t('passkey.about')}</p>
     {passkeys.length > 0 && <ul className="grid gap-2">
@@ -72,4 +74,5 @@ export default function Passkeys({ email, server, keys }: { email: string, serve
     <p role="status" className="empty:hidden">{done && t(done)}</p>
     <p role="alert" className="font-semibold empty:hidden">{problem}</p>
   </div>
+  <Passphrase server={passphrases} isOffered={!canUsePasskeys() || (passkeys.length > 0 && !isAnyUnlocking)} /></>
 }

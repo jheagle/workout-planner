@@ -5,6 +5,7 @@ import { readWaitingCode, saveWaitingCode } from '../data/account/waitingCode'
 import { serverAddress } from '../data/account/serverAddress'
 import { leaveAccount } from '../data/key/leaveAccount'
 import { keyServer } from '../data/key/keyServer'
+import { passphraseServer } from '../data/key/passphraseServer'
 import { canUsePasskeys } from '../data/passkey/canUsePasskeys'
 import { passkeyServer } from '../data/passkey/passkeyServer'
 import { signInWithPasskey } from '../data/passkey/signInWithPasskey'
@@ -40,6 +41,7 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
   const [typedEmail, setTypedEmail] = useState(waiting?.email ?? '')
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
   const [server] = useState(() => keyServer(serverAddress() ?? ''))
+  const [passphrases] = useState(() => passphraseServer(serverAddress() ?? ''))
   const [passkeys] = useState(() => passkeyServer(serverAddress() ?? ''))
   const [keyChanges, setKeyChanges] = useState(0)
   const [tries, setTries] = useState(0)
@@ -93,9 +95,9 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
-        <RecoveryKey key={email} server={server} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
+        <RecoveryKey key={email} server={server} passphrases={passphrases} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
         <SyncStatus sync={sync} />
-        <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} />
+        <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} passphrases={passphrases} />
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
         }}>{t('account.signOut')}</button>
