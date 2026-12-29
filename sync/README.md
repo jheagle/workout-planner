@@ -24,6 +24,7 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 | `GET /passkeys` | `{ "passkeys": [{ "id", "canUnlock", "createdAt", "lastUsed" }] }`, the oldest first |
 | `POST /passkeys` | `{ "passkey", "lock": { "iv", "data" } }`: a new one, as the browser gave it, and the data key locked with it, or null |
 | `DELETE /passkeys?id=<id>` | Forgets one. Devices that are signed in stay so |
+| `POST /session` | With `"isShared": true` as well, for a computer others use too: the sign-in ends when the browser closes, and after 12 hours in any case |
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
 | `DELETE /session/others` | Signs all the account's other devices out, for a lost phone. What's on them stays there |
@@ -89,8 +90,9 @@ signed in already, so the first time is always by email, and that keeps working 
 
 Signing in gives a device a random token in a cookie that scripts can't read, and that is only sent over HTTPS and with the
 app's own requests (`src/sessions/sessionCookie.ts`). The database keeps only the token's hash, so a copy of it signs nobody
-in. A session ends after 30 days without use, and after 180 days in any case (`src/sessions/lifetimes.ts`). A stolen one
-gets sealed entries, not what's in them.
+in. A session ends after 30 days without use, and after 180 days in any case (`src/sessions/lifetimes.ts`). On a shared
+computer that's 12 hours, and its cookie has no age, so browsers drop it when they close. Some keep it to open the same pages
+again, which is why the server ends it too. A stolen one gets sealed entries, not what's in them.
 
 ## Deleting an account
 

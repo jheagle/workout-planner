@@ -98,6 +98,20 @@ describe('signing in by email', () => {
     expect((await post(`${at}/session`, { token: other })).status).toBe(200)
   })
 
+  test('on a shared computer the cookie goes when the browser closes, only when that is asked for', async () => {
+    const at = await start()
+    for (const [isShared, isShort] of [[true, true], ['yes', false], [undefined, false]] as const) {
+      const response = await post(`${at}/session`, { ...await askForCode(at, 'library@example.com'), isShared })
+      expect(response.status).toBe(200)
+      expect(response.headers.get('set-cookie')?.includes('Max-Age')).toBe(!isShort)
+      const found = await fetch(`${at}/session`, { headers: { cookie: cookieOf(response) } })
+      expect(await found.json()).toEqual({ email: 'library@example.com' })
+    }
+    const { rows } = await database.owner.query(
+      "select is_shared from sessions join accounts on accounts.id = account where email = 'library@example.com' order by sessions.created_at")
+    expect(rows).toEqual([{ is_shared: true }, { is_shared: false }, { is_shared: false }])
+  })
+
   test('a link that is too old, made up or missing gives no session', async () => {
     const at = await start()
     await ask(at, 'late@example.com')

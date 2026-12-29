@@ -20,6 +20,13 @@ beforeAll(async () => {
 })
 afterAll(() => database.close())
 
+test('a database from before shared computers gets the column, and its sessions stay', async () => {
+  await database.owner.query('alter table sessions drop column is_shared')
+  await database.owner.query("insert into sessions (token_hash, account) values (sha256('before'), $1)", [ann])
+  await applySchema(database.owner)
+  expect((await database.owner.query('select is_shared from sessions')).rows).toEqual([{ is_shared: false }])
+})
+
 describe('the database keeps accounts apart on its own', () => {
   test('a query with no "where" finds only that account', async () => {
     const found = await asAccount(database.pool, ann, async client => ({
