@@ -5,7 +5,9 @@ export type FakePasskeys = {
   gives: 'always' | 'used' | 'never',
   /** What the browser throws instead of answering. */
   fails: Error | undefined,
-  made: PublicKeyCredentialCreationOptions[]
+  made: PublicKeyCredentialCreationOptions[],
+  /** What it gives as its secret, for one that doesn't follow the standard. */
+  odd?: unknown
 }
 
 const buffer = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer
@@ -15,7 +17,7 @@ export const fakePasskeys = (secret = new Uint8Array(32).fill(7)): FakePasskeys 
   const state: FakePasskeys = { gives: 'always', fails: undefined, made: [] }
   const answer = (response: Record<string, ArrayBuffer>, isUsed: boolean) => {
     const hasSecret = state.gives === 'always' || (state.gives === 'used' && isUsed)
-    const prf = state.gives === 'never' ? undefined : { enabled: true, ...hasSecret && { results: { first: secret.slice().buffer } } }
+    const prf = state.gives === 'never' ? undefined : { enabled: true, ...hasSecret && { results: { first: state.odd ?? secret.slice().buffer } } }
     return { id: 'cGFzc2tleQ', rawId: buffer('passkey'), type: 'public-key', response, getClientExtensionResults: () => ({ prf }) }
   }
   const credentials = {

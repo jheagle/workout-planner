@@ -101,6 +101,22 @@ test('one without a secret only signs in, and the recovery key is still asked', 
   expect(await findKeyState(keys)).toBe('locked')
 })
 
+test('a secret given as a plain array, as 1Password does, is the same secret', async () => {
+  browser.odd = [...SECRET]
+  expect(await addPasskey('ann@example.com', server, keys)).toBe(true)
+  browser.odd = undefined
+  newDevice()
+  await signInWithPasskey(server)
+  expect(await findKeyState(keys)).toBe('ready')
+})
+
+test.each([['text', toBase64(SECRET)], ['an empty one', new ArrayBuffer(0)], ['a short one', new Uint8Array(16)], ['an object', { 0: 7 }]])(
+  'a secret in another form (%s) locks nothing', async (_name, odd) => {
+    browser.odd = odd
+    expect(await addPasskey('ann@example.com', server, keys)).toBe(false)
+    expect(kept?.lock).toBeNull()
+  })
+
 test('a lock that another secret made does not open, and signing in still works', async () => {
   await addPasskey('ann@example.com', server, keys)
   fakePasskeys(new Uint8Array(32).fill(8))

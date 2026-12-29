@@ -127,6 +127,17 @@ test.each([
   expect(screen.queryByText(text)).not.toBeInTheDocument()
 })
 
+test('an error nobody expected can be found in the console', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  const error = new DOMException('From a password manager', 'UnknownError')
+  browser.fails = error
+  render(<App />)
+  await press('Add a passkey')
+  expect(await screen.findByText(/password manager/)).toBeInTheDocument()
+  expect(warn).toHaveBeenCalledWith(expect.any(String), error)
+  warn.mockRestore()
+})
+
 test.each([[401, /^This passkey didn't work/], [429, /^Too many tries/], [500, /^Couldn't reach the server/]])(
   'signing in: %i says what to do, and email still works', async (status, text) => {
     email = null
