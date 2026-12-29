@@ -102,7 +102,7 @@ test('one that only signs in says so, and a new device asks for the recovery key
   browser.gives = 'never'
   const { unmount } = render(<App />)
   await press('Add a passkey')
-  expect(await screen.findByText(/can't open your workouts on a new device/)).toBeInTheDocument()
+  expect(await screen.findByText(/^Your passkey signs you in, but can't open your workouts/)).toBeInTheDocument()
   expect(screen.getByText(/^Only signs in/)).toBeInTheDocument()
   unmount()
   email = null

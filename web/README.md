@@ -176,8 +176,11 @@ that only this site gets. The data key is locked with it once more, so a new dev
 ### A passphrase
 
 For someone whose passkey can't open the workouts (LastPass): `setPassphrase()` locks the data key with a passphrase as well, and
-`joinWithPassphrase()` opens it on a new device (WP-42). No screen uses it yet.
+`joinWithPassphrase()` opens it on a new device (WP-42).
 
+- Settings offers one (`src/account/Passphrase.tsx`) only when the account's passkeys all just sign in, or the browser has no passkeys: a
+  passkey that opens the workouts is safer. One that's set can always be changed or removed.
+- A new device asks for it first, and the recovery key always works instead.
 - Argon2id stretches it first, with 64 MiB and 3 passes: about 0.7 seconds on a laptop, and 3 on a slow phone. We use
   `@noble/hashes`, which is plain JavaScript. The page's policy (`security/contentPolicy.ts`) would need an exception for WebAssembly.
 - The server can't read it, but someone with a copy of the locked key can keep guessing. So it has at least 15 characters.

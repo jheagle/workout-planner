@@ -48,7 +48,7 @@ can't put another in its place, and when two devices make a key at once, the sec
 ### A passphrase
 
 Someone whose passkey can't open the data (LastPass) would need the recovery key on every new device. They can choose a
-passphrase instead (WP-42). The app stretches it with Argon2id and locks the data key with the result. Not in the app yet.
+passphrase instead (WP-42). The app stretches it with Argon2id and locks the data key with the result.
 
 - The server gets the locked key and how it was stretched (salt, memory, passes), never the passphrase.
 - Unlike the other locks, this one can be guessed at by someone who has a copy of it: from the database, or with a stolen
