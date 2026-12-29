@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { SHORTEST } from '../data/key/passphrase'
 import { setPassphrase } from '../data/key/setPassphrase'
 import { suggestPassphrase } from '../data/key/suggestPassphrase'
@@ -8,6 +8,7 @@ import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
 import PassphraseField from './PassphraseField'
+import { typeInto } from './typeInto'
 import { useAsk } from './useAsk'
 
 const problemOf = (error: unknown): TextKey => {
@@ -28,6 +29,9 @@ export default function Passphrase({ email, server }: { email: string, server: P
   const [isOpen, setIsOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const [suggested, setSuggested] = useState('')
+  /** How copying the suggested one went. */
+  const [copied, setCopied] = useState<TextKey>()
+  const field = useRef<HTMLInputElement>(null)
   const [done, setDone] = useState<TextKey>()
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
 
@@ -43,8 +47,24 @@ export default function Passphrase({ email, server }: { email: string, server: P
     setIsOpen(open)
     setTyped('')
     setSuggested('')
+    setCopied(undefined)
     setProblem('')
     setDone(undefined)
+  }
+  const suggest = (): void => {
+    if (isBusy) return
+    const words = suggestPassphrase()
+    setSuggested(words)
+    setCopied(undefined)
+    if (!field.current || !typeInto(field.current, words)) setTyped(words)
+  }
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(suggested)
+      setCopied('key.copied')
+    } catch {
+      setCopied('passphrase.byHand')
+    }
   }
   const save = (): void => {
     void ask(async () => {
@@ -72,17 +92,14 @@ export default function Passphrase({ email, server }: { email: string, server: P
     {isOpen
       ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); save() }}>
         <p id={id}>{t('passphrase.rules', { count: SHORTEST })}</p>
-        <PassphraseField email={email} isNew label={t('passphrase.new')} aboutId={id} value={typed} onChange={setTyped} />
-        <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
-          if (isBusy) return
-          const words = suggestPassphrase()
-          setSuggested(words)
-          setTyped(words)
-        }}>{t(suggested ? 'passphrase.suggestAgain' : 'passphrase.suggest')}</button>
+        <PassphraseField ref={field} email={email} isNew label={t('passphrase.new')} aboutId={id} value={typed} onChange={setTyped} />
+        <button type="button" className="button-tint" aria-disabled={isBusy} onClick={suggest}>{t(suggested ? 'passphrase.suggestAgain' : 'passphrase.suggest')}</button>
         {/* Shown here, so the field stays a password: managers only offer to save those. Gone once it's no longer what's typed */}
         <div role="status" className="grid gap-2 empty:hidden">{suggested && typed === suggested && <>
           <p className="select-all rounded-xl bg-tint p-4 font-mono text-lg" translate="no">{suggested}</p>
           <p>{t('passphrase.suggested')}</p>
+          <button type="button" className="button-tint" onClick={() => { void copy() }}>{t('key.copy')}</button>
+          {copied && <p>{t(copied)}</p>}
           <p className="text-sm text-muted">{t('passphrase.wordsFrom')}</p>
         </>}</div>
         <button type="submit" className="button-main" aria-disabled={isBusy}>{t('passphrase.save')}</button>

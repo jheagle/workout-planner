@@ -439,6 +439,7 @@
   "passphrase.suggest": "Suggest one",
   "passphrase.suggestAgain": "Suggest another",
   "passphrase.suggested": "Save it in your password manager, or write it down, before you go on.",
+  "passphrase.byHand": "Couldn't copy by itself. Select the words above and copy them.",
   "passphrase.wordsFrom": "The words come from the EFF's short word list (CC BY 4.0), without a few of them.",
   "passphrase.save": "Save my passphrase",
   "passphrase.cancel": "Cancel",
