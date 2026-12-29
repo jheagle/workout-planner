@@ -112,6 +112,16 @@ describe('the sync server', () => {
     expect((await fetch(`${address}/session`, { method: 'PUT' })).status).toBe(405)
   })
 
+  test('a lost phone is signed out from another device, which stays signed in', async () => {
+    const dee = await database.addAccount()
+    ;[cookies.dee, cookies.lost] = [await signIn(dee), await signIn(dee)]
+    const ask = (method: string, who: string) => fetch(`${address}/session/others`, { method, headers: { cookie: cookies[who] ?? '' } })
+    expect([(await ask('DELETE', 'nobody')).status, (await ask('GET', 'dee')).status, (await get('/entries', 'lost')).status]).toEqual([401, 405, 200])
+    const response = await ask('DELETE', 'dee')
+    expect([response.status, await response.json(), response.headers.get('set-cookie')]).toEqual([200, {}, null])
+    expect([(await get('/entries', 'lost')).status, (await get('/entries', 'dee')).status, (await get('/entries', 'ann')).status]).toEqual([401, 200, 200])
+  })
+
   test('deleting the account takes its entries and signs all its devices out, and nobody else', async () => {
     const eve = await database.addAccount()
     ;[cookies.eve, cookies.evesPhone] = [await signIn(eve), await signIn(eve)]
