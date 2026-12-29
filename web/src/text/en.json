@@ -338,7 +338,7 @@
   "account.email": "Email address",
   "account.send": "Send me a code",
   "account.sent": "We sent a code to {email}. It works for 15 minutes. Can't find it? Look in your junk folder.",
-  "account.code": "Code from the email",
+  "account.code": "Your code",
   "account.signIn": "Sign in",
   "account.again": "Send another code",
   "account.link": "You opened a sign-in link. Tap the button to finish.",
