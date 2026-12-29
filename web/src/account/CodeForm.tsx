@@ -22,11 +22,12 @@ export default function CodeForm({ email, isBusy, onCode, onAgain }: CodeFormPro
     <p id={`${id}-about`}>{t('account.sent', { email })}</p>
     <div>
       <label htmlFor={id} className="field-label">{t('account.code')}</label>
-      {/* A password manager would fill in the email address here. The data- ones are LastPass's, 1Password's and Bitwarden's own */}
+      {/* Password managers want to fill in the email address here. These data- ones ask them not to, and LastPass does it anyway.
+          So the label doesn't say "email", and no code has an @ in it: what comes with one isn't taken. */}
       <input
         ref={field} id={id} name="one-time-code" type="text" required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false}
         data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
-        aria-describedby={`${id}-about`} className="w-full text-lg tracking-widest" value={code} onChange={event => { setCode(event.target.value) }}
+        aria-describedby={`${id}-about`} className="w-full text-lg tracking-widest" value={code} onChange={({ target: { value } }) => { if (!value.includes('@')) setCode(value) }}
       />
     </div>
     <button type="submit" className="button-main" aria-disabled={isBusy}>{t('account.signIn')}</button>

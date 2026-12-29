@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -66,15 +66,17 @@ test('sign in with the emailed code, also after the app was closed meanwhile, an
   await type('Email address', 'ann@example.com')
   expect(await axe(container)).toHaveNoViolations()
   await press('Send me a code')
-  expect(await screen.findByLabelText('Code from the email')).toHaveFocus()
+  expect(await screen.findByLabelText('Your code')).toHaveFocus()
   expect(screen.getByText(/We sent a code to ann@example.com/)).toBeInTheDocument()
   expect(await axe(container)).toHaveNoViolations()
   unmount()
 
   render(<App />)
-  // Password managers put the email address in it otherwise
-  expect(await screen.findByLabelText('Code from the email')).toHaveAttribute('data-lpignore', 'true')
-  await type('Code from the email', 'ktrw-4m7p')
+  // What a password manager does to it, by itself
+  const field = await screen.findByLabelText('Your code')
+  fireEvent.change(field, { target: { value: 'ann@example.com' } })
+  expect(field).toHaveValue('')
+  await type('Your code', 'ktrw-4m7p')
   await press('Sign in')
   expect(await screen.findByText('Signed in as ann@example.com.')).toBeInTheDocument()
   expect(asked).toEqual([
@@ -113,7 +115,7 @@ test.each([[400, "This doesn't look like an email address."], [429, 'Too many tr
     expect(await screen.findByText(text)).toHaveAttribute('role', 'alert')
     refuse = {}
     await press('Send me a code')
-    expect(await screen.findByLabelText('Code from the email')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Your code')).toBeInTheDocument()
     expect(screen.queryByText(text)).not.toBeInTheDocument()
   })
 
@@ -122,10 +124,10 @@ test('a wrong code can be typed again, or another one asked for', async () => {
   render(<App />)
   await type('Email address', 'ann@example.com')
   await press('Send me a code')
-  await type('Code from the email', 'BBBB')
+  await type('Your code', 'BBBB')
   await press('Sign in')
   expect(await screen.findByText(/^That didn't work/)).toBeInTheDocument()
-  expect(screen.getByLabelText('Code from the email')).toHaveValue('BBBB')
+  expect(screen.getByLabelText('Your code')).toHaveValue('BBBB')
   await press('Send another code')
   expect(await screen.findByLabelText('Email address')).toHaveValue('ann@example.com')
 })
