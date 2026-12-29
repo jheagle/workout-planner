@@ -117,6 +117,35 @@ test('a last set tapped by mistake can be taken back from the Plan screen, and t
   expect(screen.queryByRole('button', { name: 'Finish workout' })).not.toBeInTheDocument()
 })
 
+test('one more set after the last one: the list opens again, and closing it is the end', async () => {
+  await savePlan(localDate())
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Do this workout' }))
+  await list()
+  await press('All 3 sets done: Bench Press')
+  await within(await list()).findByText('3 sets to go.')
+  await press('All 3 sets done: Pull-ups')
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getAllByRole('button').map(button => button.textContent)).toEqual(['Thanks!', 'One more set'])
+  expect(await axe(dialog)).toHaveNoViolations()
+  await press('One more set')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await within(await list()).findByText('All done!')
+
+  await press('Add a line: Pull-ups')
+  const form = within(await list()).getByRole('form', { name: 'Log Pull-ups' })
+  await press('Less: Reps')
+  await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
+  await vi.waitFor(async () => { expect((await listAllEntries()).at(-1)).toMatchObject({ exercise_id: pullUps, sets: 1, reps: 7 }) })
+  // It doesn't celebrate again on its own
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await press('Close this workout')
+  expect(screen.queryByRole('region', { name: 'Planned workout' })).not.toBeInTheDocument()
+  // Finished without a planned day open: nothing to go back to
+  await press('Finish workout')
+  expect(within(await screen.findByRole('dialog')).getAllByRole('button').map(button => button.textContent)).toEqual(['Thanks!'])
+})
+
 test("finishing early is finishing too: the rest of today's plan isn't offered again", async () => {
   await savePlan(localDate())
   render(<App />)

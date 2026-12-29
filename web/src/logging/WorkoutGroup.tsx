@@ -55,12 +55,15 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
   /** Whether a planned day is showing; not known until the plan is read. */
   const [isPlanned, setIsPlanned] = useState<boolean>()
   const [celebration, setCelebration] = useState<number>()
+  /** The planned or past day that was just finished, to open again for one more set. */
+  const [closed, setClosed] = useState<StartedWorkout>()
   const [finishedDay, setFinishedDay] = useState(readFinishedDay)
   /** The workout is finished, so it's closed too, also when the app is opened again later. */
   const celebrate = (): void => {
     rest.stop()
     saveFinishedDay(true)
     setFinishedDay(localDate())
+    setClosed(started)
     onStart(undefined)
     setCelebration(nextCelebration())
   }
@@ -77,6 +80,11 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
     if (unsaved && !window.confirm(t('log.confirmUnsaved', { name: unsaved.name }))) return
     setFormVersion(version => version + 1)
     celebrate()
+  }
+  const closeCelebration = (): void => {
+    setCelebration(undefined)
+    // What was pressed last may be gone, such as the form's Save
+    heading.current?.focus()
   }
   const today = localDate()
   const isFinished = finishedDay === today
@@ -191,11 +199,11 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
       number={celebration}
       exercises={new Set(todayEntries.map(({ exercise_id }) => exercise_id)).size}
       sets={countSets(todayEntries)}
-      onClose={() => {
-        setCelebration(undefined)
-        // What was pressed last may be gone, such as the form's Save
-        heading.current?.focus()
-      }}
+      onClose={closeCelebration}
+      onMore={closed && (() => {
+        closeCelebration()
+        onStart(closed)
+      })}
     />}
   </section>
 }
