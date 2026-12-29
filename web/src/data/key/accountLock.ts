@@ -2,10 +2,10 @@ import type { UUID } from '../../../../core/src/records/types'
 
 const text = (value: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(value)
 
-/** What an account's data key can be locked with: the recovery key, or a passkey. These words are part of the format. */
-export type LockKind = 'recovery' | 'passkey'
+/** What an account's data key can be locked with: the recovery key, a passkey, or a passphrase. These words are part of the format. */
+export type LockKind = 'recovery' | 'passkey' | 'passphrase'
 
-/** The key that a recovery key's or a passkey's secret makes, to lock an account's data key with and open it. */
+/** The key that such a secret makes (a passphrase's comes from stretchPassphrase), to lock an account's data key with and open it. */
 export const accountLock = async (secret: Uint8Array<ArrayBuffer>, kind: LockKind): Promise<CryptoKey> => crypto.subtle.deriveKey(
   { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: text(`workout-planner v1 wrap ${kind}`) },
   await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']),

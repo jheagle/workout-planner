@@ -173,6 +173,16 @@ that only this site gets. The data key is locked with it once more, so a new dev
 - A passkey belongs to the domain it was made on. It doesn't work on another one, nor on a preview.
 - `src/data/key/accountLock.ts` and `src/data/passkey/readSecret.ts` hold the texts the keys are made from. Changing one locks people out.
 
+### A passphrase
+
+For someone whose passkey can't open the workouts (LastPass): `setPassphrase()` locks the data key with a passphrase as well, and
+`joinWithPassphrase()` opens it on a new device (WP-42). No screen uses it yet.
+
+- Argon2id stretches it first, with 64 MiB and 3 passes: about 0.7 seconds on a laptop, and 3 on a slow phone. We use
+  `@noble/hashes`, which is plain JavaScript. The page's policy (`security/contentPolicy.ts`) would need an exception for WebAssembly.
+- The server can't read it, but someone with a copy of the locked key can keep guessing. So it has at least 15 characters.
+- Each lock says its own cost, so `COST` can go up later. `cleanPassphrase()` is part of the format: changing it locks people out.
+
 ### Syncing
 
 `src/data/sync/autoSync.ts` syncs when the app opens or is opened again, two seconds after a save, and when the connection comes
