@@ -384,7 +384,7 @@
   "passkey.already": "There's a passkey for this account here already.",
   "passkey.wrong": "This passkey didn't work. It may have been removed. Try again, or sign in with your email address.",
   "passkey.tooMany": "This passkey couldn't be added. Your account may have too many: remove one you don't use.",
-  "passkey.failed": "The passkey didn't work this time. Try again.",
+  "passkey.failed": "The passkey didn't work this time. If a password manager like LastPass is on in this browser, it may be in the way: turn it off for now, then try again.",
   "key.title": "Recovery key",
   "key.about": "Your workouts are locked with a key that only you have. To open them on another phone or computer, or after losing this one, you need your recovery key.",
   "key.noReset": "Nobody can make it again if you lose it, not even us. That's what keeps your workouts private.",

@@ -11,5 +11,8 @@ export const passkeyProblem = (error: unknown): TextKey => {
   const name = typeof error === 'object' && error !== null && 'name' in error ? error.name : ''
   // The browser doesn't say whether someone stopped it, waited too long, or has no passkey here
   if (name === 'NotAllowedError' || name === 'AbortError') return 'passkey.stopped'
-  return name === 'InvalidStateError' ? 'passkey.already' : 'passkey.failed'
+  if (name === 'InvalidStateError') return 'passkey.already'
+  // Password managers answer for the browser, with errors of their own. This is the only place that tells which
+  console.warn("The passkey didn't work:", error)
+  return 'passkey.failed'
 }
