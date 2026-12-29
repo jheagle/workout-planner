@@ -5,7 +5,7 @@ import { withSetting } from '../database/withSetting.ts'
 import { testDatabase } from '../test/testDatabase.ts'
 import type { TestDatabase } from '../test/testDatabase.ts'
 import { createSession } from './createSession.ts'
-import { endAllSessions } from './endAllSessions.ts'
+import { endOtherSessions } from './endOtherSessions.ts'
 import { endSession } from './endSession.ts'
 import { findSession } from './findSession.ts'
 import { hashToken } from './hashToken.ts'
@@ -69,13 +69,13 @@ describe('sessions', () => {
     expect(await findSession(database.pool, current)).toBe(ann)
   })
 
-  test('signing out ends one session, and signing out everywhere ends all of that account', async () => {
+  test('signing out ends one session, and signing the others out ends all but one of that account', async () => {
     const [phone, laptop, tablet] = [await createSession(database.pool, ann), await createSession(database.pool, ann), await createSession(database.pool, ann)]
     const other = await createSession(database.pool, bo)
     await endSession(database.pool, phone)
     expect(await Promise.all([phone, laptop, tablet, other].map(token => findSession(database.pool, token)))).toEqual([null, ann, ann, bo])
-    await endAllSessions(database.pool, ann)
-    expect(await Promise.all([laptop, tablet, other].map(token => findSession(database.pool, token)))).toEqual([null, null, bo])
+    await endOtherSessions(database.pool, ann, tablet)
+    expect(await Promise.all([laptop, tablet, other].map(token => findSession(database.pool, token)))).toEqual([null, ann, bo])
   })
 
   test('the database shows only this session, or only this account\'s, whatever the query asks for', async () => {

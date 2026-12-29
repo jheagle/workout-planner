@@ -24,6 +24,7 @@ import { removePasskey } from '../passkeys/removePasskey.ts'
 import type { Site } from '../passkeys/types.ts'
 import { usePasskey } from '../passkeys/usePasskey.ts'
 import { createSession } from '../sessions/createSession.ts'
+import { endOtherSessions } from '../sessions/endOtherSessions.ts'
 import { endSession } from '../sessions/endSession.ts'
 import { findSession } from '../sessions/findSession.ts'
 import { readAccountEmail } from '../sessions/readAccountEmail.ts'
@@ -118,9 +119,14 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
-  if (!['/entries', '/key', '/key/passphrase', '/passkeys', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
+  if (!['/entries', '/key', '/key/passphrase', '/passkeys', '/session/others', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
   const account = token && await findSession(pool, token)
   if (!account) throw new Refused(401, 'Sign in first')
+  if (pathname === '/session/others') {
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only DELETE')
+    await endOtherSessions(pool, account, token)
+    return {}
+  }
   if (pathname === '/account') {
     if (request.method !== 'DELETE') throw new Refused(405, 'Only DELETE')
     await deleteAccount(pool, account)
@@ -179,7 +185,7 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `/key/passphrase` keeps it locked with a passphrase too, `/passkeys` keeps its passkeys, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `/key/passphrase` keeps it locked with a passphrase too, `/passkeys` keeps its passkeys, `DELETE /session` signs the device out, `DELETE /session/others` the account's other ones, and `DELETE /account` deletes the account. Not listening yet (startServer).
  */
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15), challenged: rateLimit(passkeyLimits.asked, 15) }

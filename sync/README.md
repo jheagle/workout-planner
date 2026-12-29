@@ -26,6 +26,7 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 | `DELETE /passkeys?id=<id>` | Forgets one. Devices that are signed in stay so |
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
+| `DELETE /session/others` | Signs all the account's other devices out, for a lost phone. What's on them stays there |
 | `DELETE /account` | Deletes the account and everything kept for it, and signs all its devices out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
