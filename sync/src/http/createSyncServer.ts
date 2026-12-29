@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Pool } from 'pg'
+import type { UUID } from '../../../core/src/records/types.ts'
 import { deleteAccount } from '../account/deleteAccount.ts'
 import { addEntries } from '../entries/addEntries.ts'
 import { limits } from '../entries/limits.ts'
@@ -9,6 +10,15 @@ import { readEntries } from '../entries/readEntries.ts'
 import { addRecoveryLock } from '../key/addRecoveryLock.ts'
 import { findRecoveryLock } from '../key/findRecoveryLock.ts'
 import { parseRecoveryLock } from '../key/parseRecoveryLock.ts'
+import type { RecoveryLock } from '../key/types.ts'
+import { addPasskey } from '../passkeys/addPasskey.ts'
+import { createChallenges } from '../passkeys/createChallenges.ts'
+import type { Challenges } from '../passkeys/createChallenges.ts'
+import { limits as passkeyLimits } from '../passkeys/limits.ts'
+import { listPasskeys } from '../passkeys/listPasskeys.ts'
+import { removePasskey } from '../passkeys/removePasskey.ts'
+import type { Site } from '../passkeys/types.ts'
+import { usePasskey } from '../passkeys/usePasskey.ts'
 import { createSession } from '../sessions/createSession.ts'
 import { endSession } from '../sessions/endSession.ts'
 import { findSession } from '../sessions/findSession.ts'
@@ -47,19 +57,37 @@ const wholeNumber = (text: string | null, otherwise: number, least: number): num
   return number
 }
 
-/** Count a network's requests for a link, and its tries of one. */
-type Counts = { asked: (network: string) => void, tried: (network: string) => void }
+/** Count a network's requests for a link, its tries of one, and its requests for a passkey's challenge. */
+type Counts = Record<'asked' | 'tried' | 'challenged', (network: string) => void>
+
+/** A field of a parsed body, whatever it is. */
+const fieldOf = (body: unknown, field: string): unknown =>
+  typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[field] : undefined
+
+const writeLock = (lock: RecoveryLock | null) => lock && { iv: lock.iv.toString('base64'), data: lock.data.toString('base64') }
 
 const answer = async (
-  request: IncomingMessage, response: ServerResponse, { pool, app, sendMail, isBehindProxy = false }: SyncOptions, counts: Counts
+  request: IncomingMessage, response: ServerResponse, { pool, app, sendMail, isBehindProxy = false }: SyncOptions, counts: Counts,
+  challenges: Challenges
 ): Promise<unknown> => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const token = readSessionCookie(request.headers.cookie)
+  const startSession = async (account: UUID): Promise<void> => {
+    // The device may be signed in already, maybe as someone else
+    if (token) await endSession(pool, token)
+    response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
+  }
   if (pathname === '/sign-in') {
     if (request.method !== 'POST') throw new Refused(405, 'Only POST')
     counts.asked(networkOf(request, isBehindProxy))
     return { request: await sendLink(pool, readEmail(await readBody(request, signInLimits.body)), app, sendMail) }
   }
+  if (pathname === '/passkeys/challenge') {
+    if (request.method !== 'POST') throw new Refused(405, 'Only POST')
+    counts.challenged(networkOf(request, isBehindProxy))
+    return { challenge: challenges.give() }
+  }
+  const site: Site = { origin: app, domain: new URL(app).hostname }
   if (pathname === '/session') {
     if (request.method === 'GET') {
       const account = token && await findSession(pool, token)
@@ -67,12 +95,16 @@ const answer = async (
     }
     if (request.method === 'POST') {
       counts.tried(networkOf(request, isBehindProxy))
-      const body = await readBody(request, signInLimits.body)
+      const body = await readBody(request, passkeyLimits.body)
+      const passkey = fieldOf(body, 'passkey')
+      if (passkey) {
+        const { account, email, lock } = await usePasskey(pool, passkey, site, challenges)
+        await startSession(account)
+        return { email, account, lock: writeLock(lock) }
+      }
       const [linkToken, asked, code] = ['token', 'request', 'code'].map(field => readField(body, field) ?? '') as [string, string, string]
       const { account, email } = await (linkToken ? useLink(pool, linkToken) : useCode(pool, asked, code))
-      // The device may be signed in already, maybe as someone else
-      if (token) await endSession(pool, token)
-      response.setHeader('set-cookie', sessionCookie(await createSession(pool, account)))
+      await startSession(account)
       return { email }
     }
     if (request.method !== 'DELETE') throw new Refused(405, 'Only GET, POST and DELETE')
@@ -80,7 +112,7 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
-  if (!['/entries', '/key', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
+  if (!['/entries', '/key', '/passkeys', '/account'].includes(pathname)) throw new Refused(404, 'Not found')
   const account = token && await findSession(pool, token)
   if (!account) throw new Refused(401, 'Sign in first')
   if (pathname === '/account') {
@@ -89,14 +121,25 @@ const answer = async (
     response.setHeader('set-cookie', sessionCookie(null))
     return {}
   }
+  if (pathname === '/passkeys') {
+    if (request.method === 'GET') return { passkeys: await listPasskeys(pool, account) }
+    if (request.method === 'POST') {
+      const body = await readBody(request, passkeyLimits.body)
+      const lock = fieldOf(body, 'lock')
+      await addPasskey(pool, account, fieldOf(body, 'passkey'), lock === null ? null : parseRecoveryLock(lock), site, challenges)
+      return {}
+    }
+    if (request.method !== 'DELETE') throw new Refused(405, 'Only GET, POST and DELETE')
+    await removePasskey(pool, account, searchParams.get('id') ?? '')
+    return {}
+  }
   if (pathname === '/key') {
     if (request.method === 'POST') {
       await addRecoveryLock(pool, account, parseRecoveryLock(await readBody(request, signInLimits.body)))
       return {}
     }
     if (request.method !== 'GET') throw new Refused(405, 'Only GET and POST')
-    const lock = await findRecoveryLock(pool, account)
-    return { account, lock: lock && { iv: lock.iv.toString('base64'), data: lock.data.toString('base64') } }
+    return { account, lock: writeLock(await findRecoveryLock(pool, account)) }
   }
   if (request.method === 'POST') {
     return { last: await addEntries(pool, account, readEntries(await readBody(request, limits.body))) }
@@ -120,12 +163,13 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 
 /**
  * The sync server: `POST /sign-in` emails a link and a code, `POST /session` signs a device in with one, `POST /entries` stores an account's new entries, `GET /entries?after=<place>` lists the ones after
- * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
+ * a place, `POST /key` and `GET /key` keep and give the account's locked data key, `/passkeys` keeps its passkeys, `DELETE /session` signs the device out, and `DELETE /account` deletes the account. Not listening yet (startServer).
  */
 export const createSyncServer = (options: SyncOptions): Server => {
-  const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15) }
+  const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15), challenged: rateLimit(passkeyLimits.asked, 15) }
+  const challenges = createChallenges()
   const server = createServer((request, response) => {
-    answer(request, response, options, counts).then(
+    answer(request, response, options, counts, challenges).then(
       body => { send(response, 200, body) },
       (error: unknown) => {
         // The rest of a refused body isn't read, so this connection can't take another request

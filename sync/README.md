@@ -17,17 +17,22 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 | `POST /key` | `{ "iv", "data" }`. Keeps the first one. Answers `{}`, also when the same one is sent again |
 | `POST /sign-in` | `{ "email" }`. Emails a link and a code to sign in with. Answers `{ "request" }`, which the code needs. It's the same with and without an account |
 | `POST /session` | `{ "token" }` from the link, or `{ "request", "code" }`. Signs this device in, and answers `{ "email" }`, for the app to show who that is |
+| `POST /session` | `{ "passkey" }`, what the browser gave for a challenge. Answers `{ "email", "account", "lock" }`: the data key locked with this passkey, or null when it only signs in |
+| `POST /passkeys/challenge` | `{ "challenge" }`, for a passkey to sign. It works once, for 5 minutes. No sign-in needed |
+| `GET /passkeys` | `{ "passkeys": [{ "id", "canUnlock", "createdAt", "lastUsed" }] }`, the oldest first |
+| `POST /passkeys` | `{ "passkey", "lock": { "iv", "data" } }`: a new one, as the browser gave it, and the data key locked with it, or null |
+| `DELETE /passkeys?id=<id>` | Forgets one. Devices that are signed in stay so |
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
 | `DELETE /account` | Deletes the account and everything kept for it, and signs all its devices out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
-different entry under a stored one, or a second key, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
+different entry under a stored one, a second key, or a passkey too many, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
 
 ## What the server can see
 
 Each account's email address. Which account an entry belongs to, which device wrote it (a random id), its number, its size and when it arrived. Also
-when each device signed in, and about which day it was last used. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
+when each device signed in, and about which day it was last used, and when each passkey was made and last used. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
 
 ## The data key
 
@@ -53,6 +58,19 @@ There are no passwords. A link in an email shows that someone can read that addr
 - Behind our own proxy, set `isBehindProxy`, or everyone counts as one network. Without one, don't: the header it reads could be
   made up.
 
+## Passkeys
+
+A passkey signs in with a fingerprint, a face or a PIN, and can open the data in the same tap. It's added to an account that's
+signed in already, so the first time is always by email, and that keeps working when a passkey is lost.
+
+- The browser makes it for the domain in `APP_ADDRESS`. **When the app moves to another domain, everyone has to make new ones.**
+- The server only gets the public key. It checks each answer (`@simplewebauthn/server`): a challenge we gave that wasn't used
+  yet, our own site, the signature, and that the device checked who it was.
+- Most passkeys can also make a secret that never comes here (WebAuthn calls it PRF). The app locks the data key with it and sends
+  that along. Those kept in LastPass, for one, can't: they only sign in, and the app then asks for the recovery key.
+- Challenges are in memory. After a restart, someone who was just signing in has to tap again.
+- An account can have 20. A stolen sign-in could add one, so the app has to show them all (`GET /passkeys`), to remove.
+
 ## Sessions
 
 Signing in gives a device a random token in a cookie that scripts can't read, and that is only sent over HTTPS and with the
@@ -62,7 +80,7 @@ gets sealed entries, not what's in them.
 
 ## Deleting an account
 
-`DELETE /account` removes the account's row, and everything that refers to it goes with it: entries, the locked key and the
+`DELETE /account` removes the account's row, and everything that refers to it goes with it: entries, the locked key, passkeys and the
 sessions of every device. The sign-in links of its address go too. The server can only remove a whole account
 (`delete_own_account` in `src/database/schema.sql`), never one entry. What's on the devices stays there, so a stolen sign-in
 that deletes the account doesn't take anyone's workouts. The same address can start again with a new, empty account.

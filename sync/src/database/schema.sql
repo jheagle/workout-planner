@@ -49,6 +49,22 @@ create table if not exists sessions (
 );
 create index if not exists sessions_account on sessions (account);
 
+create table if not exists passkeys (
+  -- The id its maker gave it. Only the passkey itself can sign for it, so the id is no secret
+  id bytea primary key check (octet_length(id) between 1 and 1023),
+  account uuid not null references accounts (id) on delete cascade,
+  public_key bytea not null check (octet_length(public_key) <= 2048),
+  -- How often it was used, for the few that count
+  counter bigint not null,
+  -- The data key again, sealed with a secret that only this passkey can make. Without one, it only signs in
+  iv bytea check (octet_length(iv) = 12),
+  data bytea check (octet_length(data) = 48),
+  created_at timestamptz not null default now(),
+  last_used timestamptz,
+  check ((iv is null) = (data is null))
+);
+create index if not exists passkeys_account on passkeys (account);
+
 create table if not exists sign_in_links (
   -- SHA-256 of the token in the link, like a session's
   token_hash bytea primary key check (octet_length(token_hash) = 32),
@@ -67,6 +83,7 @@ alter table accounts enable row level security;
 alter table entries enable row level security;
 alter table recovery_locks enable row level security;
 alter table sessions enable row level security;
+alter table passkeys enable row level security;
 alter table sign_in_links enable row level security;
 drop policy if exists own_account on accounts;
 drop policy if exists own_entries on entries;
@@ -76,6 +93,10 @@ create policy own_entries on entries to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 drop policy if exists own_recovery_lock on recovery_locks;
 create policy own_recovery_lock on recovery_locks to sync_app
+  using (account = nullif(current_setting('sync.account', true), '')::uuid);
+
+drop policy if exists own_passkeys on passkeys;
+create policy own_passkeys on passkeys to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 
 -- A session is found by its token before anyone knows whose it is, so its hash opens that one row: to find it, keep it
@@ -98,6 +119,8 @@ grant select, insert on entries to sync_app;
 -- Not update or delete: with another key in its place, nobody could open the account's data
 grant select, insert on recovery_locks to sync_app;
 grant select, insert, update (last_used), delete on sessions to sync_app;
+-- Another key can't take a passkey's place: that's a new passkey
+grant select, insert, update (counter, last_used), delete on passkeys to sync_app;
 
 -- Signing in happens before there's an account to look at, so it goes through these. They run as the owner: the
 -- server can't read the links or anyone's email address, and only a link or a code that works gets an account, or makes one
@@ -158,6 +181,14 @@ begin
   end if;
 end $$;
 
+-- The passkey with an id, before anyone knows whose it is. The server checks its signature before it tells anyone
+create or replace function find_passkey(used_id bytea)
+returns table (account uuid, email text, public_key bytea, counter bigint, iv bytea, data bytea)
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select passkeys.account, accounts.email, passkeys.public_key, passkeys.counter, passkeys.iv, passkeys.data
+    from passkeys join accounts on accounts.id = passkeys.account where passkeys.id = used_id
+$$;
+
 -- Delete the account set by asAccount, with everything kept for it. A function, so the server can remove a whole account but
 -- not one entry of it, which the devices would only notice as a gap
 create or replace function delete_own_account() returns void
@@ -170,5 +201,5 @@ begin
   delete from sign_in_links as links where links.email = found_email;
 end $$;
 
-revoke execute on function delete_own_account, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
-grant execute on function delete_own_account, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
+revoke execute on function delete_own_account, find_passkey, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
+grant execute on function delete_own_account, find_passkey, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;

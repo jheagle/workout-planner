@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
     "pg": "^8.23.1"
   },
   "devDependencies": {
