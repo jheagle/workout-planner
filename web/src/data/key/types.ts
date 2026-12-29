@@ -20,3 +20,22 @@ export type KeyServer = {
  * - other: the data here belongs to another account.
  */
 export type KeyState = 'ready' | 'new' | 'locked' | 'other'
+
+/** How a passphrase was made into a secret, with Argon2id: a random salt, the memory in KiB, and the passes over it. */
+export type Stretch = { salt: Uint8Array<ArrayBuffer>, memory: number, passes: number }
+
+/** The account's data key, locked with a passphrase. */
+export type PassphraseLock = Sealed & Stretch
+
+/** Where that is kept: the same server, which never gets the passphrase. */
+export type PassphraseServer = {
+  /** Which account this device is signed in to, and its key locked with a passphrase, or null when it has none. */
+  find: () => Promise<{ account: UUID, lock: PassphraseLock | null }>,
+  /**
+   * Keep it, in the place of an earlier one.
+   * @throws {ServerRefusal} With status 409 when the account has no recovery key.
+   */
+  keep: (lock: PassphraseLock) => Promise<void>,
+  /** The passphrase doesn't open the data any more. The recovery key does. */
+  forget: () => Promise<void>
+}
