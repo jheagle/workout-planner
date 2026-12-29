@@ -5,6 +5,9 @@ import { readWaitingCode, saveWaitingCode } from '../data/account/waitingCode'
 import { serverAddress } from '../data/account/serverAddress'
 import { leaveAccount } from '../data/key/leaveAccount'
 import { keyServer } from '../data/key/keyServer'
+import { canUsePasskeys } from '../data/passkey/canUsePasskeys'
+import { passkeyServer } from '../data/passkey/passkeyServer'
+import { signInWithPasskey } from '../data/passkey/signInWithPasskey'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
 import { t } from '../text/t'
@@ -13,6 +16,8 @@ import type { Sync } from '../sync/useSync'
 import CodeForm from './CodeForm'
 import DeleteAccount from './DeleteAccount'
 import EmailForm from './EmailForm'
+import Passkeys from './Passkeys'
+import { passkeyProblem } from './passkeyProblem'
 import RecoveryKey from './RecoveryKey'
 import { useAsk } from './useAsk'
 import { forgetSignInLink } from './useSignInLink'
@@ -35,6 +40,8 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
   const [typedEmail, setTypedEmail] = useState(waiting?.email ?? '')
   const { ask, isBusy, problem, setProblem } = useAsk(problemOf)
   const [server] = useState(() => keyServer(serverAddress() ?? ''))
+  const [passkeys] = useState(() => passkeyServer(serverAddress() ?? ''))
+  const [keyChanges, setKeyChanges] = useState(0)
   const [tries, setTries] = useState(0)
   const [isDeleted, setIsDeleted] = useState(false)
 
@@ -86,8 +93,9 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
     if (email) {
       return <>
         <p>{t('account.signedIn', { email })}</p>
-        <RecoveryKey key={email} server={server} onReady={sync.run} />
+        <RecoveryKey key={email} server={server} onReady={() => { setKeyChanges(count => count + 1); sync.run() }} />
         <SyncStatus sync={sync} />
+        <Passkeys key={`${email} ${String(keyChanges)}`} email={email} server={passkeys} keys={server} />
         <button type="button" className="button-tint" aria-disabled={isBusy} onClick={() => {
           void ask(async () => { await signOut(); setEmail(null) })
         }}>{t('account.signOut')}</button>
@@ -102,9 +110,20 @@ export default function Account({ linkToken, sync }: { linkToken: string | undef
         onAgain={() => { setProblem(''); wait(undefined) }}
       />
     }
-    return <EmailForm email={typedEmail} isBusy={isBusy} onChange={setTypedEmail} onSend={() => {
-      void ask(async () => { wait({ email: typedEmail.trim(), request: await askForCode(typedEmail) }) })
-    }} />
+    return <>
+      <EmailForm email={typedEmail} isBusy={isBusy} onChange={setTypedEmail} onSend={() => {
+        void ask(async () => { wait({ email: typedEmail.trim(), request: await askForCode(typedEmail) }) })
+      }} />
+      {canUsePasskeys() && <button type="button" className="button-quiet" aria-disabled={isBusy} onClick={() => {
+        void ask(async () => {
+          try {
+            signedIn(await signInWithPasskey(passkeys))
+          } catch (error) {
+            setProblem(t(passkeyProblem(error)))
+          }
+        })
+      }}>{t('passkey.signIn')}</button>}
+    </>
   }
 
   return <section aria-labelledby={`${id}-title`} className="card grid gap-3">

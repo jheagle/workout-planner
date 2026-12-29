@@ -8,7 +8,7 @@ import { tNodes } from '../text/tNodes'
 const REPOSITORY = 'https://github.com/jheagle/workout-planner'
 const GITHUB_PAGES = 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection'
 
-const LAST_CHANGED = new Date(2026, 11, 27)
+const LAST_CHANGED = new Date(2026, 11, 28)
 
 /** A link that leaves the app, in a tab of its own. */
 const away = (href: string, text: string): ReactNode => <a href={href} target="_blank" rel="noreferrer" className="link">{text}</a>

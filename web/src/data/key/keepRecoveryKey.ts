@@ -1,10 +1,9 @@
 import { requestResult } from '../entries/requestResult'
 import { readDevice } from '../store/readDevice'
 import { unlock } from '../store/unlock'
-import { unwrapDataKey } from '../store/unwrapDataKey'
 import { withStore } from '../store/withStore'
+import { lockDataKey } from './lockDataKey'
 import { readRecoveryKey } from './readRecoveryKey'
-import { recoveryCipher, recoveryLock } from './recoveryLock'
 import type { KeyServer } from './types'
 
 /**
@@ -24,9 +23,7 @@ export const keepRecoveryKey = async (text: string, server: KeyServer): Promise<
   if (!device) throw new Error('The data on this device was deleted')
   if (device.account && device.account !== account) throw new Error('The data on this device belongs to another account')
 
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const data = await crypto.subtle.wrapKey('raw', await unwrapDataKey(device, true), await recoveryLock(secret), recoveryCipher(iv, account))
-  await server.keep({ iv, data })
+  await server.keep(await lockDataKey(device, secret, account, 'recovery'))
   await withStore('readwrite', async transaction => {
     const stored = await readDevice(transaction)
     // The data may be deleted by now, or moved to a new log: then joinAccount goes on from there
