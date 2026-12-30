@@ -11,7 +11,7 @@ import { bodyweightOn } from './bodyweightOn.ts'
 import type { ContextExercise, ContextMuscle, LastSession } from './types.ts'
 
 /** The estimated max comes from the last 90 days of a lift. */
-const HISTORY_DAYS = 90
+export const HISTORY_DAYS = 90
 
 type Options = {
   exercise: Exercise,
