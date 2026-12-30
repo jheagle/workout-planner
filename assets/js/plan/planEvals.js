@@ -10,10 +10,10 @@
  * @module planEvals
  */
 
+import { reachableMax } from '#core/planner/reachableMax.ts'
 import { buildPlanContext } from './planContext.js'
 import { checkGoal, checkPlanByRule } from './planChecks.js'
 import { generatePlan } from './generatePlan.js'
-import { reachableMax } from './planSchedule.js'
 
 /**
  * Dollars per million tokens, by model: input, output, cache writes (5-minute cache, 1.25x input) and cache reads.

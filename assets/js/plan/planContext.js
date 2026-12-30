@@ -1,8 +1,8 @@
 /**
  * What a plan is built from, gathered by code (never by the model): the exercises this gym's equipment allows, each
  * with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
- * muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
- * only gets the fields in planRequest. LJS-2, 2026-11-26.
+ * muscles that need attention now, and the schedule of weeks (core/src/planner/buildSchedule.ts). The checks use all of
+ * it; the model only gets the fields in planRequest. LJS-2, 2026-11-26.
  * @module planContext
  */
 
@@ -10,9 +10,11 @@ import { estimateMax } from '#core/progress/estimateMax.ts'
 import { convertWeight } from '#core/units/convertWeight.ts'
 import { workoutWeight } from '#core/units/workoutWeight.ts'
 import { localDate } from '#core/dates/localDate.ts'
+import { isAssisted } from '#core/gym/isAssisted.ts'
+import { loadFor } from '#core/gym/loadFor.ts'
+import { roundToEquipment } from '#core/gym/roundToEquipment.ts'
+import { buildSchedule } from '#core/planner/buildSchedule.ts'
 import { musclePriority } from '../data/musclePriority.js'
-import { isAssisted, loadFor, roundToEquipment } from './gymProfile.js'
-import { buildSchedule } from './planSchedule.js'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const HISTORY_DAYS = 90 // the estimated max comes from the last 90 days of a lift

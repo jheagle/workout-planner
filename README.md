@@ -37,21 +37,6 @@ exact field and the model can fix it.</p>
 <p>A plan is weeks of training days. A day is placed by <code>dayOfWeek</code> (1 Monday to 7 Sunday), so the checks can see
 rest between days; saving a plan turns these into future-dated workouts from its start date. LJS-2, 2026-11-26.</p>
 </dd>
-<dt><a href="#module_planSchedule">planSchedule</a></dt>
-<dd><p>The shape of a plan&#39;s weeks, decided by code before the model sees anything: when each week starts, which
-training phase it falls in (cut, maintain or bulk), and what kind of week it is. The model fills the weeks in;
-the checks hold it to this schedule. LJS-2, 2026-11-27.</p>
-<p>Kinds of week:</p>
-<ul>
-<li><code>build</code>: normal training, weights climb.</li>
-<li><code>lighter</code>: a planned easier week every <code>deloadEvery</code> weeks (Joshua&#39;s history dips about every 3-4 weeks, so plan
-it instead of hitting it). Fewer sets, no heavier than the last build week.</li>
-<li><code>taper</code>: the week before the goal test. Fewer sets, weights may still climb a little.</li>
-<li><code>test</code>: the last week, where the goal is tested.</li>
-</ul>
-<p>Phases set the pace: strength climbs faster in a bulk than in a cut. A phase comes from the profile&#39;s calendar;
-a week outside every phase is <code>maintain</code>.</p>
-</dd>
 <dt><a href="#module_planPrompt">planPrompt</a></dt>
 <dd><p>What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
 The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
@@ -82,8 +67,8 @@ each case is a real model call (about $1 and a few minutes at high effort).</p>
 <dt><a href="#module_planContext">planContext</a></dt>
 <dd><p>What a plan is built from, gathered by code (never by the model): the exercises this gym&#39;s equipment allows, each
 with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
-only gets the fields in planRequest. LJS-2, 2026-11-26.</p>
+muscles that need attention now, and the schedule of weeks (core/src/planner/buildSchedule.ts). The checks use all of
+it; the model only gets the fields in planRequest. LJS-2, 2026-11-26.</p>
 </dd>
 <dt><a href="#module_planChecks">planChecks</a></dt>
 <dd><p>The code that checks a plan: the model proposes, these decide. Every error names the exact field
@@ -94,14 +79,8 @@ the rules in <code>PLAN_RULES</code>, one small function per rule, and collects 
 and list it there. The limits are starting points, kept in <code>LIMITS</code> to tune from real plans.</p>
 </dd>
 <dt><a href="#module_gymProfile">gymProfile</a></dt>
-<dd><p>The gym a plan is built for: which equipment there is, the weights each piece can actually be set to, and the
-days and time there are to train. A plan&#39;s weights must be ones the equipment can make (a barbell can&#39;t hold 137
-lbs with 2.5 lb plates), so every weight is rounded to its equipment&#39;s steps.</p>
-<p>A loaded piece of equipment is <code>{unit, min, step, max}</code>: it makes min, min + step, min + 2 x step, ... up to max
-(no max: no limit). A barbell with a 45 lb bar and 2.5 lb plates is min 45, step 5 (one plate a side). Equipment
-with no weight of its own (a bench, a pull-up bar) is <code>{}</code>.</p>
-<p>An assisted machine (<code>assisted: true</code>) runs backwards: its weight is a counterweight that helps, so less is harder.
-Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.</p>
+<dd><p>Joshua&#39;s gym profile. What a profile can hold, and what a piece of equipment&#39;s weights mean, is in core
+(core/src/gym/types.ts); this is one person&#39;s, so it stays out of the app.</p>
 </dd>
 <dt><a href="#module_generatePlan">generatePlan</a></dt>
 <dd><p>The plan generator: the model proposes, code checks. Build the context, check the goal (an unrealistic goal never
@@ -252,6 +231,9 @@ json-fs-query to use it.</p>
 <dd><p>The app&#39;s reads, given the json-fs-query <code>query</code> and <code>quote</code> to run them with: Node&#39;s (workoutQueries.js, for the
 API server and the tests) or the browser build&#39;s (browserReads.js, for the page, which reads database/ from its own
 origin over fetch()). Reads need no server; only writes do.</p>
+</dd>
+<dt><a href="#numberValue">numberValue</a> ⇒ <code>number</code> | <code>null</code> | <code>undefined</code></dt>
+<dd><p>A number as a query value. Anything else is refused, since text here would become part of the query.</p>
 </dd>
 <dt><a href="#musclePriority">musclePriority</a></dt>
 <dd><p>Rank muscles by how much they need attention right now, from a real read of the database: every muscle (including
@@ -513,124 +495,6 @@ rest between days; saving a plan turns these into future-dated workouts from its
 The JSON schema of a plan, for the model's structured output.
 
 **Kind**: static constant of [<code>planSchema</code>](#module_planSchema)  
-<a name="module_planSchedule"></a>
-
-## planSchedule
-The shape of a plan's weeks, decided by code before the model sees anything: when each week starts, which
-training phase it falls in (cut, maintain or bulk), and what kind of week it is. The model fills the weeks in;
-the checks hold it to this schedule. LJS-2, 2026-11-27.
-
-Kinds of week:
-- `build`: normal training, weights climb.
-- `lighter`: a planned easier week every `deloadEvery` weeks (Joshua's history dips about every 3-4 weeks, so plan
-  it instead of hitting it). Fewer sets, no heavier than the last build week.
-- `taper`: the week before the goal test. Fewer sets, weights may still climb a little.
-- `test`: the last week, where the goal is tested.
-
-Phases set the pace: strength climbs faster in a bulk than in a cut. A phase comes from the profile's calendar;
-a week outside every phase is `maintain`.
-
-
-* [planSchedule](#module_planSchedule)
-    * _static_
-        * [.PHASE_PACE](#module_planSchedule.PHASE_PACE)
-        * [.planStart](#module_planSchedule.planStart) ⇒ <code>Date</code>
-        * [.phaseOn](#module_planSchedule.phaseOn) ⇒ <code>string</code>
-        * [.buildSchedule](#module_planSchedule.buildSchedule) ⇒ <code>Array.&lt;ScheduleWeek&gt;</code>
-        * [.reachableMax](#module_planSchedule.reachableMax) ⇒ <code>number</code>
-    * _inner_
-        * [~isLighter(week, weeks, deloadEvery)](#module_planSchedule..isLighter) ⇒ <code>boolean</code>
-        * [~ScheduleWeek](#module_planSchedule..ScheduleWeek) : <code>Object</code>
-
-<a name="module_planSchedule.PHASE_PACE"></a>
-
-### planSchedule.PHASE\_PACE
-How fast strength can climb in each phase: `gainPerWeek` is how much the estimated max can grow a week (for
-judging a goal), `maxJump` how much a lift's top weight may rise from one week to the next. Starting points, to
-tune from real history (WP-12).
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-<a name="module_planSchedule.planStart"></a>
-
-### planSchedule.planStart ⇒ <code>Date</code>
-The first day of a plan. With a start date (travel, a vacation), the Monday on or after it; without one, the
-next Monday after today (a plan made on a Monday starts a week later, so there's time to read it).
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-**Returns**: <code>Date</code> - local midnight  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| today | <code>Date</code> |  |
-| [startDate] | <code>string</code> | 'YYYY-MM-DD' |
-
-<a name="module_planSchedule.phaseOn"></a>
-
-### planSchedule.phaseOn ⇒ <code>string</code>
-The phase on a date, from the profile's calendar; `maintain` when no phase covers it. Dates are 'YYYY-MM-DD'
-and both ends count; a phase with no `to` runs on.
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-
-| Param | Type |
-| --- | --- |
-| phases | <code>Array.&lt;{phase: string, from: string, to: (string\|undefined)}&gt;</code> | 
-| date | <code>string</code> | 
-
-<a name="module_planSchedule.buildSchedule"></a>
-
-### planSchedule.buildSchedule ⇒ <code>Array.&lt;ScheduleWeek&gt;</code>
-The schedule for a plan of `weeks` weeks, starting on `startDate`'s Monday or the Monday after `today`.
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| options | <code>Object</code> |  |
-| options.weeks | <code>number</code> |  |
-| options.profile | <code>GymProfile</code> | reads `deloadEvery` (default 4) and `phases` |
-| options.today | <code>Date</code> |  |
-| [options.startDate] | <code>string</code> | 'YYYY-MM-DD' |
-
-<a name="module_planSchedule.reachableMax"></a>
-
-### planSchedule.reachableMax ⇒ <code>number</code>
-How far the estimated max can realistically climb over the schedule: each week adds its phase's gain.
-
-**Kind**: static constant of [<code>planSchedule</code>](#module_planSchedule)  
-
-| Param | Type |
-| --- | --- |
-| estimatedMax | <code>number</code> | 
-| schedule | <code>Array.&lt;ScheduleWeek&gt;</code> | 
-
-<a name="module_planSchedule..isLighter"></a>
-
-### planSchedule~isLighter(week, weeks, deloadEvery) ⇒ <code>boolean</code>
-Which weeks are lighter: every `deloadEvery`-th week, but none in the last three (the taper is light already,
-and two light weeks in a row lose ground). Off when `deloadEvery` is 0, null or below 2.
-
-**Kind**: inner method of [<code>planSchedule</code>](#module_planSchedule)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| week | <code>number</code> | counts from 1 |
-| weeks | <code>number</code> | the plan's length |
-| deloadEvery | <code>number</code> \| <code>null</code> |  |
-
-<a name="module_planSchedule..ScheduleWeek"></a>
-
-### planSchedule~ScheduleWeek : <code>Object</code>
-**Kind**: inner typedef of [<code>planSchedule</code>](#module_planSchedule)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| week | <code>number</code> | counts from 1 |
-| startDate | <code>string</code> | its Monday, 'YYYY-MM-DD' |
-| phase | <code>string</code> | 'cut', 'maintain' or 'bulk' |
-| kind | <code>string</code> | 'build', 'lighter', 'taper' or 'test' |
-
 <a name="module_planPrompt"></a>
 
 ## planPrompt
@@ -1090,8 +954,8 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 ## planContext
 What a plan is built from, gathered by code (never by the model): the exercises this gym's equipment allows, each
 with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (planSchedule.js). The checks use all of it; the model
-only gets the fields in planRequest. LJS-2, 2026-11-26.
+muscles that need attention now, and the schedule of weeks (core/src/planner/buildSchedule.ts). The checks use all of
+it; the model only gets the fields in planRequest. LJS-2, 2026-11-26.
 
 
 * [planContext](#module_planContext)
@@ -1547,30 +1411,8 @@ reps (a heavier day and a lighter or higher-rep day).
 <a name="module_gymProfile"></a>
 
 ## gymProfile
-The gym a plan is built for: which equipment there is, the weights each piece can actually be set to, and the
-days and time there are to train. A plan's weights must be ones the equipment can make (a barbell can't hold 137
-lbs with 2.5 lb plates), so every weight is rounded to its equipment's steps.
-
-A loaded piece of equipment is `{unit, min, step, max}`: it makes min, min + step, min + 2 x step, ... up to max
-(no max: no limit). A barbell with a 45 lb bar and 2.5 lb plates is min 45, step 5 (one plate a side). Equipment
-with no weight of its own (a bench, a pull-up bar) is `{}`.
-
-An assisted machine (`assisted: true`) runs backwards: its weight is a counterweight that helps, so less is harder.
-Plans progress it down, not up. LJS-2, 2026-11-26; assisted 2026-11-28.
-
-
-* [gymProfile](#module_gymProfile)
-    * _static_
-        * [.joshuaProfile](#module_gymProfile.joshuaProfile) : <code>GymProfile</code>
-        * [.loadFor](#module_gymProfile.loadFor) ⇒ <code>Object</code> \| <code>null</code>
-        * [.isAssisted](#module_gymProfile.isAssisted) ⇒ <code>boolean</code>
-        * [.isLoaded](#module_gymProfile.isLoaded) ⇒ <code>boolean</code>
-        * [.roundToEquipment](#module_gymProfile.roundToEquipment) ⇒ <code>Object</code>
-        * [.canMake](#module_gymProfile.canMake) ⇒ <code>boolean</code>
-    * _inner_
-        * [~Equipment](#module_gymProfile..Equipment) : <code>Object</code>
-        * [~Machine](#module_gymProfile..Machine) : <code>Object</code>
-        * [~GymProfile](#module_gymProfile..GymProfile) : <code>Object</code>
+Joshua's gym profile. What a profile can hold, and what a piece of equipment's weights mean, is in core
+(core/src/gym/types.ts); this is one person's, so it stays out of the app.
 
 <a name="module_gymProfile.joshuaProfile"></a>
 
@@ -1588,130 +1430,6 @@ WP/equipment). The equipment is named by its key in database/equipment (WP-60).
   counterweight in steps of 10, plus a +5.
 
 **Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-<a name="module_gymProfile.loadFor"></a>
-
-### gymProfile.loadFor ⇒ <code>Object</code> \| <code>null</code>
-What takes the weight in an exercise, and the weights it makes: its own machine when the profile has one,
-otherwise the first of its equipment that takes a weight. Null for a bodyweight exercise.
-
-**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-**Returns**: <code>Object</code> \| <code>null</code> - load has `name` too for a machine  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| profile | <code>GymProfile</code> |  |
-| exerciseId | <code>string</code> |  |
-| equipmentIds | <code>Array.&lt;string&gt;</code> | the equipment the exercise needs |
-
-<a name="module_gymProfile.isAssisted"></a>
-
-### gymProfile.isAssisted ⇒ <code>boolean</code>
-Whether the equipment's weight helps instead of loads (an assisted pull-up machine): less weight is harder.
-
-**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-
-| Param | Type |
-| --- | --- |
-| equipment | <code>Equipment</code> | 
-
-<a name="module_gymProfile.isLoaded"></a>
-
-### gymProfile.isLoaded ⇒ <code>boolean</code>
-Whether the equipment takes a weight (a barbell, a machine) or not (a bench).
-
-**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-
-| Param | Type |
-| --- | --- |
-| equipment | <code>Equipment</code> | 
-
-<a name="module_gymProfile.roundToEquipment"></a>
-
-### gymProfile.roundToEquipment ⇒ <code>Object</code>
-The nearest weight the equipment can make, in its own unit; a weight in another unit is converted first.
-Below its lightest it's the lightest, above its heaviest the heaviest.
-
-**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| weight | <code>Object</code> |  |
-| equipment | <code>Equipment</code> | loaded |
-
-<a name="module_gymProfile.canMake"></a>
-
-### gymProfile.canMake ⇒ <code>boolean</code>
-Whether the equipment can make exactly this weight, in its own unit.
-
-**Kind**: static constant of [<code>gymProfile</code>](#module_gymProfile)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| weight | <code>Object</code> |  |
-| equipment | <code>Equipment</code> | loaded |
-
-<a name="module_gymProfile..Equipment"></a>
-
-### gymProfile~Equipment : <code>Object</code>
-**Kind**: inner typedef of [<code>gymProfile</code>](#module_gymProfile)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| [unit] | <code>string</code> | 'kg' or 'lbs'; only loaded equipment has one |
-| [min] | <code>number</code> | the lightest weight it makes |
-| [step] | <code>number</code> | the smallest change in weight |
-| [max] | <code>number</code> | the heaviest weight it makes (none: no limit) |
-| [addOns] | <code>Array.&lt;number&gt;</code> | small weights that go on top (a 5 lb dial); listed, not used by plans yet |
-| [assisted] | <code>boolean</code> | the weight is a counterweight that helps (an assisted pull-up machine): less is harder |
-
-<a name="module_gymProfile..Machine"></a>
-
-### gymProfile~Machine : <code>Object</code>
-**Kind**: inner typedef of [<code>gymProfile</code>](#module_gymProfile)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| equipment | <code>string</code> | the equipment id it counts as (machine, cable_machine) |
-| name | <code>string</code> | what it is, for people and the model |
-| unit | <code>string</code> |  |
-| min | <code>number</code> |  |
-| step | <code>number</code> |  |
-| [max] | <code>number</code> |  |
-| [addOns] | <code>Array.&lt;number&gt;</code> |  |
-| [assisted] | <code>boolean</code> |  |
-
-<a name="module_gymProfile..GymProfile"></a>
-
-### gymProfile~GymProfile : <code>Object</code>
-**Kind**: inner typedef of [<code>gymProfile</code>](#module_gymProfile)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| unit | <code>string</code> | the unit plans are shown in |
-| daysPerWeek | <code>number</code> | most training days in a week |
-| [trainingDays] | <code>Array.&lt;number&gt;</code> | the only weekdays to train on (1 Monday to 7 Sunday); any day when absent |
-| sessionMinutes | <code>number</code> | longest session |
-| [style] | <code>Array.&lt;string&gt;</code> | how the person trains, in the app's fixed words (PLAN_STYLES in planRequest/styleText.js) |
-| [setsPerExercise] | <code>Object</code> | sets an exercise may have (the general limits when absent) |
-| [minDaysPerMuscle] | <code>number</code> | days a week every muscle group is worked (a lighter or taper week too; not the test week) |
-| [firstExercise] | <code>string</code> | an exercise id every session starts with |
-| [otherTraining] | <code>Array.&lt;{dayOfWeek: number, activity: string}&gt;</code> | other training on fixed weekdays (a 'run'); the muscles it uses aren't worked hard on that day or the day before |
-| [repMaxes] | <code>Object.&lt;string, number&gt;</code> | by exercise id: the most reps the person can do in one set of a bodyweight exercise; plans stay within it (past it, the way on is assisted reps) |
-| [machines] | <code>Object.&lt;string, Machine&gt;</code> | by exercise id: the weights that exercise's machine makes, when it differs from its equipment's general values |
-| [addedWeight] | <code>Object.&lt;string, Machine&gt;</code> | by exercise id: weight that can be added to a bodyweight exercise (a dip belt); the exercise is done with it or without it (weight null) |
-| [assistedVersions] | <code>Object.&lt;string, string&gt;</code> | assisted exercise id -> the bodyweight exercise it helps with |
-| bodyweight | <code>Object</code> \| <code>null</code> | a fallback when there are no body_weights entries |
-| [height] | <code>Object</code> \| <code>null</code> | as entered ('cm' or 'in') |
-| equipment | <code>Object.&lt;string, Equipment&gt;</code> | by equipment id; missing means the gym doesn't have it |
-| mustInclude | <code>Array.&lt;string&gt;</code> | exercise ids |
-| avoid | <code>Array.&lt;string&gt;</code> | exercise ids |
-| [prefer] | <code>Array.&lt;string&gt;</code> | exercise ids to pick over others that work the same muscles (guidance for the model, not a check) |
-| [deloadEvery] | <code>number</code> \| <code>null</code> | a lighter week every this many weeks (default 4; 0 or null: none) |
-| [phases] | <code>Array.&lt;{phase: string, from: string, to: (string\|undefined)}&gt;</code> | 'cut', 'maintain' or 'bulk' from one date to another ('YYYY-MM-DD', both ends included); a date outside them is maintain |
-
 <a name="module_generatePlan"></a>
 
 ## generatePlan
@@ -2551,15 +2269,17 @@ A row keeps the _id the phone gave the entry, so an import knows which ones are 
 
 <a name="module_entryImport.importEntries"></a>
 
-### entryImport.importEntries ⇒ <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code>
+### entryImport.importEntries ⇒ <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;, newExercises: Array.&lt;Object&gt;, newMuscles: Array.&lt;Object&gt;}&gt;</code>
 Add the entries that aren't stored yet, after the day's other workouts and in the order they were logged. One
 already stored is skipped; if it was changed on the phone since, it's reported and the stored row stays as it is.
 
 **Kind**: static constant of [<code>entryImport</code>](#module_entryImport)  
-**Returns**: <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;}&gt;</code> - rows, each with its exercise's name  
+**Returns**: <code>Promise.&lt;{added: Array.&lt;Object&gt;, skipped: number, changed: Array.&lt;Object&gt;, newExercises: Array.&lt;Object&gt;, newMuscles: Array.&lt;Object&gt;}&gt;</code> - rows, each with its
+  exercise's name, the exercises added, and the exercise_muscle rows added  
 **Throws**:
 
-- when an entry's exercise isn't in the database: then nothing is added
+- when an entry's exercise isn't in the database or the text, a muscle isn't in the database, or a new one has the name of another: then nothing
+  is added
 
 
 | Param | Type | Description |
@@ -2568,6 +2288,7 @@ already stored is skipped; if it was changed on the phone since, it's reported a
 | quote | <code>function</code> |  |
 | entries | <code>Array.&lt;Object&gt;</code> | textToEntries' entries |
 | [options] | <code>Object</code> |  |
+| [options.exercises] | <code>Array.&lt;Object&gt;</code> | the ones the user added on the phone, from textToEntries. Those the entries   use are added too, with the _id they have on the phone. So are the muscles picked for them, unless the database has   some for that exercise |
 | [options.dryRun] | <code>boolean</code> | only report, change nothing |
 
 <a name="module_csv"></a>
@@ -2823,6 +2544,18 @@ Empty when there is no saved plan.
 | --- | --- | --- | --- |
 | from | <code>string</code> |  | 'YYYY-MM-DD', usually today |
 | [days] | <code>number</code> | <code>2</code> | how many planned days to return |
+
+<a name="numberValue"></a>
+
+## numberValue ⇒ <code>number</code> \| <code>null</code> \| <code>undefined</code>
+A number as a query value. Anything else is refused, since text here would become part of the query.
+
+**Kind**: global constant  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| value | <code>number</code> \| <code>string</code> \| <code>null</code> \| <code>undefined</code> | a missing one stays missing, so a query that needs it still fails |
+| name | <code>string</code> | for the error |
 
 <a name="musclePriority"></a>
 
