@@ -1,5 +1,6 @@
 import type { EquipmentKey, GymProfile } from '../gym/types.ts'
 import type { UUID, Workout } from '../records/types.ts'
+import type { ProposedDay, ProposedPlan } from './checks/types.ts'
 import type { Goal, PlanRows } from './types.ts'
 
 /*
@@ -78,6 +79,31 @@ export const fixtureProfile = (): GymProfile => ({
 export const fixtureGoal = (): Goal => ({ exerciseId: fixtureId('bench'), weight: { amount: 175, unit: 'lbs' }, reps: 5, weeks: 4 })
 
 export const fixtureToday = (): Date => new Date(2026, 10, 26)
+
+const planDay = (dayOfWeek: number, bench: number, squat: number, sets: number, benchReps = 5): ProposedDay => ({
+  dayOfWeek,
+  exercises: [
+    { exerciseId: 'bench', equipmentId: 'barbell', sets, reps: benchReps, weight: { amount: bench, unit: 'lbs' } },
+    { exerciseId: 'squat', equipmentId: 'barbell', sets, reps: 8, weight: { amount: squat, unit: 'lbs' } },
+    { exerciseId: 'pullup', equipmentId: null, sets, reps: 8, weight: null }
+  ]
+})
+
+/**
+ * A plan that passes every check, to break one rule at a time. Monday, Wednesday and Friday: the bench climbs from 165 to
+ * 175, and the squat from about 220 lbs (100 kg). Week 3 is the taper (2 sets instead of 3), week 4 the test. Wednesday's
+ * bench is the lighter day: 8 reps instead of 5.
+ */
+export const validPlan = (): ProposedPlan => {
+  const weeks: Array<[number, number, number]> = [[165, 225, 3], [170, 230, 3], [175, 235, 2], [175, 240, 3]]
+  return {
+    summary: 'Three full-body days a week, adding 5 lbs to the bench each week, a lighter week 3, then the goal.',
+    weeks: weeks.map(([bench, squat, sets], index) => ({
+      week: index + 1,
+      days: [planDay(1, bench, squat, sets), planDay(3, bench, squat, sets, 8), planDay(5, bench, squat, sets)]
+    }))
+  }
+}
 
 /**
  * A person who filled in everything, with PRIVATE in every text and every field that must stay on their device. Some of

@@ -4,153 +4,44 @@
  * and the evals grade plans by the same checks. LJS-2, 2026-11-26.
  *
  * How it reads: `checkPlan` lays the plan out flat once (every day and every exercise with its path), then runs
- * the rules in `PLAN_RULES`, one small function per rule, and collects their errors. To add a rule, write a function
- * and list it there. The limits are starting points, kept in `LIMITS` to tune from real plans.
+ * the rules in `PLAN_RULES`, one small function per rule, and collects their errors. The rules move to
+ * core/src/planner/checks: a new one goes there, and in the list here (WP-64).
  * @module planChecks
  */
 
+import { ACTIVITY_MUSCLE_GROUPS } from '#core/planner/activityMuscles.ts'
+import { assistedRepsCapped } from '#core/planner/checks/assistedRepsCapped.ts'
+import { daysAreTrainingDays } from '#core/planner/checks/daysAreTrainingDays.ts'
+import { daysFitTheWeek } from '#core/planner/checks/daysFitTheWeek.ts'
+import { daysHaveExercises } from '#core/planner/checks/daysHaveExercises.ts'
+import { exercisesAreKnown } from '#core/planner/checks/exercisesAreKnown.ts'
+import { goalLiftFirst } from '#core/planner/checks/goalLiftFirst.ts'
+import { isPlan } from '#core/planner/checks/isPlan.ts'
+import { layout } from '#core/planner/checks/layout.ts'
+import { mustIncludesEveryWeek } from '#core/planner/checks/mustIncludesEveryWeek.ts'
+import { repsWithinMax } from '#core/planner/checks/repsWithinMax.ts'
+import { sessionsFitTheTime } from '#core/planner/checks/sessionsFitTheTime.ts'
+import { sessionsStartRight } from '#core/planner/checks/sessionsStartRight.ts'
+import { setsAndRepsInRange } from '#core/planner/checks/setsAndRepsInRange.ts'
+import { weekdaysAreValid } from '#core/planner/checks/weekdaysAreValid.ts'
+import { weeksAreNumbered } from '#core/planner/checks/weeksAreNumbered.ts'
+import { weeksMatchGoal } from '#core/planner/checks/weeksMatchGoal.ts'
+import { weightLoad } from '#core/planner/checks/weightLoad.ts'
+import { weightsFitEquipment } from '#core/planner/checks/weightsFitEquipment.ts'
+import { weightText } from '#core/planner/checks/weightText.ts'
+import { LIMITS } from '#core/planner/checks/limits.ts'
+import { PHASE_PACE } from '#core/planner/phasePace.ts'
 import { convertWeight } from '#core/units/convertWeight.ts'
 import { formatAmount } from '#core/units/formatAmount.ts'
-import { canMake } from '#core/gym/canMake.ts'
 import { isAssisted } from '#core/gym/isAssisted.ts'
 import { roundToEquipment } from '#core/gym/roundToEquipment.ts'
-import { ACTIVITY_MUSCLE_GROUPS } from '#core/planner/activityMuscles.ts'
-import { PHASE_PACE } from '#core/planner/phasePace.ts'
-import { reachableMax } from '#core/planner/reachableMax.ts'
-import { parseDate } from '#core/dates/parseDate.ts'
-
-export const LIMITS = {
-  minWeeks: 4,
-  maxWeeks: 12,
-  maxGoalReps: 20,
-  minSets: 1,
-  maxSets: 8,
-  minReps: 1,
-  maxReps: 30,
-  minutesPerSet: 2.5, // one set with its rest
-  warmUpMinutes: 10,
-  maxWeeklySets: 20, // weighted sets per muscle per week (10-20 is the common range for growth)
-  hardDaySets: 3, // weighted sets on a day that make it a hard day for that muscle
-  workedDaySets: 1, // weighted sets on a day that count as working a muscle group that day
-  minDaysBetweenHardDays: 2, // no muscle hard on two days in a row
-  lighterSetsShare: 0.6, // a lighter week has at most 60% of the sets of the build week before it
-  taperSetsShare: 0.7, // the taper week has at most 70%
-  multiSetRepShare: 0.85, // with 2+ sets of a bodyweight exercise, each set's reps are at most 85% of the person's max
-  maxAssistedReps: 12, // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
-  maxBuildWeeksAtTop: 2 // build weeks in a row the goal lift may stay at the same top weight
-  // How fast weights may climb depends on the phase: PHASE_PACE in core/src/planner/phasePace.ts
-}
 
 const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-/**
- * @typedef {Object} PlanError
- * @property {string} path - the field, e.g. 'weeks[1].days[0].exercises[2].weight'; '' for the plan as a whole
- * @property {string} message
- */
 
 // Weights compare with a little room for floating point (2.5 kg steps)
 const EPSILON = 1e-6
 
 const error = (path, message) => ({ path, message })
-const weightText = weight => `${formatAmount(weight.amount)} ${weight.unit}`
-const isWholeIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
-
-// 'all bulk', or '2 maintain, 4 cut': the phases a goal's weeks fall in
-const phaseText = schedule => {
-  const counts = new Map()
-  schedule.forEach(({ phase }) => counts.set(phase, (counts.get(phase) || 0) + 1))
-  return counts.size === 1 ? `all ${[...counts.keys()][0]}` : [...counts].map(([phase, count]) => `${count} ${phase}`).join(', ')
-}
-
-/* ------------------------------------------------------------------------------------------------------------------
- * The goal
- * ---------------------------------------------------------------------------------------------------------------- */
-
-/**
- * Whether a goal can be planned for: its exercise is one this gym allows, and it's a strength goal v1 handles in a
- * realistic time.
- * @param {Goal} goal
- * @param {PlanContext} context
- * @returns {PlanError[]}
- */
-export const checkGoal = (goal, context) => {
-  const errors = []
-  const exercise = context.exercises.find(row => row.id === String(goal.exerciseId))
-  if (!exercise) {
-    errors.push(error('goal.exerciseId', `exercise ${goal.exerciseId} isn't one this gym's equipment allows`))
-  } else if (isAssisted(exercise.load)) {
-    errors.push(error('goal.exerciseId', `${exercise.name} is assisted (less weight is harder); a goal is a lift that adds weight`))
-  }
-  if (!isWholeIn(goal.weeks, LIMITS.minWeeks, LIMITS.maxWeeks)) {
-    errors.push(error('goal.weeks', `must be a whole number of weeks from ${LIMITS.minWeeks} to ${LIMITS.maxWeeks}`))
-  }
-  if (!isWholeIn(goal.reps, 1, LIMITS.maxGoalReps)) {
-    errors.push(error('goal.reps', `must be a whole number from 1 to ${LIMITS.maxGoalReps}`))
-  }
-  if (!goal.weight || !(goal.weight.amount > 0) || !['kg', 'lbs'].includes(goal.weight.unit)) {
-    errors.push(error('goal.weight', 'must be a weight above 0, in kg or lbs'))
-  }
-  if (goal.startDate !== undefined && goal.startDate !== null) {
-    if (!parseDate(goal.startDate)) errors.push(error('goal.startDate', 'must be a date as YYYY-MM-DD'))
-    else if (goal.startDate < context.today) errors.push(error('goal.startDate', `${goal.startDate} is in the past; today is ${context.today}`))
-  }
-  // Pace is judged only for a well-formed goal on a lift with history to estimate from
-  if (errors.length || !exercise.estimatedMax) return errors
-
-  const now = exercise.estimatedMax.amount
-  const needed = context.goal.targetMax.amount
-  const reachable = reachableMax(now, context.schedule)
-  if (needed > reachable) {
-    errors.push(error('goal', `${goal.reps} x ${weightText(goal.weight)} needs a max of about ${formatAmount(needed)} ${context.profile.unit}; ` +
-      `the estimate now is ${formatAmount(now)}, and ${goal.weeks} weeks (${phaseText(context.schedule)}) can realistically reach about ${formatAmount(reachable)}`))
-  }
-  return errors
-}
-
-/* ------------------------------------------------------------------------------------------------------------------
- * The plan laid out flat
- * ---------------------------------------------------------------------------------------------------------------- */
-
-/**
- * @typedef {Object} PlanLayout
- * @property {Object[]} weeks - the plan's weeks (none when it has none)
- * @property {Array<{path: string, weekIndex: number, day: Object, dayNumber: number}>} days - dayNumber counts
- * from the plan's first Monday (week 2's Monday is 8), so rest between days is a subtraction
- * @property {Array<{path: string, weekIndex: number, dayNumber: number, item: Object, exercise: (Object|undefined)}>} items -
- * every exercise in the plan, with its exercise from the context (undefined when the id isn't one)
- */
-
-/**
- * The plan as flat lists, each entry with its path, so every rule is a simple loop.
- * @param {Plan} plan
- * @param {PlanContext} context
- * @returns {PlanLayout}
- */
-const layOut = (plan, context) => {
-  const exercisesById = new Map(context.exercises.map(exercise => [exercise.id, exercise]))
-  const weeks = Array.isArray(plan && plan.weeks) ? plan.weeks : []
-  const days = weeks.flatMap((week, weekIndex) => (Array.isArray(week.days) ? week.days : []).map((day, dayIndex) => ({
-    path: `weeks[${weekIndex}].days[${dayIndex}]`,
-    weekIndex,
-    day,
-    dayNumber: weekIndex * 7 + day.dayOfWeek
-  })))
-  const items = days.flatMap(({ path, weekIndex, day, dayNumber }) => (Array.isArray(day.exercises) ? day.exercises : []).map((item, itemIndex) => ({
-    path: `${path}.exercises[${itemIndex}]`,
-    weekIndex,
-    dayNumber,
-    item,
-    exercise: exercisesById.get(String(item.exerciseId))
-  })))
-  return { weeks, days, items }
-}
-
-// The weights an exercise's entries are in: its load, or the weight added to a bodyweight exercise (a dip belt)
-const weightLoad = exercise => exercise.load || exercise.addedLoad || null
-
-// Most rules only look at exercises the context knows; an unknown one is reported once, by exercisesAreKnown
-const known = items => items.filter(({ exercise }) => exercise)
 
 const muscleName = (context, muscleId) => {
   for (const exercise of context.exercises) {
@@ -167,7 +58,7 @@ const muscleName = (context, muscleId) => {
  */
 const weightedSetsByMuscleAndDay = items => {
   const totals = new Map()
-  known(items).forEach(({ dayNumber, item, exercise }) => {
+  items.forEach(({ dayNumber, item, exercise }) => {
     const sets = Number.isInteger(item.sets) ? item.sets : 0
     exercise.muscles.forEach(({ muscleId, share }) => {
       if (!totals.has(muscleId)) totals.set(muscleId, new Map())
@@ -184,7 +75,7 @@ const weightedSetsByMuscleAndDay = items => {
  */
 const weightedSetsByGroupAndDay = items => {
   const totals = new Map()
-  known(items).forEach(({ dayNumber, item, exercise }) => {
+  items.forEach(({ dayNumber, item, exercise }) => {
     const sets = Number.isInteger(item.sets) ? item.sets : 0
     exercise.muscles.forEach(({ groupId, share }) => {
       if (!totals.has(groupId)) totals.set(groupId, new Map())
@@ -207,7 +98,7 @@ const groupName = (context, groupId) => {
 /** All the sets planned in each week, by week index. */
 const setsByWeek = (items, weekCount) => {
   const totals = Array(weekCount).fill(0)
-  known(items).forEach(({ weekIndex, item }) => {
+  items.forEach(({ weekIndex, item }) => {
     if (weekIndex < weekCount && Number.isInteger(item.sets)) totals[weekIndex] += item.sets
   })
   return totals
@@ -225,7 +116,7 @@ const harderBy = (equipment, weight, than) => isAssisted(equipment) ? than - wei
  */
 const topWeights = items => {
   const tops = new Map()
-  known(items).filter(({ item, exercise }) => weightLoad(exercise) && item.weight).forEach(entry => {
+  items.filter(({ item, exercise }) => weightLoad(exercise) && item.weight).forEach(entry => {
     if (!tops.has(entry.exercise.id)) tops.set(entry.exercise.id, new Map())
     const byWeek = tops.get(entry.exercise.id)
     const top = byWeek.get(entry.weekIndex)
@@ -243,137 +134,8 @@ const buildWeekBefore = (schedule, weekIndex) => {
 }
 
 /* ------------------------------------------------------------------------------------------------------------------
- * The rules: each takes (layout, context) and returns its errors
+ * The rules about weeks and progress: each takes (layout, context) and returns its errors
  * ---------------------------------------------------------------------------------------------------------------- */
-
-/** The plan has as many weeks as the goal. */
-const weeksMatchGoal = ({ weeks }, { goal }) =>
-  weeks.length === goal.weeks ? [] : [error('weeks', `has ${weeks.length} weeks; the goal is ${goal.weeks} weeks`)]
-
-/** Weeks are numbered 1, 2, 3, ... in order. */
-const weeksAreNumbered = ({ weeks }) => weeks
-  .map((week, index) => week.week === index + 1 ? null : error(`weeks[${index}].week`, `should be ${index + 1}`))
-  .filter(Boolean)
-
-/** No week has more training days than the profile allows. */
-const daysFitTheWeek = ({ weeks }, { profile }) => weeks
-  .map((week, index) => {
-    const count = Array.isArray(week.days) ? week.days.length : 0
-    return count > profile.daysPerWeek ? error(`weeks[${index}].days`, `has ${count} training days; at most ${profile.daysPerWeek}`) : null
-  })
-  .filter(Boolean)
-
-/** Each day is a weekday from 1 (Monday) to 7 (Sunday), once per week. */
-const weekdaysAreValid = ({ days }) => {
-  const seen = new Set()
-  return days.flatMap(({ path, weekIndex, day }) => {
-    const key = `${weekIndex}:${day.dayOfWeek}`
-    if (!isWholeIn(day.dayOfWeek, 1, 7)) return [error(`${path}.dayOfWeek`, 'must be 1 (Monday) to 7 (Sunday)')]
-    if (seen.has(key)) return [error(`${path}.dayOfWeek`, `day ${day.dayOfWeek} is already in this week`)]
-    seen.add(key)
-    return []
-  })
-}
-
-/** Every training day has at least one exercise. */
-const daysHaveExercises = ({ days }) => days
-  .filter(({ day }) => !Array.isArray(day.exercises) || !day.exercises.length)
-  .map(({ path }) => error(`${path}.exercises`, 'a training day needs at least one exercise'))
-
-/** Every exercise is one from the context (which already leaves out the no-gos), and not on the no-go list. */
-const exercisesAreKnown = ({ items }, { profile }) => {
-  const avoid = new Set((profile.avoid || []).map(String))
-  return items.flatMap(({ path, item, exercise }) => {
-    if (!exercise) return [error(`${path}.exerciseId`, `${item.exerciseId} isn't an exercise in the context`)]
-    if (avoid.has(exercise.id)) return [error(`${path}.exerciseId`, `${exercise.name} is on the no-go list`)]
-    return []
-  })
-}
-
-/** Sets and reps are whole numbers in range; the profile can narrow the sets (setsPerExercise). */
-const setsAndRepsInRange = ({ items }, { profile }) => {
-  const { min, max } = profile.setsPerExercise || { min: LIMITS.minSets, max: LIMITS.maxSets }
-  return known(items).flatMap(({ path, item }) => [
-    isWholeIn(item.sets, min, max) ? null : error(`${path}.sets`, `must be a whole number from ${min} to ${max}`),
-    isWholeIn(item.reps, LIMITS.minReps, LIMITS.maxReps) ? null : error(`${path}.reps`, `must be a whole number from ${LIMITS.minReps} to ${LIMITS.maxReps}`)
-  ].filter(Boolean))
-}
-
-/**
- * A bodyweight exercise with a known rep max (profile.repMaxes) is planned at what the person can do: one set at most
- * the max, and with 2+ sets at most 85% of it (rounded down), since every set has the same reps and the later ones
- * come tired. A max of 12 pull-ups allows 1 x 12 or 2 x 10, not 2 x 12. Past it, the way on is assisted reps (a
- * counterweight machine), not more reps than the person has.
- */
-const repsWithinMax = ({ items }, { profile }) => {
-  const maxes = profile.repMaxes || {}
-  return known(items).flatMap(({ path, item, exercise }) => {
-    const max = maxes[exercise.id]
-    if (!max || item.weight || !Number.isInteger(item.sets) || !Number.isInteger(item.reps)) return []
-    const cap = item.sets > 1 ? Math.floor(max * LIMITS.multiSetRepShare) : max
-    if (item.reps <= cap) return []
-    return [error(`${path}.reps`, item.sets > 1
-      ? `${item.sets} x ${item.reps} ${exercise.name} is more than the person can do (max ${max} in one set); at most ${cap} a set with ${item.sets} sets`
-      : `${item.reps} ${exercise.name} is more than the person's max of ${max}`)]
-  })
-}
-
-/**
- * Assisted work has a rep ceiling: past it, the way on is less counterweight, not more reps. Without one a plan can
- * sit at the least help and climb to 2 x 22 (the first real run did, on assisted dips), which builds endurance, not
- * the strength to do the exercise without help. LJS-2, 2026-12-06.
- */
-const assistedRepsCapped = ({ items }) => known(items).flatMap(({ path, item, exercise }) => {
-  if (!isAssisted(exercise.load) || !Number.isInteger(item.reps) || item.reps <= LIMITS.maxAssistedReps) return []
-  return [error(`${path}.reps`, `${item.reps} reps of ${exercise.name} is past the ${LIMITS.maxAssistedReps}-rep ceiling for assisted work; ` +
-    'take a step of counterweight away instead of adding reps')]
-})
-
-/**
- * A loaded exercise names its equipment and has a weight that equipment can make (the error says the nearest it
- * can); a bodyweight exercise has neither. One that can take added weight (dips on a belt) is either: bodyweight, or
- * its added equipment with a weight it can make.
- */
-const weightsFitEquipment = ({ items }) => known(items).flatMap(({ path, item, exercise }) => {
-  const added = exercise.addedEquipment && (item.weight || item.equipmentId)
-  const equipmentId = exercise.loadedEquipment || (added ? exercise.addedEquipment : null)
-  if (!equipmentId) {
-    return [
-      item.equipmentId === null ? null : error(`${path}.equipmentId`, `${exercise.name} has no loaded equipment; use null`),
-      item.weight === null ? null : error(`${path}.weight`, `${exercise.name} takes no weight; use null`)
-    ].filter(Boolean)
-  }
-  const equipment = weightLoad(exercise)
-  const label = equipment.name || equipmentId
-  const errors = []
-  if (item.equipmentId !== equipmentId) errors.push(error(`${path}.equipmentId`, `should be ${equipmentId}`))
-  if (!item.weight) {
-    errors.push(error(`${path}.weight`, `${exercise.name} needs a weight on the ${label}`))
-  } else if (!canMake(item.weight, equipment)) {
-    const range = `${equipment.unit}, from ${equipment.min} in steps of ${equipment.step}${equipment.max !== undefined ? ` up to ${equipment.max}` : ''}`
-    errors.push(error(`${path}.weight`, `the ${label} can't make ${weightText(item.weight)} (${range}); ` +
-      `nearest is ${weightText(roundToEquipment(item.weight, equipment))}`))
-  }
-  return errors
-})
-
-/** A day's sets fit in the session: a warm-up, then each set with its rest. */
-const sessionsFitTheTime = ({ days }, { profile }) => days.flatMap(({ path, day }) => {
-  const sets = (day.exercises || []).reduce((total, item) => total + (Number.isInteger(item.sets) ? item.sets : 0), 0)
-  const minutes = LIMITS.warmUpMinutes + sets * LIMITS.minutesPerSet
-  return minutes > profile.sessionMinutes
-    ? [error(`${path}.exercises`, `${sets} sets take about ${formatAmount(minutes)} minutes; the session is ${profile.sessionMinutes}`)]
-    : []
-})
-
-/** Every must-include exercise is in every week. */
-const mustIncludesEveryWeek = ({ weeks, items }, { profile, exercises }) => weeks.flatMap((week, weekIndex) => {
-  const inWeek = new Set(known(items).filter(entry => entry.weekIndex === weekIndex).map(({ exercise }) => exercise.id))
-  return (profile.mustInclude || []).map(String).filter(id => !inWeek.has(id)).map(id => {
-    const exercise = exercises.find(row => row.id === id)
-    return error(`weeks[${weekIndex}].days`, `must include ${exercise ? exercise.name : id} every week`)
-  })
-})
 
 /** No muscle gets more than the weekly limit of weighted sets in any week. */
 const weeklySetsPerMuscle = ({ items }, context) => {
@@ -402,45 +164,6 @@ const restBetweenHardDays = ({ items }, context) => {
     })
   }
   return errors
-}
-
-/** When the profile names its training days, every day is one of them. */
-const daysAreTrainingDays = ({ days }, { profile }) => {
-  if (!Array.isArray(profile.trainingDays)) return []
-  const allowed = profile.trainingDays.map(day => WEEKDAYS[day]).join(' and ')
-  return days
-    .filter(({ day }) => isWholeIn(day.dayOfWeek, 1, 7) && !profile.trainingDays.includes(day.dayOfWeek))
-    .map(({ path, day }) => error(`${path}.dayOfWeek`, `${WEEKDAYS[day.dayOfWeek]} isn't a training day; train on ${allowed}`))
-}
-
-/** When the profile names a first exercise, every session starts with it. */
-const sessionsStartRight = ({ days }, { profile, exercises }) => {
-  if (!profile.firstExercise) return []
-  const first = String(profile.firstExercise)
-  const exercise = exercises.find(row => row.id === first)
-  return days
-    .filter(({ day }) => Array.isArray(day.exercises) && day.exercises.length && String(day.exercises[0].exerciseId) !== first)
-    .map(({ path }) => error(`${path}.exercises[0]`, `every session starts with ${exercise ? exercise.name : first}`))
-}
-
-/**
- * On a day with the goal lift, it comes first: only the profile's first exercise (a warm-up, like Joshua's pull-ups)
- * may come before it. Nothing tires its muscles before the lift the plan is building (no pre-fatigue).
- */
-const goalLiftFirst = ({ days }, { goal, profile, exercises }) => {
-  const goalId = String(goal.exerciseId)
-  const warmUp = profile.firstExercise ? String(profile.firstExercise) : null
-  const goalExercise = exercises.find(row => row.id === goalId)
-  const name = goalExercise ? goalExercise.name : goalId
-  return days.flatMap(({ path, day }) => {
-    const ids = (Array.isArray(day.exercises) ? day.exercises : []).map(item => String(item.exerciseId))
-    const at = ids.indexOf(goalId)
-    if (at <= 0) return []
-    const before = ids.slice(0, at)
-    if (before.every(id => id === warmUp)) return []
-    return [error(`${path}.exercises[${at}]`, `${name} (the goal lift) comes first in its session` +
-      `${warmUp ? `, after ${(exercises.find(row => row.id === warmUp) || { name: warmUp }).name} only` : ''}; nothing before it tires the same muscles`)]
-  })
 }
 
 /**
@@ -591,7 +314,7 @@ const lastWeekTestsGoal = ({ weeks, items }, { goal, exercises }) => {
   const load = weightLoad(exercise)
   const target = load ? roundToEquipment(goal.weight, load) : null
   const heavyEnough = weight => !target || (weight && weight.unit === target.unit && weight.amount >= target.amount - EPSILON)
-  const tested = known(items).some(({ weekIndex, item, exercise: planned }) =>
+  const tested = items.some(({ weekIndex, item, exercise: planned }) =>
     weekIndex === lastWeek && planned.id === exercise.id && item.reps >= goal.reps && heavyEnough(item.weight))
   return tested
     ? []
@@ -637,7 +360,7 @@ const goalLiftDaysDiffer = ({ weeks, items }, { goal, schedule }) => {
   schedule.forEach(({ kind }, weekIndex) => {
     if (kind !== 'build') return
     const byDay = new Map()
-    known(items).filter(entry => entry.weekIndex === weekIndex && entry.exercise.id === goal.exerciseId).forEach(({ dayNumber, item }) => {
+    items.filter(entry => entry.weekIndex === weekIndex && entry.exercise.id === goal.exerciseId).forEach(({ dayNumber, item }) => {
       const text = `${item.sets}x${item.reps}@${item.weight ? `${item.weight.amount}${item.weight.unit}` : '-'}`
       byDay.set(dayNumber, [...(byDay.get(dayNumber) || []), text].sort().join(' '))
     })
@@ -696,13 +419,7 @@ export const checkPlan = (plan, context) => Object.values(checkPlanByRule(plan, 
  * @returns {Object<string, PlanError[]>}
  */
 export const checkPlanByRule = (plan, context) => {
-  const layout = layOut(plan, context)
-  return Object.fromEntries(PLAN_RULES.map(rule => [rule.name, rule(layout, context)]))
+  if (!isPlan(plan)) return { hasPlanShape: [error('', 'it doesn\'t have the shape of a plan: weeks, with days, with exercises')] }
+  const planLayout = layout(plan, context)
+  return Object.fromEntries(PLAN_RULES.map(rule => [rule.name, rule(planLayout, context)]))
 }
-
-/**
- * Errors as the list handed back to the model in the fix round: one line each, the field first.
- * @param {PlanError[]} errors
- * @returns {string}
- */
-export const formatErrors = errors => errors.map(({ path, message }) => `- ${path || 'plan'}: ${message}`).join('\n')

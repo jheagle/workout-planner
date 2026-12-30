@@ -9,8 +9,9 @@
  */
 
 import { ACTIVITY_MUSCLE_GROUPS } from '#core/planner/activityMuscles.ts'
+import { formatErrors } from '#core/planner/checks/formatErrors.ts'
+import { LIMITS } from '#core/planner/checks/limits.ts'
 import { planRequest } from '#core/planner/planRequest.ts'
-import { formatErrors, LIMITS } from './planChecks.js'
 
 const percent = share => `${Math.round(share * 1000) / 10}%`
 

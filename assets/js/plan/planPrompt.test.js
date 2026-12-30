@@ -1,5 +1,5 @@
 import { buildPrompt, fixMessage, planInstructions } from './planPrompt.js'
-import { LIMITS } from './planChecks.js'
+import { LIMITS } from '#core/planner/checks/limits.ts'
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { planRequest } from '#core/planner/planRequest.ts'
 import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from '#core/planner/fixture.ts'

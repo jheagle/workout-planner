@@ -1,7 +1,6 @@
 import { generatePlan } from './generatePlan.js'
 import { fakePlanModel, PlanModelError } from './planModel.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, privatePerson } from '#core/planner/fixture.ts'
-import { validPlan } from './planFixture.js'
+import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, privatePerson, validPlan } from '#core/planner/fixture.ts'
 
 const run = (model, overrides = {}) => generatePlan({
   goal: fixtureGoal(), profile: fixtureProfile(), rows: fixtureRows(), today: fixtureToday(), model, ...overrides
