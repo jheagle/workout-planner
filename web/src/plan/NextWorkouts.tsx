@@ -11,6 +11,8 @@ import { formatPlannedAmount } from './format/formatPlannedAmount'
 import PlannedExerciseLine from './PlannedExerciseLine'
 import WorkoutSummary from './WorkoutSummary'
 import { t } from '../text/t'
+import { serverAddress } from '../data/account/serverAddress'
+import PlanQuestions from '../planQuestions/PlanQuestions'
 import PlanningLater from './PlanningLater'
 
 /** A longer list than this starts closed. */
@@ -56,7 +58,7 @@ type NextWorkoutsProps = {
   onLoaded?: ((days: number) => void) | undefined
 }
 
-function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
+function PlannedDayList({ version = 0, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
   const [shown, setShown] = useState(FIRST_DAYS)
   const list = useRef<HTMLDivElement>(null)
@@ -133,7 +135,8 @@ function PlannedDayList({ version, onStart, onLoaded }: NextWorkoutsProps): Reac
         onClick={() => { setShown(shown + MORE_DAYS) }}
       >{t('plan.moreDays')}</button>}
     </div>
-    : <PlanningLater />
+    // The planner needs the server, so a build without one can't make a plan (WP-56)
+    : serverAddress() ? <PlanQuestions version={version} /> : <PlanningLater />
 }
 
 /** The next days of the user's plan. */
