@@ -7,9 +7,11 @@ import type { PlannedDay } from './types'
 
 vi.mock('../data/plan/readMusclePriority', () => ({ readMusclePriority: vi.fn() }))
 vi.mock('../data/plan/readPlannedDays', () => ({ readPlannedDays: vi.fn() }))
+vi.mock('../planQuestions/PlanQuestions', () => ({ default: () => 'The questions' }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllEnvs()
 })
 
 const headings = (): Array<string | null> => screen.getAllByRole('heading', { level: 2 }).map(({ textContent }) => textContent)
@@ -28,4 +30,15 @@ test('the planned workouts come first, or the muscles when nothing is planned', 
   // Changing places doesn't read anything again
   expect(readPlannedDays).toHaveBeenCalledTimes(2)
   expect(readMusclePriority).toHaveBeenCalledTimes(2)
+})
+
+test('with a server there are the questions for a plan, and without one that it comes later', async () => {
+  vi.mocked(readMusclePriority).mockResolvedValue([])
+  vi.mocked(readPlannedDays).mockResolvedValue([])
+  render(<PlanScreen version={0} onStart={vi.fn()} />)
+  expect(await screen.findByText('Coming later')).toBeInTheDocument()
+  cleanup()
+  vi.stubEnv('VITE_SYNC_SERVER', '/sync')
+  render(<PlanScreen version={0} onStart={vi.fn()} />)
+  expect(await screen.findByText('The questions')).toBeInTheDocument()
 })
