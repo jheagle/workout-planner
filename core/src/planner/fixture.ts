@@ -75,8 +75,8 @@ export const fixtureProfile = (): GymProfile => ({
   avoid: []
 })
 
-/** 175 x 5 is a max of about 204; the last bench (165 x 5) is about 192.5, and 4 weeks allow about 208. */
-export const fixtureGoal = (): Goal => ({ exerciseId: fixtureId('bench'), weight: { amount: 175, unit: 'lbs' }, reps: 5, weeks: 4 })
+/** It starts on a Monday. 175 x 5 is a max of about 204; the last bench (165 x 5) is about 192.5, and 4 weeks allow about 208. */
+export const fixtureGoal = (): Goal => ({ exerciseId: fixtureId('bench'), weight: { amount: 175, unit: 'lbs' }, reps: 5, weeks: 4, startDate: '2026-11-30' })
 
 export const fixtureToday = (): Date => new Date(2026, 10, 26)
 
@@ -153,5 +153,5 @@ export const privatePerson = (): { goal: Goal, profile: GymProfile, rows: PlanRo
     deloadEvery: 4,
     phases: [noted({ phase: 'cut' as const, from: '2026-11-01' as const, to: '2027-03-01' as const })]
   }
-  return { goal: noted({ ...fixtureGoal(), startDate: '2026-11-30' as const }), profile, rows, today: fixtureToday() }
+  return { goal: noted(fixtureGoal()), profile, rows, today: fixtureToday() }
 }
