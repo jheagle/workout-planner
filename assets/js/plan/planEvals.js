@@ -11,8 +11,9 @@
  */
 
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
+import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
-import { checkGoal, checkPlanByRule } from './planChecks.js'
+import { checkPlanByRule } from './planChecks.js'
 import { generatePlan } from './generatePlan.js'
 
 /**

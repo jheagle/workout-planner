@@ -23,7 +23,7 @@ export const dayDate = (monday, dayOfWeek) => {
 /**
  * The rows a plan saves as, without touching the database.
  * @param {Object} options
- * @param {{summary: string, weeks: Array}} options.plan - a plan that passed the checks (planSchema.js)
+ * @param {{summary: string, weeks: Array}} options.plan - a plan that passed the checks (ProposedPlan in core)
  * @param {Array<{week: number, startDate: string, kind: string}>} options.schedule - the plan context's schedule
  * @param {{exerciseId: string, weight: {amount: number, unit: string}, reps: number}} options.goal
  * @param {string} [options.model] - which model wrote it

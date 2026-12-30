@@ -29,14 +29,6 @@ equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the
 plans. Only a plan that passed every check is saved (generatePlan&#39;s status &#39;ok&#39;); a newer plan replaces the active
 one, so the page always shows a single plan.</p>
 </dd>
-<dt><a href="#module_planSchema">planSchema</a></dt>
-<dd><p>The shape of a plan: what the model must return (as a JSON schema, for structured outputs) and what the checks
-read. The schema holds only the shape (types, required fields, no extra fields); ranges and rules (sets, reps,
-weights the equipment can make, weekly volume) are the checks&#39; job (planChecks.js), so their errors can name the
-exact field and the model can fix it.</p>
-<p>A plan is weeks of training days. A day is placed by <code>dayOfWeek</code> (1 Monday to 7 Sunday), so the checks can see
-rest between days; saving a plan turns these into future-dated workouts from its start date. LJS-2, 2026-11-26.</p>
-</dd>
 <dt><a href="#module_planPrompt">planPrompt</a></dt>
 <dd><p>What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
 The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
@@ -50,9 +42,6 @@ is (Claude now; maybe a cheaper specialised model later, compared by the same ev
 <p>A plan model is <code>{name, propose({system, messages, schema})}</code>; <code>propose</code> resolves to
 <code>{plan, content, usage, model}</code>: the parsed plan (null when the reply isn&#39;t JSON), the reply&#39;s content blocks
 exactly as they came (the fix round sends them back unchanged), the token usage and the model that answered.</p>
-</dd>
-<dt><a href="#module_planFixture">planFixture</a></dt>
-<dd><p>A plan that passes every check on core&#39;s fixture (a small gym and history), to break one rule at a time.</p>
 </dd>
 <dt><a href="#module_planEvals">planEvals</a></dt>
 <dd><p>The eval set for the plan generator: a few goals, run through the real generator, graded by the same checks the
@@ -68,8 +57,8 @@ each case is a real model call (about $1 and a few minutes at high effort).</p>
 (<code>weeks[1].days[0].exercises[2].weight</code>) and what&#39;s wrong with it, so one fix round can hand the model the list,
 and the evals grade plans by the same checks. LJS-2, 2026-11-26.</p>
 <p>How it reads: <code>checkPlan</code> lays the plan out flat once (every day and every exercise with its path), then runs
-the rules in <code>PLAN_RULES</code>, one small function per rule, and collects their errors. To add a rule, write a function
-and list it there. The limits are starting points, kept in <code>LIMITS</code> to tune from real plans.</p>
+the rules in <code>PLAN_RULES</code>, one small function per rule, and collects their errors. The rules move to
+core/src/planner/checks: a new one goes there, and in the list here (WP-64).</p>
 </dd>
 <dt><a href="#module_gymProfile">gymProfile</a></dt>
 <dd><p>Joshua&#39;s gym profile. What a profile can hold, and what a piece of equipment&#39;s weights mean, is in core
@@ -382,17 +371,6 @@ is already more than a day before the local &quot;now&quot; (21:30 in Toronto co
 </dd>
 </dl>
 
-## Typedefs
-
-<dl>
-<dt><a href="#PlanExercise">PlanExercise</a> : <code>Object</code></dt>
-<dd></dd>
-<dt><a href="#Plan">Plan</a> : <code>Object</code></dt>
-<dd></dd>
-<dt><a href="#Goal">Goal</a> : <code>Object</code></dt>
-<dd></dd>
-</dl>
-
 <a name="module_savePlan"></a>
 
 ## savePlan
@@ -431,7 +409,7 @@ equipment_id is still the equipment's key, as the plan names it; savePlan stores
 | Param | Type | Description |
 | --- | --- | --- |
 | options | <code>Object</code> |  |
-| options.plan | <code>Object</code> | a plan that passed the checks (planSchema.js) |
+| options.plan | <code>Object</code> | a plan that passed the checks (ProposedPlan in core) |
 | options.schedule | <code>Array.&lt;{week: number, startDate: string, kind: string}&gt;</code> | the plan context's schedule |
 | options.goal | <code>Object</code> |  |
 | [options.model] | <code>string</code> | which model wrote it |
@@ -450,23 +428,6 @@ Save a plan: the active plan (if any) becomes 'replaced', then the new plan and 
 | quote | <code>function</code> | json-fs-query's quote |
 | options | <code>Object</code> | as planRows |
 
-<a name="module_planSchema"></a>
-
-## planSchema
-The shape of a plan: what the model must return (as a JSON schema, for structured outputs) and what the checks
-read. The schema holds only the shape (types, required fields, no extra fields); ranges and rules (sets, reps,
-weights the equipment can make, weekly volume) are the checks' job (planChecks.js), so their errors can name the
-exact field and the model can fix it.
-
-A plan is weeks of training days. A day is placed by `dayOfWeek` (1 Monday to 7 Sunday), so the checks can see
-rest between days; saving a plan turns these into future-dated workouts from its start date. LJS-2, 2026-11-26.
-
-<a name="module_planSchema.planSchema"></a>
-
-### planSchema.planSchema
-The JSON schema of a plan, for the model's structured output.
-
-**Kind**: static constant of [<code>planSchema</code>](#module_planSchema)  
 <a name="module_planPrompt"></a>
 
 ## planPrompt
@@ -636,11 +597,6 @@ A finished reply as `propose` resolves it, or the PlanModelError for a decline o
 | message | <code>Object</code> | the API's message |
 | maxTokens | <code>number</code> |  |
 
-<a name="module_planFixture"></a>
-
-## planFixture
-A plan that passes every check on core's fixture (a small gym and history), to break one rule at a time.
-
 <a name="module_planEvals"></a>
 
 ## planEvals
@@ -658,7 +614,7 @@ each case is a real model call (about $1 and a few minutes at high effort).
     * _static_
         * [.PRICES](#module_planEvals.PRICES)
         * [.EVAL_CASES](#module_planEvals.EVAL_CASES) : <code>Array.&lt;EvalCase&gt;</code>
-        * [.goalFor](#module_planEvals.goalFor) ⇒ [<code>Goal</code>](#Goal)
+        * [.goalFor](#module_planEvals.goalFor) ⇒ <code>Goal</code>
         * [.previewCase](#module_planEvals.previewCase) ⇒ <code>Object</code>
         * [.runEvalCase](#module_planEvals.runEvalCase) ⇒ <code>Promise.&lt;EvalRecord&gt;</code>
         * [.usageCost](#module_planEvals.usageCost) ⇒ <code>number</code> \| <code>null</code>
@@ -691,7 +647,7 @@ numbers shows up in `npm run evals -- --dry-run`.
 **Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
 <a name="module_planEvals.goalFor"></a>
 
-### planEvals.goalFor ⇒ [<code>Goal</code>](#Goal)
+### planEvals.goalFor ⇒ <code>Goal</code>
 The goal a case asks for, with its exercise found by name or id.
 
 **Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
@@ -849,7 +805,7 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 | --- | --- | --- |
 | case | <code>string</code> | the case's id |
 | expect | <code>string</code> |  |
-| goal | [<code>Goal</code>](#Goal) |  |
+| goal | <code>Goal</code> |  |
 | today | <code>string</code> | 'YYYY-MM-DD', the day it ran (re-grading builds the context as of then) |
 | model | <code>string</code> | the model asked |
 | effort | <code>string</code> \| <code>null</code> |  |
@@ -891,42 +847,24 @@ The code that checks a plan: the model proposes, these decide. Every error names
 and the evals grade plans by the same checks. LJS-2, 2026-11-26.
 
 How it reads: `checkPlan` lays the plan out flat once (every day and every exercise with its path), then runs
-the rules in `PLAN_RULES`, one small function per rule, and collects their errors. To add a rule, write a function
-and list it there. The limits are starting points, kept in `LIMITS` to tune from real plans.
+the rules in `PLAN_RULES`, one small function per rule, and collects their errors. The rules move to
+core/src/planner/checks: a new one goes there, and in the list here (WP-64).
 
 
 * [planChecks](#module_planChecks)
     * _static_
-        * [.checkGoal](#module_planChecks.checkGoal) ⇒ <code>Array.&lt;PlanError&gt;</code>
         * [.PLAN_RULES](#module_planChecks.PLAN_RULES)
         * [.checkPlan](#module_planChecks.checkPlan) ⇒ <code>Array.&lt;PlanError&gt;</code>
         * [.checkPlanByRule](#module_planChecks.checkPlanByRule) ⇒ <code>Object.&lt;string, Array.&lt;PlanError&gt;&gt;</code>
-        * [.formatErrors](#module_planChecks.formatErrors) ⇒ <code>string</code>
     * _inner_
-        * [~layOut(plan, context)](#module_planChecks..layOut) ⇒ <code>PlanLayout</code>
         * [~weightedSetsByMuscleAndDay()](#module_planChecks..weightedSetsByMuscleAndDay) ⇒ <code>Map.&lt;string, Map.&lt;number, number&gt;&gt;</code>
         * [~weightedSetsByGroupAndDay()](#module_planChecks..weightedSetsByGroupAndDay) ⇒ <code>Map.&lt;string, Map.&lt;number, number&gt;&gt;</code>
         * [~setsByWeek()](#module_planChecks..setsByWeek)
         * [~harderBy()](#module_planChecks..harderBy)
         * [~topWeights()](#module_planChecks..topWeights)
         * [~buildWeekBefore()](#module_planChecks..buildWeekBefore)
-        * [~weeksMatchGoal()](#module_planChecks..weeksMatchGoal)
-        * [~weeksAreNumbered()](#module_planChecks..weeksAreNumbered)
-        * [~daysFitTheWeek()](#module_planChecks..daysFitTheWeek)
-        * [~weekdaysAreValid()](#module_planChecks..weekdaysAreValid)
-        * [~daysHaveExercises()](#module_planChecks..daysHaveExercises)
-        * [~exercisesAreKnown()](#module_planChecks..exercisesAreKnown)
-        * [~setsAndRepsInRange()](#module_planChecks..setsAndRepsInRange)
-        * [~repsWithinMax()](#module_planChecks..repsWithinMax)
-        * [~assistedRepsCapped()](#module_planChecks..assistedRepsCapped)
-        * [~weightsFitEquipment()](#module_planChecks..weightsFitEquipment)
-        * [~sessionsFitTheTime()](#module_planChecks..sessionsFitTheTime)
-        * [~mustIncludesEveryWeek()](#module_planChecks..mustIncludesEveryWeek)
         * [~weeklySetsPerMuscle()](#module_planChecks..weeklySetsPerMuscle)
         * [~restBetweenHardDays()](#module_planChecks..restBetweenHardDays)
-        * [~daysAreTrainingDays()](#module_planChecks..daysAreTrainingDays)
-        * [~sessionsStartRight()](#module_planChecks..sessionsStartRight)
-        * [~goalLiftFirst()](#module_planChecks..goalLiftFirst)
         * [~musclesWorkedEnoughDays()](#module_planChecks..musclesWorkedEnoughDays)
         * [~otherTrainingRested()](#module_planChecks..otherTrainingRested)
         * [~weightsRiseGradually()](#module_planChecks..weightsRiseGradually)
@@ -934,21 +872,6 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~lastWeekTestsGoal()](#module_planChecks..lastWeekTestsGoal)
         * [~goalLiftKeepsClimbing()](#module_planChecks..goalLiftKeepsClimbing)
         * [~goalLiftDaysDiffer()](#module_planChecks..goalLiftDaysDiffer)
-        * [~PlanError](#module_planChecks..PlanError) : <code>Object</code>
-        * [~PlanLayout](#module_planChecks..PlanLayout) : <code>Object</code>
-
-<a name="module_planChecks.checkGoal"></a>
-
-### planChecks.checkGoal ⇒ <code>Array.&lt;PlanError&gt;</code>
-Whether a goal can be planned for: its exercise is one this gym allows, and it's a strength goal v1 handles in a
-realistic time.
-
-**Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
-
-| Param | Type |
-| --- | --- |
-| goal | [<code>Goal</code>](#Goal) | 
-| context | <code>PlanContext</code> | 
 
 <a name="module_planChecks.PLAN_RULES"></a>
 
@@ -966,7 +889,7 @@ Every problem with a plan, or none.
 
 | Param | Type |
 | --- | --- |
-| plan | [<code>Plan</code>](#Plan) | 
+| plan | <code>Plan</code> | 
 | context | <code>PlanContext</code> | 
 
 <a name="module_planChecks.checkPlanByRule"></a>
@@ -979,30 +902,7 @@ evals count which rules a model breaks most.
 
 | Param | Type |
 | --- | --- |
-| plan | [<code>Plan</code>](#Plan) | 
-| context | <code>PlanContext</code> | 
-
-<a name="module_planChecks.formatErrors"></a>
-
-### planChecks.formatErrors ⇒ <code>string</code>
-Errors as the list handed back to the model in the fix round: one line each, the field first.
-
-**Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
-
-| Param | Type |
-| --- | --- |
-| errors | <code>Array.&lt;PlanError&gt;</code> | 
-
-<a name="module_planChecks..layOut"></a>
-
-### planChecks~layOut(plan, context) ⇒ <code>PlanLayout</code>
-The plan as flat lists, each entry with its path, so every rule is a simple loop.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-
-| Param | Type |
-| --- | --- |
-| plan | [<code>Plan</code>](#Plan) | 
+| plan | <code>Plan</code> | 
 | context | <code>PlanContext</code> | 
 
 <a name="module_planChecks..weightedSetsByMuscleAndDay"></a>
@@ -1046,85 +946,6 @@ counterweight): exerciseId -> weekIndex -> entry.
 The index of the last build week before this one, or -1.
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..weeksMatchGoal"></a>
-
-### planChecks~weeksMatchGoal()
-The plan has as many weeks as the goal.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..weeksAreNumbered"></a>
-
-### planChecks~weeksAreNumbered()
-Weeks are numbered 1, 2, 3, ... in order.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..daysFitTheWeek"></a>
-
-### planChecks~daysFitTheWeek()
-No week has more training days than the profile allows.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..weekdaysAreValid"></a>
-
-### planChecks~weekdaysAreValid()
-Each day is a weekday from 1 (Monday) to 7 (Sunday), once per week.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..daysHaveExercises"></a>
-
-### planChecks~daysHaveExercises()
-Every training day has at least one exercise.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..exercisesAreKnown"></a>
-
-### planChecks~exercisesAreKnown()
-Every exercise is one from the context (which already leaves out the no-gos), and not on the no-go list.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..setsAndRepsInRange"></a>
-
-### planChecks~setsAndRepsInRange()
-Sets and reps are whole numbers in range; the profile can narrow the sets (setsPerExercise).
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..repsWithinMax"></a>
-
-### planChecks~repsWithinMax()
-A bodyweight exercise with a known rep max (profile.repMaxes) is planned at what the person can do: one set at most
-the max, and with 2+ sets at most 85% of it (rounded down), since every set has the same reps and the later ones
-come tired. A max of 12 pull-ups allows 1 x 12 or 2 x 10, not 2 x 12. Past it, the way on is assisted reps (a
-counterweight machine), not more reps than the person has.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..assistedRepsCapped"></a>
-
-### planChecks~assistedRepsCapped()
-Assisted work has a rep ceiling: past it, the way on is less counterweight, not more reps. Without one a plan can
-sit at the least help and climb to 2 x 22 (the first real run did, on assisted dips), which builds endurance, not
-the strength to do the exercise without help. LJS-2, 2026-12-06.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..weightsFitEquipment"></a>
-
-### planChecks~weightsFitEquipment()
-A loaded exercise names its equipment and has a weight that equipment can make (the error says the nearest it
-can); a bodyweight exercise has neither. One that can take added weight (dips on a belt) is either: bodyweight, or
-its added equipment with a weight it can make.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..sessionsFitTheTime"></a>
-
-### planChecks~sessionsFitTheTime()
-A day's sets fit in the session: a warm-up, then each set with its rest.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..mustIncludesEveryWeek"></a>
-
-### planChecks~mustIncludesEveryWeek()
-Every must-include exercise is in every week.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..weeklySetsPerMuscle"></a>
 
 ### planChecks~weeklySetsPerMuscle()
@@ -1135,25 +956,6 @@ No muscle gets more than the weekly limit of weighted sets in any week.
 
 ### planChecks~restBetweenHardDays()
 A muscle worked hard one day gets the next day off from hard work (also from a Sunday into the next Monday).
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..daysAreTrainingDays"></a>
-
-### planChecks~daysAreTrainingDays()
-When the profile names its training days, every day is one of them.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..sessionsStartRight"></a>
-
-### planChecks~sessionsStartRight()
-When the profile names a first exercise, every session starts with it.
-
-**Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..goalLiftFirst"></a>
-
-### planChecks~goalLiftFirst()
-On a day with the goal lift, it comes first: only the profile's first exercise (a warm-up, like Joshua's pull-ups)
-may come before it. Nothing tires its muscles before the lift the plan is building (no pre-fatigue).
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks..musclesWorkedEnoughDays"></a>
@@ -1214,29 +1016,6 @@ When the goal lift is on more than one day of a build week, the days aren't copi
 reps (a heavier day and a lighter or higher-rep day).
 
 **Kind**: inner method of [<code>planChecks</code>](#module_planChecks)  
-<a name="module_planChecks..PlanError"></a>
-
-### planChecks~PlanError : <code>Object</code>
-**Kind**: inner typedef of [<code>planChecks</code>](#module_planChecks)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| path | <code>string</code> | the field, e.g. 'weeks[1].days[0].exercises[2].weight'; '' for the plan as a whole |
-| message | <code>string</code> |  |
-
-<a name="module_planChecks..PlanLayout"></a>
-
-### planChecks~PlanLayout : <code>Object</code>
-**Kind**: inner typedef of [<code>planChecks</code>](#module_planChecks)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| weeks | <code>Array.&lt;Object&gt;</code> | the plan's weeks (none when it has none) |
-| days | <code>Array.&lt;{path: string, weekIndex: number, day: Object, dayNumber: number}&gt;</code> | dayNumber counts from the plan's first Monday (week 2's Monday is 8), so rest between days is a subtraction |
-| items | <code>Array.&lt;{path: string, weekIndex: number, dayNumber: number, item: Object, exercise: (Object\|undefined)}&gt;</code> | every exercise in the plan, with its exercise from the context (undefined when the id isn't one) |
-
 <a name="module_gymProfile"></a>
 
 ## gymProfile
@@ -1288,7 +1067,7 @@ model first, a stronger one only when needed.
 | Param | Type | Description |
 | --- | --- | --- |
 | options | <code>Object</code> |  |
-| options.goal | [<code>Goal</code>](#Goal) |  |
+| options.goal | <code>Goal</code> |  |
 | options.profile | <code>GymProfile</code> |  |
 | options.rows | <code>PlanRows</code> |  |
 | options.model | <code>Object</code> | see planModel.js |
@@ -1310,7 +1089,7 @@ One model's try: the first request and up to `fixRounds` fix rounds. Every call 
 
 | Name | Type | Description |
 | --- | --- | --- |
-| plan | [<code>Plan</code>](#Plan) \| <code>null</code> | null when the reply wasn't JSON, or when the call failed |
+| plan | <code>Plan</code> \| <code>null</code> | null when the reply wasn't JSON, or when the call failed |
 | errors | <code>Array.&lt;PlanError&gt;</code> |  |
 | usage | <code>Object</code> \| <code>null</code> | the tokens it cost (a reply cut off at the limit still costs them) |
 | model | <code>string</code> |  |
@@ -1326,7 +1105,7 @@ One model's try: the first request and up to `fixRounds` fix rounds. Every call 
 | Name | Type | Description |
 | --- | --- | --- |
 | status | <code>string</code> | 'ok' (the plan passes every check), 'failed' (still errors after the fix rounds), 'goal-rejected' (the goal can't be planned; no model call) or 'model-error' (the model gave no plan: it declined, ran out of room, or the request failed; the rounds before it are kept) |
-| plan | [<code>Plan</code>](#Plan) \| <code>null</code> | the last plan the model gave |
+| plan | <code>Plan</code> \| <code>null</code> | the last plan the model gave |
 | errors | <code>Array.&lt;PlanError&gt;</code> | what's still wrong (none when ok) |
 | rounds | <code>Array.&lt;PlanRound&gt;</code> | every call, failed ones included, the fallback's after the first model's |
 | context | <code>PlanContext</code> |  |
@@ -2853,43 +2632,4 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | Param |
 | --- |
 | date | 
-
-<a name="PlanExercise"></a>
-
-## PlanExercise : <code>Object</code>
-**Kind**: global typedef  
-**Properties**
-
-| Name | Type |
-| --- | --- |
-| exerciseId | <code>string</code> | 
-| equipmentId | <code>string</code> \| <code>null</code> | 
-| sets | <code>number</code> | 
-| reps | <code>number</code> | 
-| weight | <code>Object</code> \| <code>null</code> | 
-
-<a name="Plan"></a>
-
-## Plan : <code>Object</code>
-**Kind**: global typedef  
-**Properties**
-
-| Name | Type |
-| --- | --- |
-| summary | <code>string</code> | 
-| weeks | <code>Array.&lt;{week: number, days: Array.&lt;{dayOfWeek: number, exercises: Array.&lt;PlanExercise&gt;}&gt;}&gt;</code> | 
-
-<a name="Goal"></a>
-
-## Goal : <code>Object</code>
-**Kind**: global typedef  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| exerciseId | <code>string</code> | v1: one strength goal on one exercise |
-| weight | <code>Object</code> | the weight to lift |
-| reps | <code>number</code> | for this many reps |
-| weeks | <code>number</code> | 4 to 12 |
-| [startDate] | <code>string</code> | 'YYYY-MM-DD'; the plan starts that week's Monday (the Monday on or after it). Without it, the Monday after today. |
 

@@ -7,10 +7,11 @@
  */
 
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
+import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { hideNames } from '#core/planner/hideNames.ts'
-import { checkGoal, checkPlan } from './planChecks.js'
+import { planSchema } from '#core/planner/planSchema.ts'
+import { checkPlan } from './planChecks.js'
 import { buildPrompt, fixMessage } from './planPrompt.js'
-import { planSchema } from './planSchema.js'
 
 /**
  * @typedef {Object} PlanRound

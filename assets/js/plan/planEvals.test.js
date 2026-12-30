@@ -2,8 +2,7 @@ import { EVAL_CASES, formatGrades, goalFor, gradeRecord, previewCase, runEvalCas
 import { checkPlan, checkPlanByRule, PLAN_RULES } from './planChecks.js'
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { fakePlanModel, PlanModelError } from './planModel.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday } from '#core/planner/fixture.ts'
-import { validPlan } from './planFixture.js'
+import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } from '#core/planner/fixture.ts'
 
 // The fixture's goal as an eval case: 175 x 5 on the bench in 4 weeks
 const benchCase = (overrides = {}) => ({ id: 'bench-5x175-4w', exercise: 'Barbell bench press', weight: 175, reps: 5, weeks: 4, expect: 'ok', ...overrides })
