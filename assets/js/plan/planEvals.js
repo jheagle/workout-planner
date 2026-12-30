@@ -13,7 +13,7 @@
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
-import { checkPlanByRule } from './planChecks.js'
+import { checkPlanByRule } from '#core/planner/checks/checkPlanByRule.ts'
 import { generatePlan } from './generatePlan.js'
 
 /**
