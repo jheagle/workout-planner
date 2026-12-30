@@ -14,6 +14,7 @@ import { formatAmount } from '#core/units/formatAmount.ts'
 import { canMake } from '#core/gym/canMake.ts'
 import { isAssisted } from '#core/gym/isAssisted.ts'
 import { roundToEquipment } from '#core/gym/roundToEquipment.ts'
+import { ACTIVITY_MUSCLE_GROUPS } from '#core/planner/activityMuscles.ts'
 import { PHASE_PACE } from '#core/planner/phasePace.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
 import { parseDate } from '#core/dates/parseDate.ts'
@@ -38,15 +39,6 @@ export const LIMITS = {
   maxAssistedReps: 12, // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
   maxBuildWeeksAtTop: 2 // build weeks in a row the goal lift may stay at the same top weight
   // How fast weights may climb depends on the phase: PHASE_PACE in core/src/planner/phasePace.ts
-}
-
-/**
- * The muscle groups (muscle keys) each kind of other training uses: on its day and the day before, none is
- * worked hard, so a run starts on recovered legs. Calves, glutes, hamstrings and quadriceps.
- */
-export const ACTIVITY_MUSCLE_GROUPS = {
-  run: ['calves', 'glutes', 'hamstrings', 'quads'],
-  bike: ['glutes', 'hamstrings', 'quads']
 }
 
 const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']

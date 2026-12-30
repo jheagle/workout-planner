@@ -1,6 +1,7 @@
 import { generatePlan } from './generatePlan.js'
 import { fakePlanModel, PlanModelError } from './planModel.js'
-import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } from './planFixture.js'
+import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, privatePerson } from '#core/planner/fixture.ts'
+import { validPlan } from './planFixture.js'
 
 const run = (model, overrides = {}) => generatePlan({
   goal: fixtureGoal(), profile: fixtureProfile(), rows: fixtureRows(), today: fixtureToday(), model, ...overrides
@@ -142,4 +143,27 @@ describe('generatePlan', () => {
     const bad = await run(fakePlanModel([]), { goal: { ...fixtureGoal(), startDate: '2026-02-30' } })
     expect(bad.errors[0].path).toBe('goal.startDate')
   })
+})
+
+test('neither the first request nor the fix round says anything private; the person still sees real names', async () => {
+  // The person's own exercise on its named machine, at a weight it can't make and far too heavy
+  const plan = validPlan()
+  plan.weeks[0].days[0].exercises.push({ exerciseId: 'mine', equipmentId: 'machine', sets: 1, reps: 5, weight: null })
+  plan.weeks[1].days[0].exercises.push({ exerciseId: 'mine', equipmentId: 'machine', sets: 1, reps: 5, weight: { amount: 55, unit: 'lbs' } })
+  plan.weeks[2].days[0].exercises[0].weight.amount = 300
+  const model = fakePlanModel([plan, plan])
+  // A goal near today's max: 175 x 5 in 4 weeks is refused in a cut, before any request
+  const input = privatePerson()
+  const result = await generatePlan({ ...input, goal: { ...input.goal, weight: { amount: 165, unit: 'lbs' } }, model })
+  expect(model.requests).toHaveLength(2)
+  for (const { system, messages } of model.requests) {
+    const text = JSON.stringify({ system, messages })
+    expect(text).not.toContain('PRIVATE')
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/)
+    expect(text).not.toMatch(/\bcut\b|bulk/)
+  }
+  const fix = model.requests[1].messages[2].content
+  expect(fix).toContain('custom exercise 1 needs a weight on the machine')
+  expect(fix).toContain('the machine can\'t make 55 lbs')
+  expect(result.errors.map(({ message }) => message).join('\n')).toContain('PRIVATE knee rehab press needs a weight on the PRIVATE clinic machine')
 })

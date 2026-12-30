@@ -23,7 +23,7 @@
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { configure, packDatabase, query, quote } from 'json-fs-query'
-import { readPlanRows } from '../assets/js/plan/planContext.js'
+import { readPlanRows } from '../assets/js/plan/readPlanRows.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
 import { generatePlan } from '../assets/js/plan/generatePlan.js'
 import { claudePlanModel, fakePlanModel, PLANNER, PLANNER_FALLBACK } from '../assets/js/plan/planModel.js'

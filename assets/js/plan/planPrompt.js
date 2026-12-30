@@ -8,8 +8,9 @@
  * @module planPrompt
  */
 
-import { ACTIVITY_MUSCLE_GROUPS, formatErrors, LIMITS } from './planChecks.js'
-import { planRequest } from './planRequest/planRequest.js'
+import { ACTIVITY_MUSCLE_GROUPS } from '#core/planner/activityMuscles.ts'
+import { planRequest } from '#core/planner/planRequest.ts'
+import { formatErrors, LIMITS } from './planChecks.js'
 
 const percent = share => `${Math.round(share * 1000) / 10}%`
 

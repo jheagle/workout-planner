@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { isLoaded } from '#core/gym/isLoaded.ts'
+import { styleText } from '#core/planner/styleText.ts'
 import { joshuaProfile } from './gymProfile.js'
 
 describe('joshuaProfile', () => {
@@ -32,5 +33,9 @@ describe('joshuaProfile', () => {
       expect(typeof equipment.min).toBe('number')
       expect(equipment.step).toBeGreaterThan(0)
     })
+  })
+
+  test('its training style is in the app\'s words', () => {
+    expect(styleText(joshuaProfile.style)).toContain('Full body every session.')
   })
 })

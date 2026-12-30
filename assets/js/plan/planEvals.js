@@ -10,8 +10,8 @@
  * @module planEvals
  */
 
+import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
-import { buildPlanContext } from './planContext.js'
 import { checkGoal, checkPlanByRule } from './planChecks.js'
 import { generatePlan } from './generatePlan.js'
 
