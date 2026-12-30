@@ -572,6 +572,10 @@
     "one": "{count} machine change",
     "other": "{count} machine changes"
   },
+  "data.planAnswers": {
+    "one": "{count} set of answers for making a plan",
+    "other": "{count} sets of answers for making a plan"
+  },
   "data.others": {
     "one": "{count} other record",
     "other": "{count} other records"

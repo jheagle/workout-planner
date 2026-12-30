@@ -1,6 +1,5 @@
+import { isRecord } from '../../utilities/isRecord.ts'
 import type { ProposedPlan } from './types.ts'
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const isListOf = (value: unknown, is: (item: unknown) => boolean): boolean => Array.isArray(value) && value.every(is)
 
