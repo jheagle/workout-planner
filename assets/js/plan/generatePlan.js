@@ -11,6 +11,7 @@ import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { hideNames } from '#core/planner/hideNames.ts'
 import { planSchema } from '#core/planner/planSchema.ts'
 import { checkPlan } from '#core/planner/checks/checkPlan.ts'
+import { fromMonday } from './fromMonday.js'
 import { buildPrompt, fixMessage } from './planPrompt.js'
 
 /**
@@ -87,7 +88,7 @@ const attempt = async ({ model, context, fixRounds, rounds, fallback }) => {
  * @returns {Promise<PlanResult>}
  */
 export const generatePlan = async ({ goal, profile, rows, model, fallback = null, today = new Date(), fixRounds = 1 }) => {
-  const context = buildPlanContext({ goal, profile, rows, today })
+  const context = buildPlanContext({ goal: fromMonday(goal, today), profile, rows, today })
   const goalErrors = checkGoal(goal, context)
   if (goalErrors.length) return { status: 'goal-rejected', plan: null, errors: goalErrors, rounds: [], context }
 
