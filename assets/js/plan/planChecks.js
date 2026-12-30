@@ -17,7 +17,7 @@ import { daysHaveExercises } from '#core/planner/checks/daysHaveExercises.ts'
 import { exercisesAreKnown } from '#core/planner/checks/exercisesAreKnown.ts'
 import { goalLiftFirst } from '#core/planner/checks/goalLiftFirst.ts'
 import { isPlan } from '#core/planner/checks/isPlan.ts'
-import { layOut } from '#core/planner/checks/layOut.ts'
+import { layout } from '#core/planner/checks/layout.ts'
 import { mustIncludesEveryWeek } from '#core/planner/checks/mustIncludesEveryWeek.ts'
 import { repsWithinMax } from '#core/planner/checks/repsWithinMax.ts'
 import { sessionsFitTheTime } from '#core/planner/checks/sessionsFitTheTime.ts'
@@ -420,6 +420,6 @@ export const checkPlan = (plan, context) => Object.values(checkPlanByRule(plan, 
  */
 export const checkPlanByRule = (plan, context) => {
   if (!isPlan(plan)) return { hasPlanShape: [error('', 'it doesn\'t have the shape of a plan: weeks, with days, with exercises')] }
-  const layout = layOut(plan, context)
-  return Object.fromEntries(PLAN_RULES.map(rule => [rule.name, rule(layout, context)]))
+  const planLayout = layout(plan, context)
+  return Object.fromEntries(PLAN_RULES.map(rule => [rule.name, rule(planLayout, context)]))
 }

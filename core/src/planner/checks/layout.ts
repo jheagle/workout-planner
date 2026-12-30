@@ -2,7 +2,7 @@ import type { PlanContext } from '../types.ts'
 import type { PlacedExercise, PlanLayout, ProposedPlan } from './types.ts'
 
 /** A plan as flat lists, each entry with its path. */
-export const layOut = ({ weeks }: ProposedPlan, { exercises }: Pick<PlanContext, 'exercises'>): PlanLayout => {
+export const layout = ({ weeks }: ProposedPlan, { exercises }: Pick<PlanContext, 'exercises'>): PlanLayout => {
   const byId = new Map<string, PlacedExercise['exercise']>(exercises.map(exercise => [exercise.id, exercise]))
   const days = weeks.flatMap((week, weekIndex) => week.days.map((day, dayIndex) => ({
     path: `weeks[${String(weekIndex)}].days[${String(dayIndex)}]`,
