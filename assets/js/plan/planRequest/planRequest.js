@@ -1,5 +1,5 @@
+import { PHASE_PACE } from '#core/planner/phasePace.ts'
 import { ACTIVITY_MUSCLE_GROUPS } from '../planChecks.js'
-import { PHASE_PACE } from '../planSchedule.js'
 import { hideNames } from './hideNames.js'
 import { styleText } from './styleText.js'
 

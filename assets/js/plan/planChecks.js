@@ -11,9 +11,12 @@
 
 import { convertWeight } from '#core/units/convertWeight.ts'
 import { formatAmount } from '#core/units/formatAmount.ts'
-import { canMake, isAssisted, roundToEquipment } from './gymProfile.js'
+import { canMake } from '#core/gym/canMake.ts'
+import { isAssisted } from '#core/gym/isAssisted.ts'
+import { roundToEquipment } from '#core/gym/roundToEquipment.ts'
+import { PHASE_PACE } from '#core/planner/phasePace.ts'
+import { reachableMax } from '#core/planner/reachableMax.ts'
 import { parseDate } from '#core/dates/parseDate.ts'
-import { PHASE_PACE, reachableMax } from './planSchedule.js'
 
 export const LIMITS = {
   minWeeks: 4,
@@ -34,7 +37,7 @@ export const LIMITS = {
   multiSetRepShare: 0.85, // with 2+ sets of a bodyweight exercise, each set's reps are at most 85% of the person's max
   maxAssistedReps: 12, // reps a set on an assisted machine: past it, the plan takes help away instead of adding reps
   maxBuildWeeksAtTop: 2 // build weeks in a row the goal lift may stay at the same top weight
-  // How fast weights may climb depends on the phase: PHASE_PACE in planSchedule.js
+  // How fast weights may climb depends on the phase: PHASE_PACE in core/src/planner/phasePace.ts
 }
 
 /**
