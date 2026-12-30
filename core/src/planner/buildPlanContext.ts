@@ -14,15 +14,25 @@ import { contextExercise } from './contextExercise.ts'
 import { contextMuscles } from './contextMuscles.ts'
 import type { ContextExercise, ContextPriority, DatedBodyweight, Goal, PlanContext, PlanRows } from './types.ts'
 
-type Options = { goal: Goal, profile: GymProfile, rows: PlanRows, today: Date }
+type Options = {
+  goal: Goal,
+  profile: GymProfile,
+  rows: PlanRows,
+  /**
+   * What they say they can lift, as workouts. Each counts for its lift's estimated max and last session, but it trained no
+   * muscle.
+   */
+  stated?: Workout[],
+  today: Date
+}
 
 /** Every exercise this gym has all the equipment for, without the no-gos, by name. */
-const exercisesFor = ({ profile, rows }: Options, today: DateString): ContextExercise[] => {
+const exercisesFor = ({ profile, rows, stated = [] }: Options, today: DateString): ContextExercise[] => {
   const musclesById = new Map(rows.muscles.map(muscle => [muscle._id, muscle]))
   const equipmentKeys = new Map(rows.equipment.map(({ _id, key }) => [_id, key]))
   const links = groupBy(rows.exerciseMuscle, ({ exercise_id }) => exercise_id)
   const equipment = groupBy(rows.exerciseEquipment, ({ exercise_id }) => exercise_id)
-  const done = rows.workouts.filter((workout): workout is Workout & { date: DateString } => workout.date !== undefined && workout.date <= today)
+  const done = [...rows.workouts, ...stated].filter((workout): workout is Workout & { date: DateString } => workout.date !== undefined && workout.date <= today)
   const workouts = groupBy(done, ({ exercise_id }) => exercise_id)
   return rows.exercises
     .map(exercise => contextExercise({
