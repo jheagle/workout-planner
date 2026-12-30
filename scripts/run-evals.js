@@ -22,7 +22,8 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { configure, query } from 'json-fs-query'
-import { readPlanRows, buildPlanContext } from '../assets/js/plan/planContext.js'
+import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
+import { readPlanRows } from '../assets/js/plan/readPlanRows.js'
 import { joshuaProfile } from '../assets/js/plan/gymProfile.js'
 import { batchPlanModel, claudePlanModel } from '../assets/js/plan/planModel.js'
 import { EVAL_CASES, formatGrades, gradeRecord, previewCase, runEvalCase } from '../assets/js/plan/planEvals.js'
@@ -59,7 +60,7 @@ const dryRun = rows => {
 const listExercises = rows => {
   // Any goal works for the context; only the exercises are printed
   const goal = { exerciseId: String(rows.exercises[0]._id), weight: { amount: 1, unit: profile.unit }, reps: 1, weeks: 4 }
-  const { exercises } = buildPlanContext({ goal, profile, rows })
+  const { exercises } = buildPlanContext({ goal, profile, rows, today: new Date() })
   exercises
     .filter(exercise => exercise.estimatedMax)
     .sort((first, second) => second.estimatedMax.amount - first.estimatedMax.amount)

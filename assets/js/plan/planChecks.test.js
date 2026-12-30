@@ -1,6 +1,7 @@
-import { buildPlanContext } from './planContext.js'
+import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { checkGoal, checkPlan, formatErrors } from './planChecks.js'
-import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, muscleId, validPlan } from './planFixture.js'
+import { equipmentId, fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, muscleId } from '#core/planner/fixture.ts'
+import { validPlan } from './planFixture.js'
 
 const contextFor = ({ goal = fixtureGoal(), profile = fixtureProfile() } = {}) =>
   buildPlanContext({ goal, profile, rows: fixtureRows(), today: fixtureToday() })

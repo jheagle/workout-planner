@@ -6,10 +6,10 @@
  * @module generatePlan
  */
 
-import { buildPlanContext } from './planContext.js'
+import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
+import { hideNames } from '#core/planner/hideNames.ts'
 import { checkGoal, checkPlan } from './planChecks.js'
 import { buildPrompt, fixMessage } from './planPrompt.js'
-import { hideNames } from './planRequest/hideNames.js'
 import { planSchema } from './planSchema.js'
 
 /**

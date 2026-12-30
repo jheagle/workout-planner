@@ -52,8 +52,7 @@ is (Claude now; maybe a cheaper specialised model later, compared by the same ev
 exactly as they came (the fix round sends them back unchanged), the token usage and the model that answered.</p>
 </dd>
 <dt><a href="#module_planFixture">planFixture</a></dt>
-<dd><p>A small gym and history for the plan tests (and later the evals&#39; mocks): rows as the database holds them, a goal,
-and a plan that passes every check, to break one rule at a time.</p>
+<dd><p>A plan that passes every check on core&#39;s fixture (a small gym and history), to break one rule at a time.</p>
 </dd>
 <dt><a href="#module_planEvals">planEvals</a></dt>
 <dd><p>The eval set for the plan generator: a few goals, run through the real generator, graded by the same checks the
@@ -63,12 +62,6 @@ rules can re-grade old plans without paying for new ones, and two models or effo
 same cases. LJS-2, 2026-12-06.</p>
 <p>In CI the evals run on fake models (planEvals.test.js); real runs are on demand with <code>npm run evals</code>, because
 each case is a real model call (about $1 and a few minutes at high effort).</p>
-</dd>
-<dt><a href="#module_planContext">planContext</a></dt>
-<dd><p>What a plan is built from, gathered by code (never by the model): the exercises this gym&#39;s equipment allows, each
-with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (core/src/planner/buildSchedule.ts). The checks use all of
-it; the model only gets the fields in planRequest. LJS-2, 2026-11-26.</p>
 </dd>
 <dt><a href="#module_planChecks">planChecks</a></dt>
 <dd><p>The code that checks a plan: the model proposes, these decide. Every error names the exact field
@@ -180,25 +173,8 @@ A row keeps the _id the phone gave the entry, so an import knows which ones are 
 ## Constants
 
 <dl>
-<dt><a href="#PLAN_STYLES">PLAN_STYLES</a></dt>
-<dd><p>How a person can say they train, in the app&#39;s fixed words: each has the sentence the model reads. A profile names
-the words, so nobody&#39;s own text reaches the model (WP-35, design D6). WP-21 adds more styles here.</p>
-</dd>
-<dt><a href="#styleText">styleText</a> ⇒ <code>string</code></dt>
-<dd><p>A profile&#39;s style words as the sentences the model reads. A word that isn&#39;t one of PLAN_STYLES is refused instead of
-sent, and so is free text.</p>
-</dd>
-<dt><a href="#planRequest">planRequest</a> ⇒ <code>Object</code></dt>
-<dd><p>What a plan request says about a person: the allowed fields of the context, and nothing else (WP-35, design D6 in
-tm doc WP/security-design). The checks keep using the whole context, on the person&#39;s side.</p>
-<p>Left out on purpose: every date (a last session is so many weeks ago, weeks are numbers), the names a person typed
-(hideNames), their height, the no-gos (those exercises just aren&#39;t in the list), and whether they are cutting or
-bulking (a week only says how fast weights may rise).</p>
-</dd>
-<dt><a href="#hideNames">hideNames</a> ⇒ <code><a href="#PlanContext">PlanContext</a></code></dt>
-<dd><p>A plan context without the names a person typed: an exercise they made is &#39;custom exercise 1&#39; (its muscles say what
-it is), and a machine goes by its equipment. Exercises from the shared catalog keep their names. The checks&#39; errors
-name exercises and machines, so the errors a model reads come from this context too. WP-35, design D6.</p>
+<dt><a href="#readPlanRows">readPlanRows</a> ⇒ <code>Promise.&lt;PlanRows&gt;</code></dt>
+<dd><p>Every row a plan&#39;s context needs, read whole (joined in code, as reads.js does).</p>
 </dd>
 <dt><a href="#logWorkout">logWorkout</a></dt>
 <dd><p>Log a new workout entry. The weight is stored as entered, in the unit the equipment shows.</p>
@@ -415,10 +391,6 @@ is already more than a day before the local &quot;now&quot; (21:30 in Toronto co
 <dd></dd>
 <dt><a href="#Goal">Goal</a> : <code>Object</code></dt>
 <dd></dd>
-<dt><a href="#ContextExercise">ContextExercise</a> : <code>Object</code></dt>
-<dd></dd>
-<dt><a href="#PlanContext">PlanContext</a> : <code>Object</code></dt>
-<dd></dd>
 </dl>
 
 <a name="module_savePlan"></a>
@@ -526,7 +498,7 @@ The first request: the instructions and the context, cut down to the fields a re
 
 | Param | Type |
 | --- | --- |
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| context | <code>PlanContext</code> | 
 
 <a name="module_planPrompt.fixMessage"></a>
 
@@ -667,46 +639,8 @@ A finished reply as `propose` resolves it, or the PlanModelError for a decline o
 <a name="module_planFixture"></a>
 
 ## planFixture
-A small gym and history for the plan tests (and later the evals' mocks): rows as the database holds them, a goal,
-and a plan that passes every check, to break one rule at a time.
+A plan that passes every check on core's fixture (a small gym and history), to break one rule at a time.
 
-
-* [planFixture](#module_planFixture)
-    * _static_
-        * [.muscleId](#module_planFixture.muscleId) ⇒ <code>string</code>
-        * [.equipmentId](#module_planFixture.equipmentId) ⇒ <code>string</code>
-    * _inner_
-        * [~EQUIPMENT](#module_planFixture..EQUIPMENT)
-
-<a name="module_planFixture.muscleId"></a>
-
-### planFixture.muscleId ⇒ <code>string</code>
-A fixture muscle's id, from its key: ids are opaque in the database (UUIDs, WP-60), and distinct from the keys
-here, so a test can tell whether code names a muscle by id or by key.
-
-**Kind**: static constant of [<code>planFixture</code>](#module_planFixture)  
-
-| Param | Type |
-| --- | --- |
-| key | <code>string</code> | 
-
-<a name="module_planFixture.equipmentId"></a>
-
-### planFixture.equipmentId ⇒ <code>string</code>
-A fixture equipment row's id, from its key (as muscleId).
-
-**Kind**: static constant of [<code>planFixture</code>](#module_planFixture)  
-
-| Param | Type |
-| --- | --- |
-| key | <code>string</code> | 
-
-<a name="module_planFixture..EQUIPMENT"></a>
-
-### planFixture~EQUIPMENT
-The equipment the fixture's rows and tests name, by key.
-
-**Kind**: inner constant of [<code>planFixture</code>](#module_planFixture)  
 <a name="module_planEvals"></a>
 
 ## planEvals
@@ -949,103 +883,6 @@ Grades a run: the rounds' errors are counted by the rule that found them.
 | cost | <code>number</code> \| <code>null</code> | dollars; null when a model has no price here |
 | seconds | <code>number</code> |  |
 
-<a name="module_planContext"></a>
-
-## planContext
-What a plan is built from, gathered by code (never by the model): the exercises this gym's equipment allows, each
-with the muscles it works, its last session and an estimated one-rep max, plus the goal, the gym profile and the
-muscles that need attention now, and the schedule of weeks (core/src/planner/buildSchedule.ts). The checks use all of
-it; the model only gets the fields in planRequest. LJS-2, 2026-11-26.
-
-
-* [planContext](#module_planContext)
-    * _static_
-        * [.ASSISTED_START_REPS](#module_planContext.ASSISTED_START_REPS)
-        * [.readPlanRows](#module_planContext.readPlanRows) ⇒ <code>Promise.&lt;PlanRows&gt;</code>
-        * [.currentBodyweight](#module_planContext.currentBodyweight) ⇒ <code>Object</code> \| <code>null</code>
-        * [.assistedStart](#module_planContext.assistedStart) ⇒ <code>Object</code> \| <code>null</code>
-        * [.buildPlanContext](#module_planContext.buildPlanContext) ⇒ [<code>PlanContext</code>](#PlanContext)
-    * _inner_
-        * [~PlanRows](#module_planContext..PlanRows) : <code>Object</code>
-
-<a name="module_planContext.ASSISTED_START_REPS"></a>
-
-### planContext.ASSISTED\_START\_REPS
-The reps an assisted exercise's starting counterweight is worked out for: hard sets of about 8.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-<a name="module_planContext.readPlanRows"></a>
-
-### planContext.readPlanRows ⇒ <code>Promise.&lt;PlanRows&gt;</code>
-Every row a plan's context needs, read whole (joined in code, as reads.js does).
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| query | <code>function</code> | json-fs-query's |
-
-<a name="module_planContext.currentBodyweight"></a>
-
-### planContext.currentBodyweight ⇒ <code>Object</code> \| <code>null</code>
-The person's bodyweight on a day: the last entry on or before it, in the profile's unit, with its date. Without
-entries, the profile's own bodyweight (no date), or null. WP-9, 2026-12-06.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| [bodyWeights] | <code>Array.&lt;Object&gt;</code> | body_weights rows: date, weight (as entered), unit |
-| profile | <code>GymProfile</code> |  |
-| todayText | <code>string</code> | 'YYYY-MM-DD' |
-
-<a name="module_planContext.assistedStart"></a>
-
-### planContext.assistedStart ⇒ <code>Object</code> \| <code>null</code>
-Where an assisted exercise starts: the counterweight for about ASSISTED_START_REPS hard reps, from the person's
-bodyweight and their rep max on the exercise it helps with. A max of R reps at bodyweight is a one-rep max of
-about BW x (1 + R / 30) (Epley); r reps need BW x (1 + R / 30) / (1 + r / 30), and the machine makes up the rest.
-Rounded to more help, never below its least. Null without a bodyweight or a rep max. WP-9, 2026-12-06.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| bodyweight | <code>Object</code> |  |
-| repMax | <code>number</code> | on the unassisted exercise |
-| load | <code>Equipment</code> | the assisted machine |
-
-<a name="module_planContext.buildPlanContext"></a>
-
-### planContext.buildPlanContext ⇒ [<code>PlanContext</code>](#PlanContext)
-The context for one plan.
-
-**Kind**: static constant of [<code>planContext</code>](#module_planContext)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| options | <code>Object</code> |  |
-| options.goal | [<code>Goal</code>](#Goal) |  |
-| options.profile | <code>GymProfile</code> |  |
-| options.rows | <code>PlanRows</code> |  |
-| [options.today] | <code>Date</code> | injectable for testing; only its local date counts |
-
-<a name="module_planContext..PlanRows"></a>
-
-### planContext~PlanRows : <code>Object</code>
-**Kind**: inner typedef of [<code>planContext</code>](#module_planContext)  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| muscles | <code>Array.&lt;Object&gt;</code> | each with its readable `key` (WP-60) |
-| equipment | <code>Array.&lt;Object&gt;</code> | each with its readable `key` (WP-60) |
-| exercises | <code>Array.&lt;Object&gt;</code> |  |
-| exerciseMuscle | <code>Array.&lt;Object&gt;</code> |  |
-| exerciseEquipment | <code>Array.&lt;Object&gt;</code> |  |
-| workouts | <code>Array.&lt;Object&gt;</code> |  |
-| [bodyWeights] | <code>Array.&lt;Object&gt;</code> | body_weights rows (WP-9) |
-
 <a name="module_planChecks"></a>
 
 ## planChecks
@@ -1060,7 +897,6 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
 
 * [planChecks](#module_planChecks)
     * _static_
-        * [.ACTIVITY_MUSCLE_GROUPS](#module_planChecks.ACTIVITY_MUSCLE_GROUPS)
         * [.checkGoal](#module_planChecks.checkGoal) ⇒ <code>Array.&lt;PlanError&gt;</code>
         * [.PLAN_RULES](#module_planChecks.PLAN_RULES)
         * [.checkPlan](#module_planChecks.checkPlan) ⇒ <code>Array.&lt;PlanError&gt;</code>
@@ -1101,13 +937,6 @@ and list it there. The limits are starting points, kept in `LIMITS` to tune from
         * [~PlanError](#module_planChecks..PlanError) : <code>Object</code>
         * [~PlanLayout](#module_planChecks..PlanLayout) : <code>Object</code>
 
-<a name="module_planChecks.ACTIVITY_MUSCLE_GROUPS"></a>
-
-### planChecks.ACTIVITY\_MUSCLE\_GROUPS
-The muscle groups (muscle keys) each kind of other training uses: on its day and the day before, none is
-worked hard, so a run starts on recovered legs. Calves, glutes, hamstrings and quadriceps.
-
-**Kind**: static constant of [<code>planChecks</code>](#module_planChecks)  
 <a name="module_planChecks.checkGoal"></a>
 
 ### planChecks.checkGoal ⇒ <code>Array.&lt;PlanError&gt;</code>
@@ -1119,7 +948,7 @@ realistic time.
 | Param | Type |
 | --- | --- |
 | goal | [<code>Goal</code>](#Goal) | 
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| context | <code>PlanContext</code> | 
 
 <a name="module_planChecks.PLAN_RULES"></a>
 
@@ -1138,7 +967,7 @@ Every problem with a plan, or none.
 | Param | Type |
 | --- | --- |
 | plan | [<code>Plan</code>](#Plan) | 
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| context | <code>PlanContext</code> | 
 
 <a name="module_planChecks.checkPlanByRule"></a>
 
@@ -1151,7 +980,7 @@ evals count which rules a model breaks most.
 | Param | Type |
 | --- | --- |
 | plan | [<code>Plan</code>](#Plan) | 
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| context | <code>PlanContext</code> | 
 
 <a name="module_planChecks.formatErrors"></a>
 
@@ -1174,7 +1003,7 @@ The plan as flat lists, each entry with its path, so every rule is a simple loop
 | Param | Type |
 | --- | --- |
 | plan | [<code>Plan</code>](#Plan) | 
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| context | <code>PlanContext</code> | 
 
 <a name="module_planChecks..weightedSetsByMuscleAndDay"></a>
 
@@ -1500,7 +1329,7 @@ One model's try: the first request and up to `fixRounds` fix rounds. Every call 
 | plan | [<code>Plan</code>](#Plan) \| <code>null</code> | the last plan the model gave |
 | errors | <code>Array.&lt;PlanError&gt;</code> | what's still wrong (none when ok) |
 | rounds | <code>Array.&lt;PlanRound&gt;</code> | every call, failed ones included, the fallback's after the first model's |
-| context | [<code>PlanContext</code>](#PlanContext) |  |
+| context | <code>PlanContext</code> |  |
 | [reason] | <code>string</code> | with 'model-error': 'refusal', 'max_tokens' or 'request' |
 | [fellBack] | <code>Object</code> | the first model's outcome, when the fallback model was asked |
 
@@ -2323,56 +2152,16 @@ Read CSV text with a header row into objects keyed by the header's names.
 | --- | --- |
 | text | <code>string</code> | 
 
-<a name="PLAN_STYLES"></a>
+<a name="readPlanRows"></a>
 
-## PLAN\_STYLES
-How a person can say they train, in the app's fixed words: each has the sentence the model reads. A profile names
-the words, so nobody's own text reaches the model (WP-35, design D6). WP-21 adds more styles here.
-
-**Kind**: global constant  
-<a name="styleText"></a>
-
-## styleText ⇒ <code>string</code>
-A profile's style words as the sentences the model reads. A word that isn't one of PLAN_STYLES is refused instead of
-sent, and so is free text.
+## readPlanRows ⇒ <code>Promise.&lt;PlanRows&gt;</code>
+Every row a plan's context needs, read whole (joined in code, as reads.js does).
 
 **Kind**: global constant  
-**Returns**: <code>string</code> - '' when there are none  
 
-| Param | Type |
-| --- | --- |
-| [words] | <code>Array.&lt;string&gt;</code> | 
-
-<a name="planRequest"></a>
-
-## planRequest ⇒ <code>Object</code>
-What a plan request says about a person: the allowed fields of the context, and nothing else (WP-35, design D6 in
-tm doc WP/security-design). The checks keep using the whole context, on the person's side.
-
-Left out on purpose: every date (a last session is so many weeks ago, weeks are numbers), the names a person typed
-(hideNames), their height, the no-gos (those exercises just aren't in the list), and whether they are cutting or
-bulking (a week only says how fast weights may rise).
-
-**Kind**: global constant  
-**Returns**: <code>Object</code> - JSON-ready; a field with no value is left out when it's turned into text  
-
-| Param | Type |
-| --- | --- |
-| context | [<code>PlanContext</code>](#PlanContext) | 
-
-<a name="hideNames"></a>
-
-## hideNames ⇒ [<code>PlanContext</code>](#PlanContext)
-A plan context without the names a person typed: an exercise they made is 'custom exercise 1' (its muscles say what
-it is), and a machine goes by its equipment. Exercises from the shared catalog keep their names. The checks' errors
-name exercises and machines, so the errors a model reads come from this context too. WP-35, design D6.
-
-**Kind**: global constant  
-**Returns**: [<code>PlanContext</code>](#PlanContext) - a copy; the one given stays as it is  
-
-| Param | Type |
-| --- | --- |
-| context | [<code>PlanContext</code>](#PlanContext) | 
+| Param | Type | Description |
+| --- | --- | --- |
+| query | <code>function</code> | json-fs-query's |
 
 <a name="logWorkout"></a>
 
@@ -3103,41 +2892,4 @@ is already more than a day before the local "now" (21:30 in Toronto counted yest
 | reps | <code>number</code> | for this many reps |
 | weeks | <code>number</code> | 4 to 12 |
 | [startDate] | <code>string</code> | 'YYYY-MM-DD'; the plan starts that week's Monday (the Monday on or after it). Without it, the Monday after today. |
-
-<a name="ContextExercise"></a>
-
-## ContextExercise : <code>Object</code>
-**Kind**: global typedef  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| id | <code>string</code> |  |
-| name | <code>string</code> |  |
-| [custom] | <code>boolean</code> | the person made this exercise, so its name is theirs (never sent to a model) |
-| equipment | <code>Array.&lt;string&gt;</code> | the keys of the equipment it needs, all in the gym |
-| loadedEquipment | <code>string</code> \| <code>null</code> | the one that takes the weight, or null |
-| load | <code>Equipment</code> \| <code>null</code> | the weights it can be set to: its own machine's (gymProfile machines) or its equipment's; null for a bodyweight exercise. `load.assisted`: the weight is a counterweight (less is harder) |
-| muscles | <code>Array.&lt;{muscleId: string, groupId: string, name: string, share: number}&gt;</code> | share of the work, 0-100; muscleId is the muscle's key, groupId its group's key (its parent, or itself) |
-| last | <code>Object</code> \| <code>null</code> |  |
-| estimatedMax | <code>Object</code> \| <code>null</code> | in the profile's unit; null on an assisted machine. On a bodyweight exercise in profile.repMaxes or profile.addedWeight: of bodyweight plus any added weight (null without a bodyweight) |
-| [addedEquipment] | <code>string</code> | what takes added weight on a bodyweight exercise (dip_belt; profile.addedWeight) |
-| [addedLoad] | <code>Equipment</code> | the weights it can add; the exercise is done with one or without (weight null) |
-| [startingPoint] | <code>Object</code> \| <code>null</code> | on an assisted exercise with an unassisted version (profile.assistedVersions): the counterweight for about that many hard reps |
-
-<a name="PlanContext"></a>
-
-## PlanContext : <code>Object</code>
-**Kind**: global typedef  
-**Properties**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| today | <code>string</code> | 'YYYY-MM-DD' |
-| goal | <code>Object</code> | the goal with its exercise's name, its estimated max now and the max the target implies |
-| profile | <code>GymProfile</code> |  |
-| bodyweight | <code>Object</code> \| <code>null</code> | the latest on or before today, in the profile's unit |
-| schedule | <code>Array.&lt;ScheduleWeek&gt;</code> | each week's start, phase and kind (build, lighter, taper, test) |
-| exercises | [<code>Array.&lt;ContextExercise&gt;</code>](#ContextExercise) |  |
-| musclePriority | <code>Array.&lt;Object&gt;</code> |  |
 

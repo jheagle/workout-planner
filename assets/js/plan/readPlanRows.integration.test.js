@@ -5,9 +5,10 @@ import { setUp } from 'test-filesystem'
 import { query } from '../data/index.js'
 import { createTestDatabase } from '../data/testDatabase.js'
 import { addExercise } from '../data/workoutQueries.js'
-import { buildPlanContext, readPlanRows } from './planContext.js'
+import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
+import { planRequest } from '#core/planner/planRequest.ts'
+import { readPlanRows } from './readPlanRows.js'
 import { joshuaProfile } from './gymProfile.js'
-import { planRequest } from './planRequest/planRequest.js'
 
 const databasePath = 'plan-context-test-database/'
 setUp.setDefaults(databasePath)
