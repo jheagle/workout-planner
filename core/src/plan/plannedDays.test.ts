@@ -27,6 +27,10 @@ test("gives the days left of the newest active plan, with the exercises in order
   expect(plannedDays([current], rows, [], '2027-01-04')).toMatchObject([{ exercises: [{ name: 'Unknown exercise' }] }])
 })
 
+test('the days of an example say so', () => {
+  expect(plannedDays([{ ...current, is_example: true }], rows, exercises, '2027-01-04')).toMatchObject([{ isExample: true }])
+})
+
 test('gives nothing without an active plan', () => {
   expect(plannedDays([], rows, exercises, '2026-12-24')).toEqual([])
   expect(plannedDays([{ ...current, status: 'replaced' }], rows, exercises, '2026-12-24')).toEqual([])

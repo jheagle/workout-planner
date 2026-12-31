@@ -21,11 +21,11 @@ test('the planned workouts come first, or the muscles when nothing is planned', 
   vi.mocked(readMusclePriority).mockResolvedValue([])
   vi.mocked(readPlannedDays).mockResolvedValueOnce([day]).mockResolvedValueOnce([])
   const onStart = vi.fn()
-  const { rerender } = render(<PlanScreen version={0} onStart={onStart} />)
+  const { rerender } = render(<PlanScreen onPlanned={vi.fn()} version={0} onStart={onStart} />)
   expect(await screen.findByText('No exercises planned')).toBeInTheDocument()
   expect(headings()).toEqual(['Next planned workouts', 'Ready to train'])
 
-  rerender(<PlanScreen version={1} onStart={onStart} />)
+  rerender(<PlanScreen onPlanned={vi.fn()} version={1} onStart={onStart} />)
   await waitFor(() => { expect(headings()).toEqual(['Ready to train', 'Next planned workouts']) })
   // Changing places doesn't read anything again
   expect(readPlannedDays).toHaveBeenCalledTimes(2)
@@ -35,10 +35,10 @@ test('the planned workouts come first, or the muscles when nothing is planned', 
 test('with a server there are the questions for a plan, and without one that it comes later', async () => {
   vi.mocked(readMusclePriority).mockResolvedValue([])
   vi.mocked(readPlannedDays).mockResolvedValue([])
-  render(<PlanScreen version={0} onStart={vi.fn()} />)
+  render(<PlanScreen onPlanned={vi.fn()} version={0} onStart={vi.fn()} />)
   expect(await screen.findByText('Coming later')).toBeInTheDocument()
   cleanup()
   vi.stubEnv('VITE_SYNC_SERVER', '/sync')
-  render(<PlanScreen version={0} onStart={vi.fn()} />)
+  render(<PlanScreen onPlanned={vi.fn()} version={0} onStart={vi.fn()} />)
   expect(await screen.findByText('The questions')).toBeInTheDocument()
 })

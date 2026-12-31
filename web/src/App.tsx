@@ -70,10 +70,12 @@ export default function App() {
   const rest = useRest()
 
   const [syncVersion, setSyncVersion] = useState(0)
-  const sync = useSync(() => {
+  /** Today shows the plan too, and keeps what's in its form. */
+  const planChanged = (): void => {
     setSyncVersion(version => version + 1)
     dataChanged()
-  })
+  }
+  const sync = useSync(planChanged)
 
   // On a new day, yesterday's workout is over, and the plan and the charts start from today
   const today = useToday()
@@ -95,7 +97,7 @@ export default function App() {
     <TopBar back={isPrivacy ? beforePrivacy : isSettings ? mainScreen : undefined} />
     <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
       <SwipeScreens current={mainScreen} isCovered={isSettings || isPrivacy} onSwiped={goTo} content={{
-        plan: <PlanScreen version={dataVersion} onStart={date => { start({ from: 'plan', date }) }} />,
+        plan: <PlanScreen version={dataVersion} onStart={date => { start({ from: 'plan', date }) }} onPlanned={planChanged} />,
         today: <WorkoutGroups key={logVersion} version={syncVersion} onChanged={dataChanged} started={started} onStart={start} rest={rest} />,
         progress: <ProgressCharts version={dataVersion} onAgain={date => { start({ from: 'past', date }) }} />
       }} />

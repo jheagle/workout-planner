@@ -124,7 +124,9 @@ export type Plan = {
   _id: UUID,
   created: DateString,
   /** Only 'active' ones are shown */
-  status: string
+  status: string,
+  /** Made up, to try the screens with. Nobody should train with it. */
+  is_example?: true
 }
 
 /** One exercise of one day of a plan, as it's stored. */
@@ -156,7 +158,9 @@ export type PlannedDay = {
   kind: DayKind,
   exercises?: PlannedExercise[],
   /** What it's mostly for, where that's known. */
-  focus?: WorkoutFocus
+  focus?: WorkoutFocus,
+  /** From a plan that was made up, to try the screens with. */
+  isExample?: true
 }
 
 export type WorkoutFocusArea = 'legs' | 'glutes' | 'chest' | 'back' | 'shoulders' | 'arms' | 'core'

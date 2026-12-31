@@ -24,7 +24,7 @@ const [BARBELL, BAR]: [UUID, UUID] = ['66666666-6666-4666-8666-666666666666', '7
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const open = async (button = 'Start') => {
-  const { container } = render(<PlanQuestions version={0} />)
+  const { container } = render(<PlanQuestions version={0} onUsed={vi.fn()} />)
   await userEvent.click(await screen.findByRole('button', { name: button }))
   return container
 }
@@ -158,7 +158,7 @@ test('one answer can be changed at the end, without going through the others', a
     equipment: { barbell: { unit: 'lbs', min: 45, step: 5 } },
     avoid: []
   })
-  render(<PlanQuestions version={0} />)
+  render(<PlanQuestions version={0} onUsed={vi.fn()} />)
   expect(await screen.findByText('Nothing to avoid')).toBeInTheDocument()
   await press('Change: Anything to avoid?')
   await userEvent.type(screen.getByRole('textbox', { name: 'Your weight in lbs, if you like' }), '180')

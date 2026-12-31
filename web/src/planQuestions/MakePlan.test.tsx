@@ -31,7 +31,7 @@ const goalOf = (amount: number) => ({ exerciseId: BENCH, weight: lbs(amount), re
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const title = (name: string | RegExp) => screen.findByRole('heading', { name })
 const open = async () => {
-  const { container } = render(<PlanQuestions version={0} />)
+  const { container } = render(<PlanQuestions version={0} onUsed={vi.fn()} />)
   await screen.findByRole('button', { name: 'Make my plan' })
   return container
 }
@@ -60,10 +60,10 @@ test('a plan can be made, and is still there after the app was closed', async ()
   expect(await axe(container)).toHaveNoViolations()
 
   cleanup()
-  render(<PlanQuestions version={0} />)
+  render(<PlanQuestions version={0} onUsed={vi.fn()} />)
   expect(await title(/^Your plan/)).not.toHaveFocus()
   // The same answers: the same plan, without asking again
-  await press('Back to my answers')
+  await press('Not this one')
   expect(await title('Your answers')).toHaveFocus()
   await press('Make my plan')
   await title(/^Your plan/)

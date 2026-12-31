@@ -8,6 +8,7 @@ import type { WorkoutToDo } from '../data/plan/readWorkoutToDo'
 import { readWorkoutToDo } from '../data/plan/readWorkoutToDo'
 import type { StartedWorkout } from '../data/plan/startedWorkout'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
+import ExampleTag from './ExampleTag'
 import { formatDay } from './format/formatDay'
 import { formatPlannedDay } from './format/formatPlannedDay'
 import type { DoneExercise } from './PlannedExerciseItem'
@@ -123,6 +124,7 @@ export default function PlannedWorkout({ version, started, isFinished, logged, o
 
   return <section aria-label={t(day ? 'plan.label' : 'again.label')} className="card flex flex-col gap-3">
     <h3 className="font-semibold">{day ? formatPlannedDay(day) : t('again.title', { day: formatDay(date) })}</h3>
+    {day?.isExample && <ExampleTag />}
     <ol className="divide-y divide-rule">
       {exercises.map(exercise => {
         const exerciseId = exercise.exercise_id
