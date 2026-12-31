@@ -281,6 +281,68 @@ test('one set at a time: the same ones are one line, a changed one is its own, a
   expect(await screen.findByText('Next: set 2 of 3, Bench Press')).toBeInTheDocument()
 })
 
+test('after each set it asks for the reps in reserve, also after the last one, which closes the workout', async () => {
+  await savePlan(localDate())
+  const { container } = render(<App />)
+  await screen.findByRole('heading', { name: 'Planned for today' })
+  await press('Do this workout')
+  const rate = async (question: string, answer: string): Promise<void> => {
+    const radio = within(await screen.findByRole('group', { name: question })).getByRole('radio', { name: answer })
+    await userEvent.click(radio)
+    await vi.waitFor(() => { expect(within(screen.getByRole('group', { name: question })).getByRole('radio', { name: answer })).toBeChecked() })
+  }
+  const benchSets = async () => (await listAllEntries()).filter(({ exercise_id }) => exercise_id === bench).map(({ sets, reps, rir }) => [sets, reps, rir])
+  const ask = (set: number) => `Set ${String(set)}: how many more reps could you have done?`
+  await list()
+  expect(screen.queryByRole('group', { name: ask(1) })).not.toBeInTheDocument()
+
+  await press('Set 1 done: Bench Press')
+  await rate(ask(1), '1')
+  expect(within(await list()).getByText('5 reps at 145 lbs · 1 rep in reserve')).toBeInTheDocument()
+  expect(await axe(container)).toHaveNoViolations()
+  await afterTap()
+  await press('Set 2 done: Bench Press')
+  // It starts at not sure again, and is about this set only
+  expect(within(await screen.findByRole('group', { name: ask(2) })).getByRole('radio', { name: 'Not sure' })).toBeChecked()
+  expect(await benchSets()).toEqual([[1, 5, 1], [1, 5, undefined]])
+  // The same as the one before is one line again, and another answer takes it apart
+  await rate(ask(2), '1')
+  expect(await benchSets()).toEqual([[2, 5, 1]])
+  await rate(ask(2), '2')
+  expect(await benchSets()).toEqual([[1, 5, 1], [1, 5, 2]])
+  await rate(ask(2), '1')
+  await afterTap()
+  await press('Set 3 done: Bench Press')
+  await rate(ask(3), '0')
+  expect(await benchSets()).toEqual([[2, 5, 1], [1, 5, 0]])
+  expect(within(await list()).getByText('3 sets to go.')).toBeInTheDocument()
+
+  await press('All 3 sets done: Pull-ups')
+  const dialog = await screen.findByRole('dialog', { name: 'Well done!' })
+  expect(dialog).toHaveTextContent('Today: 2 exercises, 6 sets')
+  expect(await axe(dialog)).toHaveNoViolations()
+  await rate('Pull-ups, last set: how many more reps could you have done?', '4+')
+  expect(dialog).toHaveTextContent('Today: 2 exercises, 6 sets')
+  expect((await listAllEntries()).filter(({ exercise_id }) => exercise_id === pullUps)).toMatchObject([{ sets: 2, reps: 8 }, { sets: 1, reps: 8, rir: 4 }])
+})
+
+test('a set with an answer can be taken back, and not sure takes the answer back', async () => {
+  await savePlan(localDate())
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Planned for today' })
+  await press('Do this workout')
+  await list()
+  await press('Set 1 done: Bench Press')
+  await userEvent.click(await screen.findByRole('radio', { name: '0' }))
+  await vi.waitFor(async () => { expect(await listAllEntries()).toMatchObject([{ sets: 1, rir: 0 }]) })
+  await userEvent.click(screen.getByRole('radio', { name: 'Not sure' }))
+  await vi.waitFor(async () => { expect((await listAllEntries())[0]).not.toHaveProperty('rir') })
+  await afterTap()
+  await press('Undo set 1: Bench Press')
+  await vi.waitFor(() => { expect(screen.queryByRole('radio', { name: '0' })).not.toBeInTheDocument() })
+  expect(await listAllEntries()).toEqual([])
+})
+
 test('out of order, the exercise that is going stays the next one until its sets are done', async () => {
   await savePlan(localDate())
   render(<App />)

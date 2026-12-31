@@ -135,6 +135,8 @@
   "log.reps": "Reps",
   "log.seconds": "Seconds",
   "repsLeft.legend": "How many more reps could you have done?",
+  "repsLeft.legendSet": "Set {number}: how many more reps could you have done?",
+  "repsLeft.legendLast": "{name}, last set: how many more reps could you have done?",
   "repsLeft.notSure": "Not sure",
   "repsLeft.count": "{left}",
   "repsLeft.orMore": "{left}+",
@@ -162,8 +164,11 @@
     "one": "{count} second",
     "other": "{count} seconds"
   },
-  "line.withLeft": "{line} · {left} left",
-  "line.withLeftOrMore": "{line} · {left}+ left",
+  "line.withLeft": {
+    "one": "{line} · {count} rep in reserve",
+    "other": "{line} · {count} reps in reserve"
+  },
+  "line.withLeftOrMore": "{line} · {count}+ reps in reserve",
   "line.withWeight": "{line} at {weight}",
   "line.bothWeights": "{shown} ({entered})",
   "picker.exercise": "Exercise",
@@ -381,6 +386,7 @@
   "plan.nextSet": "set {number} of {count}, {name}",
   "plan.logged": "✓ Logged",
   "plan.loggedOther": "✓ Logged: {name}",
+  "plan.rateFailed": "Couldn't save the reps in reserve on this phone. Try again.",
   "plan.saveFailed": "Couldn't save on this phone. Try again.",
   "plan.allDone": "All done!",
   "plan.left": {

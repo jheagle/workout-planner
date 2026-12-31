@@ -7,6 +7,7 @@ import type { LoggedLine, LoggingExercise, SavedEntry } from '../../../core/src/
 import type { ExerciseId } from '../../../core/src/records/types'
 import type { WorkoutType } from '../../../core/src/records/workoutTypes'
 import type { ExerciseFilters } from '../data/exercises/readExerciseFilters'
+import { rateLastSet } from '../data/entries/rateLastSet'
 import { removeEntry } from '../data/entries/removeEntry'
 import { saveEntry } from '../data/entries/saveEntry'
 import { updateEntry } from '../data/entries/updateEntry'
@@ -21,6 +22,7 @@ import LastWorkout from '../plan/LastWorkout'
 import type { Rest } from '../rest/useRest'
 import ExampleEntries from './ExampleEntries'
 import LogForm from './LogForm'
+import RepsLeft from './RepsLeft'
 import TodayEntries from './TodayEntries'
 import { t } from '../text/t'
 import DailyTip from '../tips/DailyTip'
@@ -57,6 +59,8 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
   const [celebration, setCelebration] = useState<number>()
   /** The planned or past day that was just finished, to open again for one more set. */
   const [closed, setClosed] = useState<StartedWorkout>()
+  /** The exercise to do that the last set was logged for. */
+  const [recent, setRecent] = useState<ExerciseId>()
   const [finishedDay, setFinishedDay] = useState(readFinishedDay)
   /** The workout is finished, so it's closed too, also when the app is opened again later. */
   const celebrate = (): void => {
@@ -109,6 +113,7 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
     const saved = await saveEntry({ ...line, exercise_id: exerciseId, date: localDate(), type, ...instead })
     goOn()
     onSaved(saved)
+    setRecent(planned)
     rest.start()
   }
 
@@ -125,6 +130,7 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
       const updated = await updateEntry(last._id, { ...last, sets: countSets([last, set]) })
       goOn()
       onUpdated(updated)
+      setRecent(planned.exercise_id)
       rest.start()
     } else await log(last?.exercise_id ?? planned.exercise_id, set, planned.exercise_id)
   }
@@ -140,6 +146,14 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
     }
     rest.stop()
   }
+  /** How many reps were in reserve in the last set of an exercise to do. */
+  const rate = async (planned: ExerciseId, rir: number | undefined): Promise<void> => {
+    const { updated, added, removed } = await rateLastSet(doneFor.get(planned) ?? [], rir)
+    updated.forEach(onUpdated)
+    if (added) onSaved(added)
+    if (removed) onRemoved(removed)
+  }
+  const recentSet = recent && doneFor.get(recent)?.at(-1)
 
   return <section aria-labelledby={headingId} className="flex flex-col gap-4">
     <h2 id={headingId} ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t(`log.type.${type}`)}</h2>
@@ -161,8 +175,9 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
       onAllDone={celebrate}
       onNext={rest.setNext}
       onSet={logSet}
-      onAllSets={async planned => { for (const line of planned.lines) await log(planned.exercise_id, line) }}
+      onAllSets={async planned => { for (const line of planned.lines) await log(planned.exercise_id, line, planned.exercise_id) }}
       onUndo={undoSet}
+      onRate={(planned, rir) => rate(planned.exercise_id, rir)}
       form={(planned, close) => {
         const exercise = exercises.find(({ _id }) => _id === planned.exercise_id)
         if (!exercise) return null
@@ -204,6 +219,13 @@ export default function WorkoutGroup({ version, type, exercises, filters, entrie
         closeCelebration()
         onStart(closed)
       })}
-    />}
+    >
+      {/* The last set closes the workout, so it's asked here */}
+      {closed && recentSet && recentSet.seconds === undefined && <RepsLeft
+        legend={t('repsLeft.legendLast', { name: nameOf(recentSet.exercise_id) })}
+        value={recentSet.rir}
+        onChange={rir => { rate(recent, rir).catch(() => { setProblem(t('plan.rateFailed')) }) }}
+      />}
+    </Celebration>}
   </section>
 }
