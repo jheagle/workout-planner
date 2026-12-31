@@ -51,7 +51,7 @@ beforeEach(() => {
 
 const counting = Uint8Array.from({ length: 32 }, (_, index) => index + 1)
 
-test('the format: a recovery key and a locked key made by other code (assets/js/crypto) are read the same', async () => {
+test('the format: a recovery key and a locked key made by other code (assets/js/crypto, until December 2026) are read the same', async () => {
   const written = '0410-6105-0R3G-G28A-1C60-T3GF-208H-44RM-2MB1-E60S-38DH-R78Y-3WGA-W88'
   expect(await writeRecoveryKey(counting)).toBe(written)
   const { keys, kept } = fakeServer(id(900))
