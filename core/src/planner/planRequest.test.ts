@@ -22,6 +22,7 @@ const ALLOWED_FIELDS = [
   'exercises[].muscles[].groupId', 'exercises[].muscles[].muscleId', 'exercises[].muscles[].name', 'exercises[].muscles[].share',
   'exercises[].name',
   'exercises[].startingPoint.reps', 'exercises[].startingPoint.weight.amount', 'exercises[].startingPoint.weight.unit',
+  'firstWeekday',
   'goal.estimatedMax.amount', 'goal.estimatedMax.unit', 'goal.exerciseId', 'goal.name', 'goal.reps',
   'goal.targetMax.amount', 'goal.targetMax.unit', 'goal.weeks', 'goal.weight.amount', 'goal.weight.unit',
   'musclePriority[].muscleId', 'musclePriority[].name', 'musclePriority[].needsPriority', 'musclePriority[].weeklySets', 'musclePriority[].weeksSinceLastWorked',
@@ -63,6 +64,13 @@ describe('planRequest', () => {
       { week: 3, kind: 'taper', maxRisePercent: 5 }, { week: 4, kind: 'test', maxRisePercent: 5 }
     ])
     expect(request.profile).toMatchObject({ style: 'Full body every session.', mustInclude: ['pullup'], prefer: ['squat'], otherTraining: [{ dayOfWeek: 6, activity: 'run' }] })
+  })
+
+  test.each([['2026-12-07', 1], ['2026-12-03', 4], ['2026-12-06', 7]] as const)('a plan from %s says its weeks start on weekday %i, and not the date', (startDate, weekday) => {
+    const input = privatePerson()
+    const request = sent(contextOf({ ...input, goal: { ...input.goal, startDate } }))
+    expect(request.firstWeekday).toBe(weekday)
+    expect(JSON.stringify(request)).not.toContain(startDate)
   })
 
   test('a goal on the person\'s own exercise is labelled too', () => {
