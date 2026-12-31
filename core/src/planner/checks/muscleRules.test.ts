@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { validPlan } from '../fixture.ts'
+import { fixtureGoal, validPlan } from '../fixture.ts'
+import type { Goal } from '../types.ts'
 import { checkWith, dayOf, itemOf } from './checkWith.ts'
 import { musclesWorkedEnoughDays } from './musclesWorkedEnoughDays.ts'
 import { otherTrainingRested } from './otherTrainingRested.ts'
 import { restBetweenHardDays } from './restBetweenHardDays.ts'
 import { weeklySetsPerMuscle } from './weeklySetsPerMuscle.ts'
+
+/** Its weeks run from a Thursday to a Wednesday. */
+const fromThursday: Goal = { ...fixtureGoal(), startDate: '2026-12-03' }
 
 const paths = (errors: Array<{ path: string }>): string[] => errors.map(({ path }) => path)
 
@@ -29,11 +33,28 @@ describe('restBetweenHardDays', () => {
     })))
   })
 
-  test('also from a Sunday into the next Monday', () => {
+  test('also from the last day of a week into the next week', () => {
     const plan = validPlan()
     dayOf(plan, 0, 2).dayOfWeek = 7
     const errors = checkWith(restBetweenHardDays, { plan })
     expect(paths(errors)).toEqual(['weeks[1]', 'weeks[1]', 'weeks[1]'])
+    expect(errors[0]?.message).toContain('(day 1)')
+  })
+
+  test("in a plan that starts on a Thursday, a Wednesday's next day is in the week after", () => {
+    expect(checkWith(restBetweenHardDays, { goal: fromThursday })).toEqual([])
+    const plan = validPlan()
+    dayOf(plan, 1, 2).dayOfWeek = 4
+    const errors = checkWith(restBetweenHardDays, { plan, goal: fromThursday })
+    expect(paths(errors)).toEqual(['weeks[1]', 'weeks[1]', 'weeks[1]'])
+    expect(errors[0]?.message).toContain('(day 4)')
+  })
+
+  test('and its Sunday and Monday are in the same week', () => {
+    const plan = validPlan()
+    dayOf(plan, 0, 2).dayOfWeek = 7
+    const errors = checkWith(restBetweenHardDays, { plan, goal: fromThursday })
+    expect(paths(errors)).toEqual(['weeks[0]', 'weeks[0]', 'weeks[0]'])
     expect(errors[0]?.message).toContain('(day 1)')
   })
 })
@@ -64,6 +85,12 @@ describe('otherTrainingRested', () => {
     const errors = withActivity(5, 'run')
     expect(paths(errors)).toEqual(['weeks[0]', 'weeks[1]', 'weeks[3]'])
     expect(errors[0]?.message).toContain('on Friday (3 weighted sets), the same day the Friday run')
+  })
+
+  test('the day before can be in the week before', () => {
+    const errors = checkWith(otherTrainingRested, { goal: fromThursday, profile: { otherTraining: [{ dayOfWeek: 4, activity: 'run' }] } })
+    expect(paths(errors)).toEqual(['weeks[0]', 'weeks[1]'])
+    expect(errors[0]?.message).toContain('on Wednesday (3 weighted sets), the day before the Thursday run')
   })
 
   test("an activity that isn't listed is ignored", () => {

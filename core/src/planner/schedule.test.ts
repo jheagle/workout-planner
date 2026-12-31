@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import { localDate } from '../dates/localDate.ts'
 import type { Phase, TrainingPhase } from '../gym/types.ts'
 import { buildSchedule } from './buildSchedule.ts'
 import { phaseOn } from './phaseOn.ts'
@@ -11,15 +10,19 @@ const kinds = (weeks: number, deloadEvery?: number | null) =>
   buildSchedule({ weeks, profile: deloadEvery === undefined ? {} : { deloadEvery }, today }).map(week => week.kind)
 
 describe('planStart', () => {
-  test('is the next Monday; a plan made on a Monday starts a week later', () => {
-    expect(localDate(planStart(today))).toBe('2026-11-30')
-    expect(localDate(planStart(new Date(2026, 10, 29)))).toBe('2026-11-30') // a Sunday
-    expect(localDate(planStart(new Date(2026, 10, 30, 21, 30)))).toBe('2026-12-07')
+  test('is the first training day after today, never today', () => {
+    expect(planStart(today, undefined, [1, 4])).toBe('2026-11-30')
+    expect(planStart(today, undefined, [4])).toBe('2026-12-03')
+    expect(planStart(new Date(2026, 10, 29, 21, 30), undefined, [1, 4])).toBe('2026-11-30') // late on a Sunday
   })
 
-  test('a chosen start date starts on its Monday, or the Monday after it', () => {
-    expect(localDate(planStart(today, '2026-12-07'))).toBe('2026-12-07') // a Monday: that day
-    expect(localDate(planStart(today, '2026-12-05'))).toBe('2026-12-07') // a Saturday
+  test('is tomorrow when any day will do', () => {
+    expect(planStart(today)).toBe('2026-11-27')
+    expect(planStart(today, undefined, [])).toBe('2026-11-27')
+  })
+
+  test('is the day they picked, whichever it is', () => {
+    expect(planStart(today, '2026-12-05', [1, 4])).toBe('2026-12-05')
   })
 })
 
@@ -50,9 +53,9 @@ describe('buildSchedule', () => {
     expect(kinds(8, null)).not.toContain('lighter')
   })
 
-  test('each week starts on a Monday, across a daylight-saving change, in the phase of that Monday', () => {
+  test('each week starts on the same weekday, across a daylight-saving change, in the phase of that day', () => {
     const phases: TrainingPhase[] = [{ phase: 'bulk', from: '2026-08-01', to: '2027-02-28' }, { phase: 'cut', from: '2027-03-01' }]
-    const schedule = buildSchedule({ weeks: 6, profile: { phases }, today: new Date(2027, 1, 10) })
+    const schedule = buildSchedule({ weeks: 6, profile: { phases, trainingDays: [1, 3] }, today: new Date(2027, 1, 10) })
     expect(schedule.map(week => week.startDate)).toEqual(['2027-02-15', '2027-02-22', '2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22'])
     expect(schedule.map(week => week.phase)).toEqual(['bulk', 'bulk', 'cut', 'cut', 'cut', 'cut'])
   })

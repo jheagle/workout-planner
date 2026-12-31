@@ -6,7 +6,7 @@ import type { BodyWeight, DayKind, Equipment, Exercise, ExerciseEquipment, Exerc
 export type ScheduleWeek = {
   /** Counts from 1. */
   week: number,
-  /** Its Monday. */
+  /** Its first day: any weekday, the same one for every week of a plan. */
   startDate: DateString,
   phase: Phase,
   kind: DayKind
@@ -18,7 +18,7 @@ export type Goal = {
   weight: SetWeight,
   reps: number,
   weeks: number,
-  /** The plan starts on the Monday on or after it. Without it, the next Monday. */
+  /** The plan's first day. Without it, the first training day after today. */
   startDate?: DateString
 }
 

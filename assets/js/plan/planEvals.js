@@ -14,6 +14,7 @@ import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
 import { checkPlanByRule } from '#core/planner/checks/checkPlanByRule.ts'
+import { fromMonday } from './fromMonday.js'
 import { generatePlan } from './generatePlan.js'
 
 /**
@@ -114,7 +115,7 @@ export const goalFor = (evalCase, rows, profile) => {
  */
 export const previewCase = (evalCase, { rows, profile, today = new Date() }) => {
   const goal = goalFor(evalCase, rows, profile)
-  const context = buildPlanContext({ goal, profile, rows, today })
+  const context = buildPlanContext({ goal: fromMonday(goal, today), profile, rows, today })
   const goalErrors = checkGoal(goal, context)
   const estimatedMax = context.goal.estimatedMax ? context.goal.estimatedMax.amount : null
   return {
@@ -264,7 +265,8 @@ const grade = (record, rulesFor) => {
  */
 export const gradeRecord = (record, { rows, profile }) => {
   const [year, month, day] = record.today.split('-').map(Number)
-  const context = buildPlanContext({ goal: record.goal, profile, rows, today: new Date(year, month - 1, day) })
+  const today = new Date(year, month - 1, day)
+  const context = buildPlanContext({ goal: fromMonday(record.goal, today), profile, rows, today })
   const byRule = round => {
     // A failed call counts under its reason (max_tokens, refusal, request)
     if (round.failed) return { [round.failed]: round.errors }

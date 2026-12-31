@@ -1,5 +1,4 @@
 import { addDays } from '../dates/addDays.ts'
-import { localDate } from '../dates/localDate.ts'
 import type { DateString } from '../dates/types.ts'
 import type { GymProfile } from '../gym/types.ts'
 import type { DayKind } from '../records/types.ts'
@@ -11,9 +10,9 @@ export const DEFAULT_DELOAD_EVERY = 4
 
 type Options = {
   weeks: number,
-  profile: Pick<GymProfile, 'deloadEvery' | 'phases'>,
+  profile: Pick<GymProfile, 'deloadEvery' | 'phases' | 'trainingDays'>,
   today: Date,
-  /** Without it, the plan starts on the next Monday (planStart). */
+  /** The day they picked. Without it, the first training day after today (planStart). */
   startDate?: DateString | undefined
 }
 
@@ -29,13 +28,13 @@ const kindOf = (week: number, weeks: number, deloadEvery: number | null): DayKin
   return isLighter ? 'lighter' : 'build'
 }
 
-/** The weeks of a plan: when each starts, its phase and its kind. A model fills them in, and the checks hold it to this. */
+/** The weeks of a plan: the day each starts, its phase and its kind. A model fills them in, and the checks hold it to this. */
 export const buildSchedule = ({ weeks, profile, today, startDate }: Options): ScheduleWeek[] => {
   const deloadEvery = profile.deloadEvery === undefined ? DEFAULT_DELOAD_EVERY : profile.deloadEvery
-  const first = localDate(planStart(today, startDate))
+  const first = planStart(today, startDate, profile.trainingDays)
   // A goal can come without a valid length: that's no weeks, and the checks say what's wrong with it
   return Array.from({ length: Number.isInteger(weeks) && weeks > 0 ? weeks : 0 }, (_, index) => {
-    const monday = addDays(first, index * 7)
-    return { week: index + 1, startDate: monday, phase: phaseOn(profile.phases, monday), kind: kindOf(index + 1, weeks, deloadEvery) }
+    const start = addDays(first, index * 7)
+    return { week: index + 1, startDate: start, phase: phaseOn(profile.phases, start), kind: kindOf(index + 1, weeks, deloadEvery) }
   })
 }

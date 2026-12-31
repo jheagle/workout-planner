@@ -37,7 +37,7 @@ export type PlanError = {
 type Place = {
   path: string,
   weekIndex: number,
-  /** Counts from the plan's first Monday (week 2's Monday is 8), so rest between days is a subtraction. */
+  /** Counts from 1 on the plan's first day (dayNumberOf). Week 2 starts on day 8, whichever weekday that is. */
   dayNumber: number
 }
 
