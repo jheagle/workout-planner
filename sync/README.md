@@ -36,7 +36,19 @@ different entry under a stored one, a second key, a passphrase without a recover
 ## What the server can see
 
 Each account's email address. Which account an entry belongs to, which device wrote it (a random id), its number, its size and when it arrived. Also
-when each device signed in, and about which day it was last used, and when each passkey was made and last used. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
+when each device signed in, and about which day it was last used, when each passkey was made and last used, and what its plans cost and when the last ones were made. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
+
+## What plans may cost
+
+For the AI planner (WP-56). Nothing uses it yet. The caps are in `src/planner/caps.ts`: US$3 an account and US$10 for everyone in a calendar month, and two plans in ten days.
+
+- Before a request goes out, the most it can cost is put aside (`reserveCost`), or it's refused. After the reply, the real cost
+  takes its place (`settleCost`). When the server stops halfway, or the cost isn't known, all of it stays counted.
+- One case can go a little over: the model declines halfway and another one finishes. Both are paid for, and counted. The spend
+  limit in the Claude Console is there for what we miss.
+- The database keeps what each account cost by month, and when its last plans were made. Never anything of a plan. Deleting the
+  account removes both. Everyone's total stays, and names nobody. So someone who deletes their account and starts again has a
+  new cap, but not a way past everyone's.
 
 ## The data key
 

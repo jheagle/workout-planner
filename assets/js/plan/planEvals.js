@@ -12,21 +12,11 @@
 
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { checkGoal } from '#core/planner/checks/checkGoal.ts'
+import { usageCost } from '#core/planner/model/usageCost.ts'
 import { reachableMax } from '#core/planner/reachableMax.ts'
 import { checkPlanByRule } from '#core/planner/checks/checkPlanByRule.ts'
 import { fromMonday } from './fromMonday.js'
 import { generatePlan } from './generatePlan.js'
-
-/**
- * Dollars per million tokens, by model: input, output, cache writes (5-minute cache, 1.25x input) and cache reads.
- * From Anthropic's price list, 2026-12. Opus 4.8 is here because the refusal fallback can answer with it.
- */
-export const PRICES = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
-  'claude-opus-4-8': { input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5 }
-}
 
 /**
  * The cases. Each names its exercise (the database's name) and what the generator should do with it: 'ok' (a plan
@@ -181,23 +171,6 @@ export const runEvalCase = async (evalCase, { rows, profile, model, fallback = n
     rounds: result.rounds.map((round, index) => ({ ...round, seconds: clock.seconds[index] ?? null })),
     seconds: Math.round((Date.now() - started) / 100) / 10
   }
-}
-
-/**
- * What one model reply cost in dollars, or null for a model with no price here.
- * @param {Object} usage - the API's usage: input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens
- * @param {string} model
- * @param {boolean} [batch] - through the Message Batches API: every token at half price
- * @returns {(number|null)}
- */
-export const usageCost = (usage = {}, model, batch = false) => {
-  const price = PRICES[model]
-  if (!price) return null
-  const tokens = name => usage[name] || 0
-  return (tokens('input_tokens') * price.input +
-    tokens('output_tokens') * price.output +
-    tokens('cache_creation_input_tokens') * price.cacheWrite +
-    tokens('cache_read_input_tokens') * price.cacheRead) / 1e6 * (batch ? 0.5 : 1)
 }
 
 /**

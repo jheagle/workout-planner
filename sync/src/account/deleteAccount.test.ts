@@ -4,6 +4,8 @@ import type { UUID } from '../../../core/src/records/types.ts'
 import { addEntries } from '../entries/addEntries.ts'
 import { addRecoveryLock } from '../key/addRecoveryLock.ts'
 import { keepPassphraseLock } from '../key/keepPassphraseLock.ts'
+import { countPlan } from '../planner/countPlan.ts'
+import { reserveCost } from '../planner/reserveCost.ts'
 import { createSession } from '../sessions/createSession.ts'
 import { findSession } from '../sessions/findSession.ts'
 import { sendLink } from '../signIn/sendLink.ts'
@@ -24,6 +26,8 @@ const fill = async (): Promise<{ account: UUID, token: string }> => {
   await keepPassphraseLock(database.pool, account, { salt: randomBytes(16), memory: 19456, passes: 2, iv: randomBytes(12), data: randomBytes(48) })
   await sendLink(database.pool, `${account}@example.com`, 'https://app.example', () => Promise.resolve())
   await database.owner.query("insert into passkeys (id, account, public_key, counter) values ($1, $2, '', 0)", [randomBytes(16), account])
+  await countPlan(database.pool, account, crypto.randomUUID())
+  await reserveCost(database.pool, account, 0.01)
   await createSession(database.pool, account)
   return { account, token: await createSession(database.pool, account) }
 }
@@ -39,11 +43,11 @@ const mentions = async (account: UUID): Promise<Record<string, number>> => {
 
 test("deletes everything of one account, in every table, and nothing of another's", async () => {
   const [ann, bo] = [await fill(), await fill()]
-  const all = { accounts: 1, entries: 3, passkeys: 1, passphrase_locks: 1, recovery_locks: 1, sessions: 2, sign_in_links: 1 }
+  const all = { account_plan_costs: 1, accounts: 1, entries: 3, passkeys: 1, passphrase_locks: 1, plan_costs: 0, plans_made: 1, recovery_locks: 1, sessions: 2, sign_in_links: 1 }
   // A new table has to be added here, and be emptied too
   expect(await mentions(ann.account)).toEqual(all)
   await deleteAccount(database.pool, ann.account)
-  expect(Object.values(await mentions(ann.account))).toEqual([0, 0, 0, 0, 0, 0, 0])
+  expect(Object.values(await mentions(ann.account))).toEqual(Object.keys(all).map(() => 0))
   expect(await findSession(database.pool, ann.token)).toBeNull()
   expect(await mentions(bo.account)).toEqual(all)
   expect(await findSession(database.pool, bo.token)).toBe(bo.account)

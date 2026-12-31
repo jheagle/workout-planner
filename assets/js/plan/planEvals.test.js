@@ -1,4 +1,4 @@
-import { EVAL_CASES, formatGrades, goalFor, gradeRecord, previewCase, runEvalCase, summarize, usageCost } from './planEvals.js'
+import { EVAL_CASES, formatGrades, goalFor, gradeRecord, previewCase, runEvalCase, summarize } from './planEvals.js'
 import { fakePlanModel } from './planModel.js'
 import { PlanModelError } from '#core/planner/model/PlanModelError.ts'
 import { fixtureProfile, fixtureRows, fixtureToday, validPlan } from '#core/planner/fixture.ts'
@@ -114,18 +114,6 @@ describe('a run with a fallback model', () => {
     // Haiku: 40,000 x $0.125 + 64,000 x $0.50 = $0.037; Opus: 40,000 x $5 + 64,000 x $20 = $1.48
     expect(graded.cost).toBeCloseTo(1.517, 3)
     expect(formatGrades([graded])).toMatch(/ok \(fallback\)[\s\S]*fell back 1;/)
-  })
-})
-
-describe('usageCost', () => {
-  test('prices each kind of token, and knows no price for an unknown model', () => {
-    expect(usageCost({ input_tokens: 1e6, output_tokens: 1e6, cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6 }, 'claude-opus-5-5')).toBeCloseTo(29.2)
-    expect(usageCost({ output_tokens: 1e6 }, 'claude-sonnet-5-5')).toBe(10)
-    expect(usageCost({ output_tokens: 1 }, 'fake')).toBeNull()
-  })
-
-  test('a batch costs half', () => {
-    expect(usageCost({ output_tokens: 1e6 }, 'claude-opus-5-5', true)).toBe(10)
   })
 })
 
