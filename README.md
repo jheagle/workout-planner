@@ -29,13 +29,6 @@ equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the
 plans. Only a plan that passed every check is saved (generatePlan&#39;s status &#39;ok&#39;); a newer plan replaces the active
 one, so the page always shows a single plan.</p>
 </dd>
-<dt><a href="#module_planPrompt">planPrompt</a></dt>
-<dd><p>What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
-The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
-request&#39;s maxRisePercent), so the prompt and the checks can&#39;t drift apart. LJS-2, 2026-11-27.</p>
-<p>Caching: the instructions never change and the context is the same in both rounds, so the context block is
-marked for the prompt cache and the fix round reads it from there.</p>
-</dd>
 <dt><a href="#module_planModel">planModel</a></dt>
 <dd><p>The model behind one small interface, so the generator, the tests and later the evals don&#39;t care which model it
 is (Claude now; maybe a cheaper specialised model later, compared by the same evals). LJS-2, 2026-11-27.</p>
@@ -156,6 +149,10 @@ A row keeps the _id the phone gave the entry, so an import knows which ones are 
 <dl>
 <dt><a href="#readPlanRows">readPlanRows</a> ⇒ <code>Promise.&lt;PlanRows&gt;</code></dt>
 <dd><p>Every row a plan&#39;s context needs, read whole (joined in code, as reads.js does).</p>
+</dd>
+<dt><a href="#fromMonday">fromMonday</a> ⇒ <code>Object</code></dt>
+<dd><p>A goal whose plan starts on a Monday. The app&#39;s plans can start on any day, but this generator&#39;s prompt and its saved
+evals count weeks from a Monday, and savePlan dates the days from it.</p>
 </dd>
 <dt><a href="#logWorkout">logWorkout</a></dt>
 <dd><p>Log a new workout entry. The weight is stored as entered, in the unit the equipment shows.</p>
@@ -420,52 +417,6 @@ Save a plan: the active plan (if any) becomes 'replaced', then the new plan and 
 | quote | <code>function</code> | json-fs-query's quote |
 | options | <code>Object</code> | as planRows |
 
-<a name="module_planPrompt"></a>
-
-## planPrompt
-What the model reads: the instructions (the system prompt) and the context, and the message for the fix round.
-The rules in the instructions are written from the same numbers the checks use (LIMITS, and PHASE_PACE through the
-request's maxRisePercent), so the prompt and the checks can't drift apart. LJS-2, 2026-11-27.
-
-Caching: the instructions never change and the context is the same in both rounds, so the context block is
-marked for the prompt cache and the fix round reads it from there.
-
-
-* [planPrompt](#module_planPrompt)
-    * [.planInstructions](#module_planPrompt.planInstructions) ⇒ <code>string</code>
-    * [.buildPrompt](#module_planPrompt.buildPrompt) ⇒ <code>Object</code>
-    * [.fixMessage](#module_planPrompt.fixMessage) ⇒ <code>Object</code>
-
-<a name="module_planPrompt.planInstructions"></a>
-
-### planPrompt.planInstructions ⇒ <code>string</code>
-The system prompt: the job, then every rule the checks hold the plan to.
-
-**Kind**: static constant of [<code>planPrompt</code>](#module_planPrompt)  
-<a name="module_planPrompt.buildPrompt"></a>
-
-### planPrompt.buildPrompt ⇒ <code>Object</code>
-The first request: the instructions and the context, cut down to the fields a request may have (planRequest).
-
-**Kind**: static constant of [<code>planPrompt</code>](#module_planPrompt)  
-
-| Param | Type |
-| --- | --- |
-| context | <code>PlanContext</code> | 
-
-<a name="module_planPrompt.fixMessage"></a>
-
-### planPrompt.fixMessage ⇒ <code>Object</code>
-The fix round's message: the exact errors, and the whole plan again. The errors quote exercise names, so they must come
-from checks on hideNames(context).
-
-**Kind**: static constant of [<code>planPrompt</code>](#module_planPrompt)  
-**Returns**: <code>Object</code> - a user message  
-
-| Param | Type |
-| --- | --- |
-| errors | <code>Array.&lt;PlanError&gt;</code> | 
-
 <a name="module_planModel"></a>
 
 ## planModel
@@ -478,34 +429,10 @@ exactly as they came (the fix round sends them back unchanged), the token usage 
 
 
 * [planModel](#module_planModel)
-    * _static_
-        * [.PlanModelError](#module_planModel.PlanModelError)
-            * [new exports.PlanModelError(reason, message, [reply])](#new_module_planModel.PlanModelError_new)
-        * [.PLANNER](#module_planModel.PLANNER)
-        * [.claudePlanModel](#module_planModel.claudePlanModel) ⇒ <code>Object</code>
-        * [.batchPlanModel](#module_planModel.batchPlanModel) ⇒ <code>Object</code>
-        * [.fakePlanModel](#module_planModel.fakePlanModel) ⇒ <code>Object</code>
-    * _inner_
-        * [~parsePlan(text)](#module_planModel..parsePlan) ⇒ <code>Object</code> \| <code>null</code>
-        * [~readReply(message, maxTokens)](#module_planModel..readReply) ⇒ <code>Object</code>
-
-<a name="module_planModel.PlanModelError"></a>
-
-### planModel.PlanModelError
-Why a model gave no plan: it declined, ran out of room, or the request failed.
-
-**Kind**: static class of [<code>planModel</code>](#module_planModel)  
-<a name="new_module_planModel.PlanModelError_new"></a>
-
-#### new exports.PlanModelError(reason, message, [reply])
-
-| Param | Type | Description |
-| --- | --- | --- |
-| reason | <code>string</code> | 'refusal', 'max_tokens' or 'request' |
-| message | <code>string</code> |  |
-| [reply] | <code>Object</code> | when the model did answer (a decline, a reply cut off): what it cost |
-| [reply.usage] | <code>Object</code> | the API's token usage |
-| [reply.model] | <code>string</code> | the model that answered |
+    * [.PLANNER](#module_planModel.PLANNER)
+    * [.claudePlanModel](#module_planModel.claudePlanModel) ⇒ <code>Object</code>
+    * [.batchPlanModel](#module_planModel.batchPlanModel) ⇒ <code>Object</code>
+    * [.fakePlanModel](#module_planModel.fakePlanModel) ⇒ <code>Object</code>
 
 <a name="module_planModel.PLANNER"></a>
 
@@ -565,29 +492,6 @@ request it gets in `requests`.
 | Param | Type | Description |
 | --- | --- | --- |
 | replies | <code>Array.&lt;(Object\|string)&gt;</code> | a plan, or a string for a reply that isn't JSON |
-
-<a name="module_planModel..parsePlan"></a>
-
-### planModel~parsePlan(text) ⇒ <code>Object</code> \| <code>null</code>
-The plan from a reply's text, or null when it isn't JSON.
-
-**Kind**: inner method of [<code>planModel</code>](#module_planModel)  
-
-| Param | Type |
-| --- | --- |
-| text | <code>string</code> | 
-
-<a name="module_planModel..readReply"></a>
-
-### planModel~readReply(message, maxTokens) ⇒ <code>Object</code>
-A finished reply as `propose` resolves it, or the PlanModelError for a decline or a reply cut off at the limit.
-
-**Kind**: inner method of [<code>planModel</code>](#module_planModel)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| message | <code>Object</code> | the API's message |
-| maxTokens | <code>number</code> |  |
 
 <a name="module_planEvals"></a>
 
@@ -1756,6 +1660,21 @@ Every row a plan's context needs, read whole (joined in code, as reads.js does).
 | Param | Type | Description |
 | --- | --- | --- |
 | query | <code>function</code> | json-fs-query's |
+
+<a name="fromMonday"></a>
+
+## fromMonday ⇒ <code>Object</code>
+A goal whose plan starts on a Monday. The app's plans can start on any day, but this generator's prompt and its saved
+evals count weeks from a Monday, and savePlan dates the days from it.
+
+**Kind**: global constant  
+**Returns**: <code>Object</code> - the goal, with that Monday as its startDate  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| goal | <code>Object</code> |  |
+| [goal.startDate] | <code>string</code> | the plan starts on the Monday on or after it. One that isn't a date, or is in the past,   stays as it is: checkGoal says so. |
+| today | <code>Date</code> | without a start date, the plan starts on the Monday after it |
 
 <a name="logWorkout"></a>
 

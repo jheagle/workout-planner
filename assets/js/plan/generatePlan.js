@@ -9,10 +9,11 @@
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { checkGoal } from '#core/planner/checks/checkGoal.ts'
 import { hideNames } from '#core/planner/hideNames.ts'
+import { buildPrompt } from '#core/planner/model/buildPrompt.ts'
+import { fixMessage } from '#core/planner/model/fixMessage.ts'
 import { planSchema } from '#core/planner/planSchema.ts'
 import { checkPlan } from '#core/planner/checks/checkPlan.ts'
 import { fromMonday } from './fromMonday.js'
-import { buildPrompt, fixMessage } from './planPrompt.js'
 
 /**
  * @typedef {Object} PlanRound

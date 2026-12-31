@@ -8,6 +8,10 @@
  * @module planModel
  */
 
+import { parsePlan } from '#core/planner/model/parsePlan.ts'
+import { PlanModelError } from '#core/planner/model/PlanModelError.ts'
+import { readReply } from '#core/planner/model/readReply.ts'
+
 /**
  * The models a plan is asked of, from the LJS-2 evals (2026-12-07): Haiku first (about $0.02 a plan, passes most on
  * the first round), Opus at medium effort when Haiku gives no passing plan (it sometimes thinks past the token
@@ -15,39 +19,6 @@
  */
 export const PLANNER = { model: 'claude-haiku-5-5', effort: 'high' }
 export const PLANNER_FALLBACK = { model: 'claude-opus-5-5', effort: 'medium' }
-
-/**
- * Why a model gave no plan: it declined, ran out of room, or the request failed.
- */
-export class PlanModelError extends Error {
-  /**
-   * @param {string} reason - 'refusal', 'max_tokens' or 'request'
-   * @param {string} message
-   * @param {Object} [reply] - when the model did answer (a decline, a reply cut off): what it cost
-   * @param {Object} [reply.usage] - the API's token usage
-   * @param {string} [reply.model] - the model that answered
-   */
-  constructor (reason, message, { usage = null, model = null } = {}) {
-    super(message)
-    this.name = 'PlanModelError'
-    this.reason = reason
-    this.usage = usage
-    this.model = model
-  }
-}
-
-/**
- * The plan from a reply's text, or null when it isn't JSON.
- * @param {string} text
- * @returns {(Object|null)}
- */
-const parsePlan = text => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
 
 /**
  * Claude as a plan model: structured output with the plan's schema, streamed (a 12-week plan is long), with the
@@ -95,25 +66,6 @@ export const claudePlanModel = ({ client, model = 'claude-opus-5-5', effort = 'h
       return readReply(await stream.finalMessage(), maxTokens)
     }
   }
-}
-
-/**
- * A finished reply as `propose` resolves it, or the PlanModelError for a decline or a reply cut off at the limit.
- * @param {Object} message - the API's message
- * @param {number} maxTokens
- * @returns {{plan: (Object|null), content: Array<Object>, usage: Object, model: string}}
- */
-const readReply = (message, maxTokens) => {
-  const spent = { usage: message.usage, model: message.model }
-  if (message.stop_reason === 'refusal') {
-    const details = message.stop_details || {}
-    throw new PlanModelError('refusal', `the model declined${details.explanation ? `: ${details.explanation}` : ''}`, spent)
-  }
-  if (message.stop_reason === 'max_tokens') {
-    throw new PlanModelError('max_tokens', `the plan didn't fit in ${maxTokens} tokens`, spent)
-  }
-  const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('')
-  return { plan: parsePlan(text), content: message.content, usage: message.usage, model: message.model }
 }
 
 /**

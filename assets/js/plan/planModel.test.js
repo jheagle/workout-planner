@@ -1,4 +1,5 @@
-import { batchPlanModel, claudePlanModel, PlanModelError } from './planModel.js'
+import { batchPlanModel, claudePlanModel } from './planModel.js'
+import { PlanModelError } from '#core/planner/model/PlanModelError.ts'
 
 // A stand-in for the Anthropic client: records the request, replies with the given message, and plays its content
 // blocks to the stream's listeners first (a block start, then its text in two halves), like a real stream

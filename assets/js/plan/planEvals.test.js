@@ -1,5 +1,6 @@
 import { EVAL_CASES, formatGrades, goalFor, gradeRecord, previewCase, runEvalCase, summarize, usageCost } from './planEvals.js'
-import { fakePlanModel, PlanModelError } from './planModel.js'
+import { fakePlanModel } from './planModel.js'
+import { PlanModelError } from '#core/planner/model/PlanModelError.ts'
 import { fixtureProfile, fixtureRows, fixtureToday, validPlan } from '#core/planner/fixture.ts'
 
 // The fixture's goal as an eval case: 175 x 5 on the bench in 4 weeks
