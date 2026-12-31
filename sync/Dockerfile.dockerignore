@@ -1,0 +1,11 @@
+# Only what the server needs goes into the image
+**
+!sync/package.json
+!sync/package-lock.json
+!sync/.npmrc
+!sync/src/**
+!core/package.json
+!core/src/**
+**/*.test.ts
+sync/src/test
+sync/src/mock
