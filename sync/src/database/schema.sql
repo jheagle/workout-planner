@@ -93,6 +93,27 @@ create table if not exists sign_in_links (
   is_used boolean not null default false
 );
 
+create table if not exists plans_made (
+  -- When the last plans were made, for how soon the next one can be. Nothing of the plan itself
+  account uuid not null references accounts (id) on delete cascade,
+  id uuid not null,
+  made_at timestamptz not null default now(),
+  primary key (account, id)
+);
+
+-- What the AI planner cost, in millionths of a US dollar: by account, and of everyone together. That one names nobody, and
+-- stays when an account is deleted, since the money is still spent
+create table if not exists account_plan_costs (
+  account uuid not null references accounts (id) on delete cascade,
+  month date not null,
+  micros bigint not null check (micros >= 0),
+  primary key (account, month)
+);
+create table if not exists plan_costs (
+  month date primary key,
+  micros bigint not null check (micros >= 0)
+);
+
 -- A second wall: even a query that forgets its "where account =" only ever finds the account set by asAccount
 alter table accounts enable row level security;
 alter table entries enable row level security;
@@ -101,6 +122,10 @@ alter table passphrase_locks enable row level security;
 alter table sessions enable row level security;
 alter table passkeys enable row level security;
 alter table sign_in_links enable row level security;
+alter table plans_made enable row level security;
+-- No policy or grant for these two: the server only gets at them through reserve_plan_cost and settle_plan_cost
+alter table account_plan_costs enable row level security;
+alter table plan_costs enable row level security;
 drop policy if exists own_account on accounts;
 drop policy if exists own_entries on entries;
 create policy own_account on accounts to sync_app
@@ -117,6 +142,10 @@ create policy own_passphrase_lock on passphrase_locks to sync_app
 
 drop policy if exists own_passkeys on passkeys;
 create policy own_passkeys on passkeys to sync_app
+  using (account = nullif(current_setting('sync.account', true), '')::uuid);
+
+drop policy if exists own_plans_made on plans_made;
+create policy own_plans_made on plans_made to sync_app
   using (account = nullif(current_setting('sync.account', true), '')::uuid);
 
 -- A session is found by its token before anyone knows whose it is, so its hash opens that one row: to find it, keep it
@@ -143,6 +172,7 @@ grant select, insert, update, delete on passphrase_locks to sync_app;
 grant select, insert, update (last_used), delete on sessions to sync_app;
 -- Another key can't take a passkey's place: that's a new passkey
 grant select, insert, update (counter, last_used), delete on passkeys to sync_app;
+grant select, insert, delete on plans_made to sync_app;
 
 -- Signing in happens before there's an account to look at, so it goes through these. They run as the owner: the
 -- server can't read the links or anyone's email address, and only a link or a code that works gets an account, or makes one
@@ -233,5 +263,42 @@ language sql security definer set search_path = pg_catalog, public, pg_temp as $
     or (is_shared and created_at < now() - interval '12 hours')
 $$;
 
-revoke execute on function clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
-grant execute on function clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
+-- Put money aside for the account set by asAccount, unless that goes over its cap or everyone's in this month (UTC). Then
+-- nothing changes, and full_cap says which one
+create or replace function reserve_plan_cost(asked bigint, account_cap bigint, app_cap bigint, out month date, out full_cap text)
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  asking uuid := nullif(current_setting('sync.account', true), '')::uuid;
+begin
+  if asking is null or asked is null or asked < 0 then
+    raise exception 'an account and an amount are needed';
+  end if;
+  month := date_trunc('month', now() at time zone 'utc')::date;
+  -- One at a time, so two requests can't both take the last of it
+  perform pg_advisory_xact_lock(hashtext('plan_costs'));
+  if asked + coalesce((select costs.micros from account_plan_costs as costs where costs.account = asking and costs.month = reserve_plan_cost.month), 0) > account_cap then
+    full_cap := 'account';
+  elsif asked + coalesce((select costs.micros from plan_costs as costs where costs.month = reserve_plan_cost.month), 0) > app_cap then
+    full_cap := 'app';
+  else
+    insert into account_plan_costs as costs values (asking, month, asked)
+      on conflict on constraint account_plan_costs_pkey do update set micros = costs.micros + asked;
+    insert into plan_costs as costs values (month, asked)
+      on conflict on constraint plan_costs_pkey do update set micros = costs.micros + asked;
+  end if;
+end $$;
+
+-- Count what a request really cost, in place of what was put aside for it. When the account is gone, only in the total
+create or replace function settle_plan_cost(reserved_month date, reserved bigint, spent bigint) returns void
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  if reserved is null or spent is null or reserved < 0 or spent < 0 then
+    raise exception 'two amounts are needed';
+  end if;
+  update account_plan_costs as costs set micros = greatest(0, costs.micros - reserved + spent)
+    where costs.account = nullif(current_setting('sync.account', true), '')::uuid and costs.month = reserved_month;
+  update plan_costs as costs set micros = greatest(0, costs.micros - reserved + spent) where costs.month = reserved_month;
+end $$;
+
+revoke execute on function reserve_plan_cost, settle_plan_cost, clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
+grant execute on function reserve_plan_cost, settle_plan_cost, clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
