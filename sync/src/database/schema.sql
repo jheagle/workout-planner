@@ -223,5 +223,15 @@ begin
   delete from sign_in_links as links where links.email = found_email;
 end $$;
 
-revoke execute on function delete_own_account, find_passkey, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
-grant execute on function delete_own_account, find_passkey, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;
+-- Remove what no sign-in can use any more, of every account: links after an hour, which have the address of people who may never
+-- have finished, and sessions that ran out. The times are here and not asked for, so the server can't end a session that
+-- still works. They're the same as in lifetimes.ts (clearOldSignIns.test.ts)
+create or replace function clear_old_sign_ins() returns void
+language sql security definer set search_path = pg_catalog, public, pg_temp as $$
+  delete from sign_in_links where created_at < now() - interval '1 hour';
+  delete from sessions where last_used < now() - interval '30 days' or created_at < now() - interval '180 days'
+    or (is_shared and created_at < now() - interval '12 hours')
+$$;
+
+revoke execute on function clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, finish_sign_in, use_sign_in_link, use_sign_in_code from public;
+grant execute on function clear_old_sign_ins, delete_own_account, find_passkey, add_sign_in_link, use_sign_in_link, use_sign_in_code to sync_app;

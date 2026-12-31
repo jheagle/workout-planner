@@ -67,7 +67,8 @@ There are no passwords. A link in an email shows that someone can read that addr
   so a mail scanner that only opens links doesn't use it up.
 - The email also has a code to type in, since a link on an iPhone opens in Safari and not in the app on the home screen. It has 8
   letters and digits, works only on the device that asked, and stops after 5 wrong tries.
-- The database keeps only the hashes of the token and the code. The address next to it goes with the first new link after an hour.
+- The database keeps only the hashes of the token and the code. The server removes them, and the
+  address next to them, once they're an hour old. It looks every hour (`src/start/clearEveryHour.ts`), so that's two hours at most.
 - Nothing looks up whether an address has an account, so nothing can tell. Each address can be sent 5 links an hour, and each
   network can ask for 20 in a quarter of an hour. Networks are counted in memory only.
 - Behind our own proxy, set `isBehindProxy`, or everyone counts as one network. Without one, don't: the header it reads could be
@@ -92,7 +93,7 @@ Signing in gives a device a random token in a cookie that scripts can't read, an
 app's own requests (`src/sessions/sessionCookie.ts`). The database keeps only the token's hash, so a copy of it signs nobody
 in. A session ends after 30 days without use, and after 180 days in any case (`src/sessions/lifetimes.ts`). On a shared
 computer that's 12 hours, and its cookie has no age, so browsers drop it when they close. Some keep it to open the same pages
-again, which is why the server ends it too. A stolen one gets sealed entries, not what's in them.
+again, which is why the server ends it too. The rows of sessions that ran out are removed every hour. A stolen one gets sealed entries, not what's in them.
 
 ## Deleting an account
 
