@@ -6,10 +6,6 @@ import { contentPolicy } from './security/contentPolicy.ts'
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentPolicy(), offline()],
-  server: {
-    // The page reads and writes through the API (npm run serve:api in the repo root), never the database files
-    proxy: { '/api': 'http://localhost:3001' },
-  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

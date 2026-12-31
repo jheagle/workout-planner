@@ -1,11 +1,9 @@
 {
   "browser": {
-    "enabled": true,
-    "name": "workoutPlanner"
+    "enabled": false
   },
   "cleanPaths": [
-    "dist",
-    "browser"
+    "dist"
   ],
   "docs": {
     "inBuild": false,
@@ -23,9 +21,7 @@
     "to": "dist"
   },
   "images": {
-    "enabled": true,
-    "from": "assets/img/*",
-    "to": "browser/img"
+    "enabled": false
   },
   "readme": {
     "enabled": true,
@@ -34,10 +30,7 @@
     ]
   },
   "sass": {
-    "enabled": true,
-    "from": "assets/sass/**/*.+(scss|sass)",
-    "path": "assets/sass",
-    "to": "browser/css"
+    "enabled": false
   },
   "srcPath": "assets/js",
   "test": {
@@ -47,6 +40,5 @@
     "path": "assets/js",
     "watch": "assets/js/**/*.js"
   },
-  "relativePath": "http://joshuaheagle.local/projects/workout-planner",
   "databasePath": "database/"
 }

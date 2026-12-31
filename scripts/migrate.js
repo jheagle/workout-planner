@@ -17,7 +17,7 @@ migrate(query, quote)
       return
     }
     for (const { name, result } of ran) console.log(`${name}: ${JSON.stringify(result)}`)
-    // Repack, so the page reads each record in one request instead of every entry file
+    // Repack, so a read takes one file for each record instead of every entry file
     await packDatabase()
   })
   .catch(error => {

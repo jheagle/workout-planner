@@ -12,7 +12,7 @@
  * --replace first deletes every workout dated on or after the sheets' earliest date, so the sheets are imported
  * fresh: use it after a change to how cells are read. Workouts before that date (the 2024 seed) are kept.
  *
- * It packs the database at the end (database/__packed/, which the page reads). It prints a report: what was added,
+ * It packs the database at the end (database/__packed/). It prints a report: what was added,
  * every cell it couldn't fully read (their text is kept in the workout's note), and the equipment it guessed, for review.
  */
 import fs from 'fs'
@@ -201,7 +201,7 @@ const run = async () => {
     await query(`insert workouts values ${values.join(', ')}`)
   }
 
-  // Repack, so the page reads each record in one request instead of every entry file
+  // Repack, so a read takes one file for each record instead of every entry file
   if (!dryRun) await packDatabase()
 
   console.log(`${dryRun ? 'Dry run: would add' : 'Added'} ${report.exercisesAdded.length} exercises and ${report.workoutsAdded} workouts (${report.workoutsSkipped} already stored, skipped).`)

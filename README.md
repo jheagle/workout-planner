@@ -7,7 +7,7 @@ Plan daily and weekly workouts based on goals and muscle groups.
 ## Data
 
 The workout history lives in `database/` (json-fs-query records). Weights are stored as entered, in the unit the
-equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the viewer's unit. Four scripts fill it:
+equipment shows (`weight` and `unit`, kg or lbs), and the app shows them in the viewer's unit. Four scripts fill it:
 
 - `node scripts/import-sheets.js upper=<csv> lower=<csv> core=<csv> [--replace] [--dry-run]` imports the history from
   the Google Sheets CSV exports. `--replace` re-imports the sheets' date range from scratch.
@@ -27,7 +27,7 @@ equipment shows (`weight` and `unit`, kg or lbs), and the page shows them in the
 <dt><a href="#module_savePlan">savePlan</a></dt>
 <dd><p>Saving an accepted plan: the plan&#39;s weeks become dated rows in planned_workouts, one per exercise, under one row in
 plans. Only a plan that passed every check is saved (generatePlan&#39;s status &#39;ok&#39;); a newer plan replaces the active
-one, so the page always shows a single plan.</p>
+one, so there&#39;s always a single plan.</p>
 </dd>
 <dt><a href="#module_planModel">planModel</a></dt>
 <dd><p>The model behind one small interface, so the generator, the tests and later the evals don&#39;t care which model it
@@ -154,16 +154,6 @@ A row keeps the _id the phone gave the entry, so an import knows which ones are 
 <dd><p>A goal whose plan starts on a Monday. The app&#39;s plans can start on any day, but this generator&#39;s prompt and its saved
 evals count weeks from a Monday, and savePlan dates the days from it.</p>
 </dd>
-<dt><a href="#logWorkout">logWorkout</a></dt>
-<dd><p>Log a new workout entry. The weight is stored as entered, in the unit the equipment shows.</p>
-</dd>
-<dt><a href="#updateWorkout">updateWorkout</a></dt>
-<dd><p>Update an existing workout entry - e.g. correcting the plan with what was actually done.</p>
-</dd>
-<dt><a href="#addExercise">addExercise</a></dt>
-<dd><p>Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give). It&#39;s marked <code>custom</code>:
-its name is the person&#39;s own text, so a plan request leaves it out (see planRequest).</p>
-</dd>
 <dt><a href="#exercise">exercise</a> ⇒ <code>function</code></dt>
 <dd><p>A value that is the _id of the exercise with this name, once it&#39;s inserted: exercises&#39; ids are generated on insert
 (json-fs-query&#39;s <code>auto</code> replaces any _id given), so rows refer to them through this.</p>
@@ -181,102 +171,8 @@ which changes with every workout logged.</p>
 from its record files, so a schema change reaches the tests, then migrated), holding only the given rows. Configures
 json-fs-query to use it.</p>
 </dd>
-<dt><a href="#createReads">createReads</a> ⇒ <code>Object</code></dt>
-<dd><p>The app&#39;s reads, given the json-fs-query <code>query</code> and <code>quote</code> to run them with: Node&#39;s (workoutQueries.js, for the
-API server and the tests) or the browser build&#39;s (browserReads.js, for the page, which reads database/ from its own
-origin over fetch()). Reads need no server; only writes do.</p>
-</dd>
-<dt><a href="#numberValue">numberValue</a> ⇒ <code>number</code> | <code>null</code> | <code>undefined</code></dt>
-<dd><p>A number as a query value. Anything else is refused, since text here would become part of the query.</p>
-</dd>
-<dt><a href="#musclePriority">musclePriority</a></dt>
-<dd><p>Rank muscles by how much they need attention right now, from a real read of the database: every muscle (including
-ones never worked at all), and every workout row with the muscles its exercise works.</p>
-<p>Work is counted in weighted sets: a workout row&#39;s sets times the muscle&#39;s share of the exercise (rank / 100), so 3
-sets of bench press give the mid and lower chest 3 and the front deltoid 1.5. A muscle counts as worked on a day
-with at least WORKED_DAY_SETS weighted sets. It needs priority when it has recovered (RECOVERY_DAYS since it was
-last worked, or never worked) and is still short of the weekly target in the last 7 days. Muscles needing priority
-sort first, the biggest shortfall first, then the longest since worked.</p>
-<p>A muscle split into regions (Pectorals: upper chest, mid and lower chest) is ranked by its regions, since exercises
-link to those: the muscle itself isn&#39;t listed, and each region&#39;s name starts with the muscle&#39;s (<code>group</code> is the
-muscle&#39;s name, for grouping).</p>
-</dd>
 <dt><a href="#addActivities">addActivities</a> ⇒ <code>Promise.&lt;string&gt;</code></dt>
 <dd><p>Store the activities that aren&#39;t stored yet, then repack the database (WP-81). Used by the import scripts.</p>
-</dd>
-<dt><a href="#workout">workout</a> ⇒ <code>DomItem</code></dt>
-<dd><p>Generates a table for a workout plan.</p>
-</dd>
-<dt><a href="#formatPlannedDay">formatPlannedDay</a> ⇒ <code>string</code></dt>
-<dd><p>A planned day&#39;s heading: &quot;Monday 2026-12-14, week 2 (lighter)&quot;.</p>
-</dd>
-<dt><a href="#formatPlannedExercise">formatPlannedExercise</a> ⇒ <code>string</code></dt>
-<dd><p>One planned exercise in a line, its weight in the viewer&#39;s unit and, when the equipment&#39;s unit differs, as planned
-in brackets: &quot;Bench Press: 3x5 at 65.8 kg (145 lbs)&quot;. With no weight: &quot;Pull-ups: 2x8&quot;.</p>
-</dd>
-<dt><a href="#plannedDays">plannedDays</a> ⇒ <code>DomItem</code></dt>
-<dd><p>The next planned days of the saved plan, each a heading and its exercises in order.</p>
-</dd>
-<dt><a href="#musclePriorityList">musclePriorityList</a> ⇒ <code>Object.&lt;DomItem&gt;</code></dt>
-<dd><p>Generates a table ranking muscles by how much they need attention right now.</p>
-</dd>
-<dt><a href="#logWorkoutForm">logWorkoutForm</a> ⇒ <code>Object</code></dt>
-<dd><p>Builds the log-workout form&#39;s DOM structure. No event wiring here - see exercisePicker.js&#39;s
-own note on why that has to happen after this is attached into the real document and rendered.
-The weight is entered in the unit the equipment shows (the unit picker starts on the exercise&#39;s last unit).</p>
-</dd>
-<dt><a href="#readFormValues">readFormValues</a></dt>
-<dd><p>Reads the form&#39;s current field values, independent of which button triggered it. A hold&#39;s time (&#39;0:45&#39;, &#39;45s&#39;)
-becomes seconds.</p>
-</dd>
-<dt><a href="#wireLogWorkoutFormEvents">wireLogWorkoutFormEvents</a></dt>
-<dd><p>Wires the form&#39;s submit and update buttons - see logWorkoutForm&#39;s own note on timing.</p>
-</dd>
-<dt><a href="#formatLastSession">formatLastSession</a> ⇒ <code>string</code></dt>
-<dd><p>A session in one line, its weight in the viewer&#39;s unit and, when the equipment&#39;s unit differs, the weight as
-entered in brackets: &quot;Last time: 81.6 kg (180 lbs), 3x10 on 2024-06-05&quot;. A hold shows its time instead.</p>
-</dd>
-<dt><a href="#lastSessionDisplay">lastSessionDisplay</a> ⇒ <code>DomItem</code></dt>
-<dd></dd>
-<dt><a href="#exercisePicker">exercisePicker</a> ⇒ <code>Object</code></dt>
-<dd><p>Builds the muscle -&gt; exercise picker&#39;s DOM structure. No event wiring here - fullAddEventListener
-needs a complete parentItem chain up to the real document root (it throws otherwise), which a
-freshly-built, not-yet-attached DomItem doesn&#39;t have yet. Call wireExercisePickerEvents once this
-is attached into the real document and rendered.</p>
-</dd>
-<dt><a href="#wireExercisePickerEvents">wireExercisePickerEvents</a></dt>
-<dd><p>Wires the picker&#39;s change events, once it&#39;s attached into the real document and rendered -
-see exercisePicker&#39;s own note on why this can&#39;t happen at construction time.</p>
-</dd>
-<dt><a href="#detail">detail</a> ⇒ <code>DomItem</code></dt>
-<dd><p>Generates a menu with the provided index as the currently selected item.</p>
-</dd>
-<dt><a href="#addExerciseForm">addExerciseForm</a> ⇒ <code>Object</code></dt>
-<dd><p>Builds the add-exercise form&#39;s DOM structure. No event wiring here - see exercisePicker.js&#39;s
-own note on why that has to happen after this is attached into the real document and rendered.
-Primary and secondary are two separate multi-selects (rather than one picker with a per-muscle
-rank) - a real exercise&#39;s muscles split cleanly into those two buckets, and a plain multi-select
-needs no dynamic add/remove row UI to support picking several of each.</p>
-</dd>
-<dt><a href="#wireAddExerciseFormEvents">wireAddExerciseFormEvents</a></dt>
-<dd><p>Wires the form&#39;s submit button - see addExerciseForm&#39;s own note on timing.</p>
-</dd>
-<dt><a href="#responsiveTable">responsiveTable</a> ⇒ <code>Object.&lt;DomItem&gt;</code></dt>
-<dd><p>Generates a menu with the provided index as the currently selected item.</p>
-</dd>
-</dl>
-
-## Functions
-
-<dl>
-<dt><a href="#weightAssignments">weightAssignments(weight, unit, [clear])</a> ⇒ <code>Array.&lt;string&gt;</code></dt>
-<dd><p>A weight as query assignments: the amount as decimal text (json-fs-query has no decimal type) and its unit. An
-empty or missing amount assigns nothing, unless <code>clear</code> is set (an update clearing the weight).</p>
-</dd>
-<dt><a href="#dayNumber">dayNumber(date)</a></dt>
-<dd><p>A &#39;YYYY-MM-DD&#39; date as a whole day number, so two dates are compared as calendar days, never as moments: a
-workout&#39;s date has no time of day, and new Date(&#39;YYYY-MM-DD&#39;) is midnight UTC, which in the evening west of UTC
-is already more than a day before the local &quot;now&quot; (21:30 in Toronto counted yesterday&#39;s workout as 2 days ago).</p>
 </dd>
 </dl>
 
@@ -285,7 +181,7 @@ is already more than a day before the local &quot;now&quot; (21:30 in Toronto co
 ## savePlan
 Saving an accepted plan: the plan's weeks become dated rows in planned_workouts, one per exercise, under one row in
 plans. Only a plan that passed every check is saved (generatePlan's status 'ok'); a newer plan replaces the active
-one, so the page always shows a single plan.
+one, so there's always a single plan.
 
 
 * [savePlan](#module_savePlan)
@@ -428,12 +324,10 @@ each case is a real model call (about $1 and a few minutes at high effort).
 
 * [planEvals](#module_planEvals)
     * _static_
-        * [.PRICES](#module_planEvals.PRICES)
         * [.EVAL_CASES](#module_planEvals.EVAL_CASES) : <code>Array.&lt;EvalCase&gt;</code>
         * [.goalFor](#module_planEvals.goalFor) ⇒ <code>Goal</code>
         * [.previewCase](#module_planEvals.previewCase) ⇒ <code>Object</code>
         * [.runEvalCase](#module_planEvals.runEvalCase) ⇒ <code>Promise.&lt;EvalRecord&gt;</code>
-        * [.usageCost](#module_planEvals.usageCost) ⇒ <code>number</code> \| <code>null</code>
         * [.gradeRecord](#module_planEvals.gradeRecord) ⇒ <code>EvalGrade</code>
         * [.summarize](#module_planEvals.summarize) ⇒ <code>Object</code>
         * [.formatGrades](#module_planEvals.formatGrades) ⇒ <code>string</code>
@@ -445,13 +339,6 @@ each case is a real model call (about $1 and a few minutes at high effort).
         * [~EvalRecord](#module_planEvals..EvalRecord) : <code>Object</code>
         * [~EvalGrade](#module_planEvals..EvalGrade) : <code>Object</code>
 
-<a name="module_planEvals.PRICES"></a>
-
-### planEvals.PRICES
-Dollars per million tokens, by model: input, output, cache writes (5-minute cache, 1.25x input) and cache reads.
-From Anthropic's price list, 2026-12. Opus 4.8 is here because the refusal fallback can answer with it.
-
-**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
 <a name="module_planEvals.EVAL_CASES"></a>
 
 ### planEvals.EVAL\_CASES : <code>Array.&lt;EvalCase&gt;</code>
@@ -507,19 +394,6 @@ Runs one case through the real generator.
 | [options.fallback] | <code>Object</code> | asked when the model gives no passing plan |
 | [options.effort] | <code>string</code> | recorded with the run, for comparing runs |
 | [options.today] | <code>Date</code> |  |
-
-<a name="module_planEvals.usageCost"></a>
-
-### planEvals.usageCost ⇒ <code>number</code> \| <code>null</code>
-What one model reply cost in dollars, or null for a model with no price here.
-
-**Kind**: static constant of [<code>planEvals</code>](#module_planEvals)  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| usage | <code>Object</code> | the API's usage: input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens |
-| model | <code>string</code> |  |
-| [batch] | <code>boolean</code> | through the Message Batches API: every token at half price |
 
 <a name="module_planEvals.gradeRecord"></a>
 
@@ -1596,51 +1470,6 @@ evals count weeks from a Monday, and savePlan dates the days from it.
 | [goal.startDate] | <code>string</code> | the plan starts on the Monday on or after it. One that isn't a date, or is in the past,   stays as it is: checkGoal says so. |
 | today | <code>Date</code> | without a start date, the plan starts on the Monday after it |
 
-<a name="logWorkout"></a>
-
-## logWorkout
-Log a new workout entry. The weight is stored as entered, in the unit the equipment shows.
-
-**Kind**: global constant  
-
-| Param | Description |
-| --- | --- |
-| exerciseId |  |
-| weight | the amount, e.g. 67.5 (optional: bodyweight and holds have none) |
-| unit | 'kg' or 'lbs' |
-| seconds | a timed hold's length (optional) |
-| sets |  |
-| reps |  |
-| note |  |
-| date | defaults to today (the local date, see localDate), in the same 'YYYY-MM-DD' shape the rest of the data uses |
-| order | where this entry falls among others logged the same day (defaults to first) |
-
-<a name="updateWorkout"></a>
-
-## updateWorkout
-Update an existing workout entry - e.g. correcting the plan with what was actually done.
-
-**Kind**: global constant  
-
-| Param | Description |
-| --- | --- |
-| workoutId |  |
-| changes | any subset of weight (with unit)/seconds/sets/reps/note to change; an empty weight clears it |
-
-<a name="addExercise"></a>
-
-## addExercise
-Add a new exercise, with the muscles it works (primary/secondary, by whatever rank you give). It's marked `custom`:
-its name is the person's own text, so a plan request leaves it out (see planRequest).
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| name |  |  |
-| description |  |  |
-| muscleAssignments | <code>Array.&lt;{muscleId: number, rank: number}&gt;</code> | one row per muscle this exercise works |
-
 <a name="exercise"></a>
 
 ## exercise ⇒ <code>function</code>
@@ -1688,122 +1517,6 @@ json-fs-query to use it.
 | [rows] | <code>Object.&lt;string, Array.&lt;Object&gt;&gt;</code> | <code>seedRows</code> | The rows to insert, by record, in an order that keeps the foreign keys valid. |
 | [source] | <code>string</code> | <code>&quot;&#x27;database/&#x27;&quot;</code> | The real database whose schema is copied. |
 
-<a name="createReads"></a>
-
-## createReads ⇒ <code>Object</code>
-The app's reads, given the json-fs-query `query` and `quote` to run them with: Node's (workoutQueries.js, for the
-API server and the tests) or the browser build's (browserReads.js, for the page, which reads database/ from its own
-origin over fetch()). Reads need no server; only writes do.
-
-**Kind**: global constant  
-
-| Param | Type |
-| --- | --- |
-| jsonFsQuery | <code>Object</code> | 
-
-
-* [createReads](#createReads) ⇒ <code>Object</code>
-    * [~quoteId(id)](#createReads..quoteId) ⇒ <code>string</code> \| <code>undefined</code> \| <code>null</code>
-    * [~getMusclePriority(today)](#createReads..getMusclePriority)
-    * [~getExercisesForMuscle(muscleId)](#createReads..getExercisesForMuscle)
-    * [~getLastSession(exerciseId)](#createReads..getLastSession)
-    * [~getPlannedDays(from, [days])](#createReads..getPlannedDays) ⇒ <code>Promise.&lt;Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;&gt;</code>
-
-<a name="createReads..quoteId"></a>
-
-### createReads~quoteId(id) ⇒ <code>string</code> \| <code>undefined</code> \| <code>null</code>
-An id as a query value: quoted, since ids are strings and a generated one (a UUID such as
-'aca3a0b4-5539-...') reads as subtraction when it isn't. A missing id stays missing, so the query still fails on it.
-
-**Kind**: inner method of [<code>createReads</code>](#createReads)  
-
-| Param |
-| --- |
-| id | 
-
-<a name="createReads..getMusclePriority"></a>
-
-### createReads~getMusclePriority(today)
-Rank every muscle by how much it needs attention right now, from a real read of the database.
-
-**Kind**: inner method of [<code>createReads</code>](#createReads)  
-
-| Param | Description |
-| --- | --- |
-| today | injectable for testing; defaults to the real current time |
-
-<a name="createReads..getExercisesForMuscle"></a>
-
-### createReads~getExercisesForMuscle(muscleId)
-Every exercise linked to a given muscle, via exercise_muscle, the biggest share of the work first.
-
-**Kind**: inner method of [<code>createReads</code>](#createReads)  
-
-| Param |
-| --- |
-| muscleId | 
-
-<a name="createReads..getLastSession"></a>
-
-### createReads~getLastSession(exerciseId)
-The most recently logged workout for a given exercise, or null if it's never been logged.
-
-**Kind**: inner method of [<code>createReads</code>](#createReads)  
-
-| Param |
-| --- |
-| exerciseId | 
-
-<a name="createReads..getPlannedDays"></a>
-
-### createReads~getPlannedDays(from, [days]) ⇒ <code>Promise.&lt;Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;&gt;</code>
-The next days of the active plan, from a date on: each day's planned exercises in order, with their names.
-Empty when there is no saved plan.
-
-**Kind**: inner method of [<code>createReads</code>](#createReads)  
-
-| Param | Type | Default | Description |
-| --- | --- | --- | --- |
-| from | <code>string</code> |  | 'YYYY-MM-DD', usually today |
-| [days] | <code>number</code> | <code>2</code> | how many planned days to return |
-
-<a name="numberValue"></a>
-
-## numberValue ⇒ <code>number</code> \| <code>null</code> \| <code>undefined</code>
-A number as a query value. Anything else is refused, since text here would become part of the query.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| value | <code>number</code> \| <code>string</code> \| <code>null</code> \| <code>undefined</code> | a missing one stays missing, so a query that needs it still fails |
-| name | <code>string</code> | for the error |
-
-<a name="musclePriority"></a>
-
-## musclePriority
-Rank muscles by how much they need attention right now, from a real read of the database: every muscle (including
-ones never worked at all), and every workout row with the muscles its exercise works.
-
-Work is counted in weighted sets: a workout row's sets times the muscle's share of the exercise (rank / 100), so 3
-sets of bench press give the mid and lower chest 3 and the front deltoid 1.5. A muscle counts as worked on a day
-with at least WORKED_DAY_SETS weighted sets. It needs priority when it has recovered (RECOVERY_DAYS since it was
-last worked, or never worked) and is still short of the weekly target in the last 7 days. Muscles needing priority
-sort first, the biggest shortfall first, then the longest since worked.
-
-A muscle split into regions (Pectorals: upper chest, mid and lower chest) is ranked by its regions, since exercises
-link to those: the muscle itself isn't listed, and each region's name starts with the muscle's (`group` is the
-muscle's name, for grouping).
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| muscles |  | every row from `read muscles` |
-| workoutsWithMuscles |  | workout rows, each with `sets` (a row without it counts as 1 set) and a `.muscles` array: each muscle's `_id` and `rank` (0-100; a muscle without a rank counts as 100) |
-| today |  | injectable for testing; defaults to the real current time (only its local date counts). Workouts dated after it are ignored |
-| [options] | <code>Object</code> | weeklyTarget: weighted sets per muscle per week (default 10) |
-
 <a name="addActivities"></a>
 
 ## addActivities ⇒ <code>Promise.&lt;string&gt;</code>
@@ -1817,219 +1530,4 @@ Store the activities that aren't stored yet, then repack the database (WP-81). U
 | activities | <code>Array.&lt;Object&gt;</code> |  | from an export's reader in core/src/activities |
 | [options] | <code>Object</code> |  |  |
 | [options.dryRun] | <code>boolean</code> | <code>false</code> | change nothing, only tell what would be added |
-
-<a name="workout"></a>
-
-## workout ⇒ <code>DomItem</code>
-Generates a table for a workout plan.
-
-**Kind**: global constant  
-<a name="formatPlannedDay"></a>
-
-## formatPlannedDay ⇒ <code>string</code>
-A planned day's heading: "Monday 2026-12-14, week 2 (lighter)".
-
-**Kind**: global constant  
-
-| Param | Type |
-| --- | --- |
-| day | <code>Object</code> | 
-
-<a name="formatPlannedExercise"></a>
-
-## formatPlannedExercise ⇒ <code>string</code>
-One planned exercise in a line, its weight in the viewer's unit and, when the equipment's unit differs, as planned
-in brackets: "Bench Press: 3x5 at 65.8 kg (145 lbs)". With no weight: "Pull-ups: 2x8".
-
-**Kind**: global constant  
-
-| Param | Type | Default | Description |
-| --- | --- | --- | --- |
-| exercise | <code>Object</code> |  | a planned_workouts row with its exercise's name |
-| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
-
-<a name="plannedDays"></a>
-
-## plannedDays ⇒ <code>DomItem</code>
-The next planned days of the saved plan, each a heading and its exercises in order.
-
-**Kind**: global constant  
-
-| Param | Type | Default | Description |
-| --- | --- | --- | --- |
-| days | <code>Array.&lt;{date: string, week: number, kind: string, exercises: Array.&lt;Object&gt;}&gt;</code> |  | getPlannedDays()'s shape |
-| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
-
-<a name="musclePriorityList"></a>
-
-## musclePriorityList ⇒ <code>Object.&lt;DomItem&gt;</code>
-Generates a table ranking muscles by how much they need attention right now.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| priorityRows | <code>Array</code> | musclePriority()'s shape: [{ muscleId, name, daysSinceLastWorked, weeklySets, weeklyTarget, needsPriority }] |
-
-<a name="logWorkoutForm"></a>
-
-## logWorkoutForm ⇒ <code>Object</code>
-Builds the log-workout form's DOM structure. No event wiring here - see exercisePicker.js's
-own note on why that has to happen after this is attached into the real document and rendered.
-The weight is entered in the unit the equipment shows (the unit picker starts on the exercise's last unit).
-
-**Kind**: global constant  
-<a name="readFormValues"></a>
-
-## readFormValues
-Reads the form's current field values, independent of which button triggered it. A hold's time ('0:45', '45s')
-becomes seconds.
-
-**Kind**: global constant  
-
-| Param | Type |
-| --- | --- |
-| form | <code>Object</code> | 
-
-<a name="wireLogWorkoutFormEvents"></a>
-
-## wireLogWorkoutFormEvents
-Wires the form's submit and update buttons - see logWorkoutForm's own note on timing.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| form | <code>Object</code> |  |
-| onSubmit | <code>function</code> | ({ weight, unit, seconds, sets, reps, note, date }) => void, logs a brand new entry |
-| onUpdate | <code>function</code> | ({ weight, unit, seconds, sets, reps, note, date }) => void, corrects the most recently shown entry |
-
-<a name="formatLastSession"></a>
-
-## formatLastSession ⇒ <code>string</code>
-A session in one line, its weight in the viewer's unit and, when the equipment's unit differs, the weight as
-entered in brackets: "Last time: 81.6 kg (180 lbs), 3x10 on 2024-06-05". A hold shows its time instead.
-
-**Kind**: global constant  
-
-| Param | Type | Default | Description |
-| --- | --- | --- | --- |
-| session | <code>Object</code> \| <code>null</code> |  | getLastSession()'s shape, or null if never logged |
-| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
-
-<a name="lastSessionDisplay"></a>
-
-## lastSessionDisplay ⇒ <code>DomItem</code>
-**Kind**: global constant  
-
-| Param | Type | Default | Description |
-| --- | --- | --- | --- |
-| session | <code>Object</code> \| <code>null</code> |  | getLastSession()'s shape, or null if never logged |
-| [preferredUnit] | <code>string</code> | <code>&quot;&#x27;kg&#x27;&quot;</code> | 'kg' or 'lbs' |
-
-<a name="exercisePicker"></a>
-
-## exercisePicker ⇒ <code>Object</code>
-Builds the muscle -> exercise picker's DOM structure. No event wiring here - fullAddEventListener
-needs a complete parentItem chain up to the real document root (it throws otherwise), which a
-freshly-built, not-yet-attached DomItem doesn't have yet. Call wireExercisePickerEvents once this
-is attached into the real document and rendered.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| priorityRows | <code>Array</code> | musclePriority()'s shape, ordered by priority - becomes the muscle dropdown's options, top priority first |
-
-<a name="wireExercisePickerEvents"></a>
-
-## wireExercisePickerEvents
-Wires the picker's change events, once it's attached into the real document and rendered -
-see exercisePicker's own note on why this can't happen at construction time.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| picker | <code>Object</code> |  |
-| onMuscleChange | <code>function</code> | (muscleId: string) => void |
-| onExerciseChange | <code>function</code> | (exerciseId: string) => void |
-
-<a name="detail"></a>
-
-## detail ⇒ <code>DomItem</code>
-Generates a menu with the provided index as the currently selected item.
-
-**Kind**: global constant  
-
-| Param | Type |
-| --- | --- |
-| currentIndex | <code>number</code> | 
-
-<a name="addExerciseForm"></a>
-
-## addExerciseForm ⇒ <code>Object</code>
-Builds the add-exercise form's DOM structure. No event wiring here - see exercisePicker.js's
-own note on why that has to happen after this is attached into the real document and rendered.
-Primary and secondary are two separate multi-selects (rather than one picker with a per-muscle
-rank) - a real exercise's muscles split cleanly into those two buckets, and a plain multi-select
-needs no dynamic add/remove row UI to support picking several of each.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| muscles | <code>Array</code> | musclePriority()'s shape (every real muscle, not just priority ones) - becomes both selects' options |
-
-<a name="wireAddExerciseFormEvents"></a>
-
-## wireAddExerciseFormEvents
-Wires the form's submit button - see addExerciseForm's own note on timing.
-
-**Kind**: global constant  
-
-| Param | Type | Description |
-| --- | --- | --- |
-| form | <code>Object</code> |  |
-| onSubmit | <code>function</code> | ({ name, description, primaryMuscleIds, secondaryMuscleIds }) => void |
-
-<a name="responsiveTable"></a>
-
-## responsiveTable ⇒ <code>Object.&lt;DomItem&gt;</code>
-Generates a menu with the provided index as the currently selected item.
-
-**Kind**: global constant  
-
-| Param | Type |
-| --- | --- |
-| tableRows | <code>Array</code> | 
-| tableHeadings | <code>Array</code> | 
-| tableClass | <code>string</code> | 
-
-<a name="weightAssignments"></a>
-
-## weightAssignments(weight, unit, [clear]) ⇒ <code>Array.&lt;string&gt;</code>
-A weight as query assignments: the amount as decimal text (json-fs-query has no decimal type) and its unit. An
-empty or missing amount assigns nothing, unless `clear` is set (an update clearing the weight).
-
-**Kind**: global function  
-
-| Param | Type | Default |
-| --- | --- | --- |
-| weight | <code>number</code> \| <code>string</code> \| <code>undefined</code> |  | 
-| unit | <code>string</code> |  | 
-| [clear] | <code>boolean</code> | <code>false</code> | 
-
-<a name="dayNumber"></a>
-
-## dayNumber(date)
-A 'YYYY-MM-DD' date as a whole day number, so two dates are compared as calendar days, never as moments: a
-workout's date has no time of day, and new Date('YYYY-MM-DD') is midnight UTC, which in the evening west of UTC
-is already more than a day before the local "now" (21:30 in Toronto counted yesterday's workout as 2 days ago).
-
-**Kind**: global function  
-
-| Param |
-| --- |
-| date | 
 

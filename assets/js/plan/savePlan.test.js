@@ -4,11 +4,17 @@
 import { setUp } from 'test-filesystem'
 import { configure, query, quote } from '../data/index.js'
 import { createTestDatabase, exercise } from '../data/testDatabase.js'
-import { createReads } from '../data/reads.js'
+import { plannedDays } from '#core/plan/plannedDays.ts'
 import { dayDate, planRows, savePlan } from './savePlan.js'
 
 const databasePath = 'save-plan-test-database/'
 setUp.setDefaults(databasePath)
+
+/** The planned days as the app reads them. */
+const getPlannedDays = async (from, days = 2) => {
+  const [[plans], [workouts], [exercises]] = await Promise.all(['plans', 'planned_workouts', 'exercises'].map(record => query(`read ${record}`)))
+  return plannedDays(plans, workouts, exercises, from).slice(0, days)
+}
 
 const schedule = [
   { week: 1, startDate: '2026-12-14', phase: 'bulk', kind: 'build' },
@@ -90,14 +96,13 @@ describe('savePlan', () => {
     const [workouts] = await query('read workouts')
     expect(workouts).toHaveLength(6)
 
-    const { getPlannedDays } = createReads({ query, quote })
     const days = await getPlannedDays('2026-12-15')
     expect(days.map(day => [day.date, day.kind, day.exercises.map(each => each.name)])).toEqual([
       ['2026-12-17', 'build', ['Bench Press']],
       ['2026-12-21', 'test', ['Bench Press']]
     ])
-    expect((await getPlannedDays('2026-12-01', 1))[0].exercises.map(each => [each.name, each.weight, each.order]))
-      .toEqual([['Bench Press', '185', 0], ['Squat', undefined, 1]])
+    expect((await getPlannedDays('2026-12-01', 1))[0].exercises.map(each => [each.name, each.weight]))
+      .toEqual([['Bench Press', '185'], ['Squat', undefined]])
   })
 
   test('a new plan replaces the active one, and only the active plan is read', async () => {
@@ -111,13 +116,13 @@ describe('savePlan', () => {
 
     const [plans] = await query('read plans')
     expect(plans.map(plan => plan.status).sort()).toEqual(['active', 'replaced'])
-    const days = await createReads({ query, quote }).getPlannedDays('2026-12-01', 1)
+    const days = await getPlannedDays('2026-12-01', 1)
     expect(days[0].date).toBe('2027-01-04')
     expect(days[0].exercises[0].name).toBe('Squat')
   })
 
   test('no saved plan reads as no planned days', async () => {
     configure({ databasePath })
-    expect(await createReads({ query, quote }).getPlannedDays('2026-12-01')).toEqual([])
+    expect(await getPlannedDays('2026-12-01')).toEqual([])
   })
 })
