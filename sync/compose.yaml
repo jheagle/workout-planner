@@ -38,7 +38,9 @@ services:
   # Makes the tables and the server's own sign-in, then stops. The only one here with the owner's password
   setup:
     <<: *locked
-    build: .
+    build:
+      context: ..
+      dockerfile: sync/Dockerfile
     image: workout-planner-sync
     restart: "no"
     command: ["node", "src/database/setUp.ts"]

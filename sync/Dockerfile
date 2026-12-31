@@ -1,10 +1,13 @@
 # The sync server (README.md, "Running it"). Node runs the TypeScript as it is, so there's nothing to build.
+# Built from the repo's root (compose.yaml), since it shares code with the app in core/
 FROM node:24.21.0-slim
 
-WORKDIR /app
-COPY package.json package-lock.json .npmrc ./
+WORKDIR /app/sync
+COPY sync/package.json sync/package-lock.json sync/.npmrc ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
-COPY src ./src
+COPY core/package.json /app/core/
+COPY core/src /app/core/src
+COPY sync/src ./src
 
 ENV NODE_ENV=production
 USER node

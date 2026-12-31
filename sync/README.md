@@ -28,19 +28,37 @@ can run as a test for people we list. It has no email service (HOST-4), and real
 | `GET /session` | `{ "email" }` of who is signed in on this device, or null |
 | `DELETE /session` | Signs this device out |
 | `DELETE /session/others` | Signs all the account's other devices out, for a lost phone. What's on them stays there |
+| `POST /plans` | `{ "request" }`, as core's `planRequest` makes it. Starts on a plan and answers at once: `{ "status": "working", "id", "round" }` |
+| `GET /plans` | Where it is: `"none"`, `"working"`, `"made"` with the `"plan"`, or `"failed"` with a `"reason"` |
+| `POST /plans/errors` | `{ "id", "round", "errors": [{ "path", "message" }] }`: what the phone's checks found wrong. A better one is made |
+| `DELETE /plans?id=<id>` | Forgets it: the phone has it, or doesn't want it any more |
 | `DELETE /account` | Deletes the account and everything kept for it, and signs all its devices out |
 
 An error is `{ "error": <reason> }`: 400 for a wrong request, 401 without a sign-in, 409 for a gap in a device's numbers, a
-different entry under a stored one, a second key, a passphrase without a recovery key, or a passkey too many, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`).
+different entry under a stored one, a second key, a passphrase without a recovery key, or a passkey too many, 413 for too much (`src/entries/limits.ts`), 429 for too often (`src/signIn/limits.ts`), or for too many plans, then with `"until"`, when the next one can be.
 
 ## What the server can see
 
 Each account's email address. Which account an entry belongs to, which device wrote it (a random id), its number, its size and when it arrived. Also
 when each device signed in, and about which day it was last used, when each passkey was made and last used, and what its plans cost and when the last ones were made. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
 
-## What plans may cost
+## Plans
 
-For the AI planner (WP-56). Nothing uses it yet. The caps are in `src/planner/caps.ts`: US$3 an account and US$10 for everyone in a calendar month, and two plans in ten days.
+The AI planner's part on the server (WP-56, `src/planner`). **It's off:** `startServer` gives the server no planner, so there's no
+`/plans` until the model and a way out to it are there.
+
+- A plan request can be read here, unlike everything else. It's kept in memory only, until the phone has the plan and says so,
+  or an hour after it was made. Never on disk, and never in a log: a failure is one word.
+- Only the app's own fields get through (`readPlanRequest`), so a sign-in can't use our key for other questions.
+- A plan takes minutes, so it's made after the answer. The phone can close and ask later.
+- The checks run on the phone, which knows the real names. The model gets one more try with what's wrong, then the next model
+  starts fresh with two. After that there's no plan, and it doesn't count.
+- When someone stops a plan halfway, the model still finishes: what it cost can't be known otherwise. The answer is dropped.
+- A restart loses what's being made. The phone then hears `"none"`.
+
+### What plans may cost
+
+The caps are in `src/planner/caps.ts`: US$3 an account and US$10 for everyone in a calendar month, and two plans in ten days.
 
 - Before a request goes out, the most it can cost is put aside (`reserveCost`), or it's refused. After the reply, the real cost
   takes its place (`settleCost`). When the server stops halfway, or the cost isn't known, all of it stays counted.
