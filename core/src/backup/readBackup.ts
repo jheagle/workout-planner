@@ -1,6 +1,7 @@
 import type { Row } from '../changes/types.ts'
 import { parseDate } from '../dates/parseDate.ts'
 import type { DateString } from '../dates/types.ts'
+import { isMadePlan } from '../madePlan/isMadePlan.ts'
 import { isPlanAnswers } from '../planAnswers/isPlanAnswers.ts'
 import { isId } from '../records/isId.ts'
 import { workoutTypes } from '../records/workoutTypes.ts'
@@ -39,7 +40,8 @@ const CHECKS: Record<string, (row: Record<string, unknown>) => boolean> = {
   planned_workouts: row => isId(row.plan_id) && isId(row.exercise_id) && isDate(row.date) && typeof row.kind === 'string' &&
     [row.week, row.sets, row.reps, row.order].every(value => value !== undefined && isCount(value)) && isAmount(row.weight) && isMissingOr(isUnit)(row.unit),
   machine_changes: row => isId(row.exercise_id) && isDate(row.date),
-  plan_answers: isPlanAnswers
+  plan_answers: isPlanAnswers,
+  made_plans: isMadePlan
 }
 
 const parse = (text: string): unknown => {

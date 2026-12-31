@@ -34,7 +34,14 @@ test.each([
   ['plans', { created: '2026-12-08', status: 'active' }, { status: undefined }],
   ['planned_workouts', { plan_id: id('b'), exercise_id: id('a'), date: '2026-12-28', week: 3, kind: 'build', sets: 3, reps: 5, order: 1 }, { sets: undefined }],
   ['machine_changes', { exercise_id: id('a'), date: '2026-08-15' }, { date: 'August' }],
-  ['plan_answers', { trainingDays: [1, 4], sessionMinutes: 60 }, { trainingDays: [8] }]
+  ['plan_answers', { trainingDays: [1, 4], sessionMinutes: 60 }, { trainingDays: [8] }],
+  ['made_plans', {
+    plan: { summary: '', weeks: [{ week: 1, days: [] }] },
+    goal: { exerciseId: id('a'), weight: { amount: 80, unit: 'kg' }, reps: 5, weeks: 4 },
+    schedule: [{ week: 1, startDate: '2026-12-31', kind: 'build' }],
+    made: '2026-12-30',
+    madeFrom: 'abc'
+  }, { schedule: [] }]
 ])('checks the records of %s', (table, values, wrong) => {
   const row = { _id: id('1'), ...values } as Row
   expect(readBackup(makeBackup({ [table]: [row] }, now))).toEqual({ [table]: [row] })

@@ -15,7 +15,8 @@ const NAMES: Record<string, TextKey> = {
   plans: 'data.plans',
   planned_workouts: 'data.plannedWorkouts',
   machine_changes: 'data.machineChanges',
-  plan_answers: 'data.planAnswers'
+  plan_answers: 'data.planAnswers',
+  made_plans: 'data.madePlans'
 }
 
 const describe = ({ table, count, from, to }: TableSummary): string => {
