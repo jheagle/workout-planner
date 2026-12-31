@@ -18,7 +18,7 @@ export const plannedDays = (plans: Plan[], plannedWorkouts: PlannedWorkout[], ex
     .filter(({ plan_id, date }) => plan_id === plan._id && date >= from)
     .toSorted((a, b) => a.date.localeCompare(b.date) || a.order - b.order)
   for (const { date, week, kind, exercise_id, sets, reps, weight, unit } of rows) {
-    const day = days.get(date) ?? { date, week, kind, exercises: [] }
+    const day = days.get(date) ?? { date, week, kind, exercises: [], ...(plan.is_example ? { isExample: true } : {}) }
     day.exercises.push({
       exercise_id,
       name: names.get(exercise_id) ?? 'Unknown exercise', sets, reps, ...(weight === undefined ? {} : { weight }), ...(unit === undefined ? {} : { unit })

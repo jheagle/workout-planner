@@ -27,13 +27,13 @@ describe('NextWorkouts', () => {
   })
 
   test('renders Loading before getting workouts', () => {
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(screen.getByRole('paragraph')).toHaveTextContent('Loading...')
   })
 
   test('renders with no planned workouts', async () => {
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(await screen.findByText(/Planning your own weeks/)).toHaveTextContent('Coming later')
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
@@ -48,7 +48,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     // The days arrive after the first render, from the read
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
@@ -84,7 +84,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Next planned workouts')
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByRole('list')).toBeInTheDocument()
@@ -98,7 +98,7 @@ describe('NextWorkouts', () => {
       date: '2024-06-01', week: 1, kind: 'build', focus: ['legs', 'glutes'],
       exercises: names.map((name, index) => ({ exercise_id: `${String(index)}1111111-1111-4111-8111-111111111111`, name, sets: 3, reps: 5 }))
     }])
-    const { container } = render(<NextWorkouts onStart={vi.fn()} />)
+    const { container } = render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(await screen.findByText('Legs and glutes')).toHaveProperty('parentElement.textContent', 'Legs and glutes, 4 exercises, 12 sets')
     expect(screen.getByText('Squat, Deadlift, Leg press')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent('Saturday 2024-06-01, week 1 (build)')
     expect(screen.getByText('Squat').closest('li')).toHaveTextContent('Squat 3x5 at 220.5 lbs (100 kg)')
     expect(screen.getByText('Bench Press').closest('li')).toHaveTextContent('Bench Press 3x5 at 176.4 lbs (80 kg)')
@@ -150,7 +150,7 @@ describe('NextWorkouts', () => {
     savePlannedDays(dates.map(date => ({ date, week: 3, kind: 'build', exercises: [{ exercise_id: '11111111-1111-4111-8111-111111111111', name: 'Squat', sets: 3, reps: 5 }] })))
     const onStart = vi.fn()
     const user = userEvent.setup()
-    render(<NextWorkouts onStart={onStart} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={onStart} />)
     expect(await screen.findAllByRole('heading', { level: 3 })).toHaveLength(2)
 
     await user.click(screen.getByRole('button', { name: 'Show more days' }))
@@ -168,7 +168,7 @@ describe('NextWorkouts', () => {
 
   test('two days or fewer have no button for more', async () => {
     savePlannedDays([{ date: '2026-12-28', week: 3, kind: 'build' }, { date: '2026-12-31', week: 3, kind: 'build' }])
-    render(<NextWorkouts onStart={vi.fn()} />)
+    render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     await screen.findAllByRole('heading', { level: 3 })
     expect(screen.queryByRole('button', { name: 'Show more days' })).not.toBeInTheDocument()
   })
@@ -202,7 +202,7 @@ describe('NextWorkouts', () => {
       }
     ]
     savePlannedDays(plannedDays)
-    const { container } = render(<NextWorkouts onStart={vi.fn()} />)
+    const { container } = render(<NextWorkouts onPlanned={vi.fn()} onStart={vi.fn()} />)
     await screen.findByRole('heading', { level: 3 })
     const results = await axe(container)
     expect(results).toHaveNoViolations()

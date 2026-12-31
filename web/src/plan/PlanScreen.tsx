@@ -8,14 +8,16 @@ type PlanScreenProps = {
   /** A new number reads the user's data again, after it changed. */
   version: number,
   /** Do a planned day now. */
-  onStart: (day: DateString) => void
+  onStart: (day: DateString) => void,
+  /** They have another plan now. */
+  onPlanned: () => void
 }
 
 /** What to train next: the planned workouts first, or the muscles that are ready when nothing is planned. */
-export default function PlanScreen({ version, onStart }: PlanScreenProps): ReactNode {
+export default function PlanScreen({ version, onStart, onPlanned }: PlanScreenProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<number>()
   // With keys, changing the order moves them and doesn't read everything again
-  const workouts = <NextWorkouts key="workouts" version={version} onStart={onStart} onLoaded={setPlannedDays} />
+  const workouts = <NextWorkouts key="workouts" version={version} onStart={onStart} onPlanned={onPlanned} onLoaded={setPlannedDays} />
   const muscles = <RestedMuscles key="muscles" version={version} />
   return plannedDays === 0 ? [muscles, workouts] : [workouts, muscles]
 }

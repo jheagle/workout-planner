@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { localDate } from '../../../core/src/dates/localDate'
+import type { DateString } from '../../../core/src/dates/types'
 import { openQuestion, QUESTIONS } from '../../../core/src/planAnswers/openQuestion'
 import type { Question } from '../../../core/src/planAnswers/openQuestion'
 import type { PlanAnswers } from '../../../core/src/planAnswers/types'
@@ -52,10 +53,14 @@ function Start({ isAgain, isFocused, onStart }: StartProps): ReactNode {
   </div>
 }
 
-/** The questions before a first plan, and having it made. They can stop at any of them and go on later. */
-export default function PlanQuestions({ version }: {
+/** The questions before a plan, having it made, and using it. They can stop at any of them and go on later. */
+export default function PlanQuestions({ version, plannedUntil, onUsed }: {
   /** A new number reads the user's data again, after it changed. */
-  version: number
+  version: number,
+  /** The last day of the plan they have now, if there is one. */
+  plannedUntil?: DateString | undefined,
+  /** The plan that was made is the one they have now. */
+  onUsed: () => void
 }): ReactNode {
   const [data, setData] = useState<QuestionData>()
   const [failed, setFailed] = useState(false)
@@ -109,7 +114,7 @@ export default function PlanQuestions({ version }: {
 
   if (isMaking) return <MakingPlan onStop={stop} />
   if (madePlan && !isBack) {
-    return <MadePlanCard madePlan={madePlan} exercises={data.exercises} wanted={answers.goal} isFocused={wasAsked} onBack={() => {
+    return <MadePlanCard madePlan={madePlan} exercises={data.exercises} wanted={answers.goal} isFocused={wasAsked} plannedUntil={plannedUntil} onUsed={onUsed} onBack={() => {
       setWasAsked(true)
       setIsBack(true)
     }} />

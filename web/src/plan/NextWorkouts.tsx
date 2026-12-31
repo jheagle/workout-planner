@@ -54,14 +54,19 @@ type NextWorkoutsProps = {
   version?: number,
   /** Do this planned day now. */
   onStart: (day: DateString) => void,
+  /** They have another plan now, so it has to be read again. */
+  onPlanned: () => void,
   /** Called with how many days are planned, each time they're read. Keep it the same function: a new one reads them again. */
   onLoaded?: ((days: number) => void) | undefined
 }
 
-function PlannedDayList({ version = 0, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
+function PlannedDayList({ version = 0, onStart, onPlanned, onLoaded }: NextWorkoutsProps): ReactNode {
   const [plannedDays, setPlannedDays] = useState<PlannedDay[]>([])
   const [shown, setShown] = useState(FIRST_DAYS)
   const list = useRef<HTMLDivElement>(null)
+  /** A plan was used just now, and isn't read yet. */
+  const isUsed = useRef(false)
+  const [isReplanning, setIsReplanning] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -101,6 +106,13 @@ function PlannedDayList({ version = 0, onStart, onLoaded }: NextWorkoutsProps): 
     if (shown > FIRST_DAYS) list.current?.querySelectorAll('h3')[shown - MORE_DAYS]?.focus()
   }, [shown])
 
+  // The questions are gone once a plan is used, so the focus goes to its first day
+  useEffect(() => {
+    if (!isUsed.current || plannedDays.length === 0) return
+    isUsed.current = false
+    list.current?.querySelector('h3')?.focus()
+  }, [plannedDays])
+
   if (loading) {
     return <p>{t('plan.loading')}</p>
   }
@@ -112,6 +124,12 @@ function PlannedDayList({ version = 0, onStart, onLoaded }: NextWorkoutsProps): 
   }
 
   const preferredUnit = readPreferredUnit()
+  const questions = <PlanQuestions version={version} plannedUntil={plannedDays.at(-1)?.date} onUsed={() => {
+    isUsed.current = true
+    setIsReplanning(false)
+    setShown(FIRST_DAYS)
+    onPlanned()
+  }} />
 
   return plannedDays.length
     ? <div ref={list} className="grid gap-4">{plannedDays.slice(0, shown).map(
@@ -134,16 +152,23 @@ function PlannedDayList({ version = 0, onStart, onLoaded }: NextWorkoutsProps): 
         className="button-quiet -ms-3 justify-self-start"
         onClick={() => { setShown(shown + MORE_DAYS) }}
       >{t('plan.moreDays')}</button>}
+      {serverAddress() && <button
+        type="button"
+        className="button-quiet -ms-3 justify-self-start"
+        aria-expanded={isReplanning}
+        onClick={() => { setIsReplanning(!isReplanning) }}
+      >{t('plan.new')}</button>}
+      {isReplanning && questions}
     </div>
     // The planner needs the server, so a build without one can't make a plan (WP-56)
-    : serverAddress() ? <PlanQuestions version={version} /> : <PlanningLater />
+    : serverAddress() ? questions : <PlanningLater />
 }
 
 /** The next days of the user's plan. */
-export default function NextWorkouts({ version = 0, onStart, onLoaded }: NextWorkoutsProps): ReactNode {
+export default function NextWorkouts({ version = 0, onStart, onPlanned, onLoaded }: NextWorkoutsProps): ReactNode {
   // Consider flag for subscribed (canUsePlans)
   return <section className="grid gap-4">
     <h2 className="text-xl font-semibold">{t('plan.next')}</h2>
-    <PlannedDayList version={version} onStart={onStart} onLoaded={onLoaded} />
+    <PlannedDayList version={version} onStart={onStart} onPlanned={onPlanned} onLoaded={onLoaded} />
   </section>
 }
