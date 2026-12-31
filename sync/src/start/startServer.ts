@@ -3,6 +3,7 @@ import { createSyncServer } from '../http/createSyncServer.ts'
 import { mailToFolder } from '../mail/mailToFolder.ts'
 import { onlyTo } from '../mail/onlyTo.ts'
 import { checkRole } from './checkRole.ts'
+import { clearEveryHour } from './clearEveryHour.ts'
 import type { Settings } from './readSettings.ts'
 
 /**
@@ -21,7 +22,9 @@ export const startServer = async ({ app, port, mailFolder, testers }: Settings):
     server.once('error', reject)
     server.listen(port, resolve)
   })
+  const stopClearing = clearEveryHour(pool)
   return async () => {
+    stopClearing()
     await new Promise(resolve => { server.close(resolve) })
     await pool.end()
   }

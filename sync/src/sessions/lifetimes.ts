@@ -1,4 +1,4 @@
-/** How long a sign-in lasts, in days, or in hours for one on a shared computer. */
+/** How long a sign-in lasts, in days, or in hours for one on a shared computer. clear_old_sign_ins in schema.sql has them too. */
 export const lifetimes = {
   /** Without being used. */
   unused: 30,
