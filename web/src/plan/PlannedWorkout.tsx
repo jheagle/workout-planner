@@ -39,12 +39,14 @@ type PlannedWorkoutProps = {
   onAllSets: (exercise: ExerciseToDo) => Promise<void>,
   /** Take back its last set. */
   onUndo: (exercise: ExerciseToDo) => Promise<void>,
+  /** Say how many reps were in reserve in its last set. */
+  onRate: (exercise: ExerciseToDo, rir: number | undefined) => Promise<void>,
   /** The form to log a set another way, or another one in its place. It calls close once that's saved. */
   form: (exercise: ExerciseToDo, close: () => void) => ReactNode
 }
 
 /** A planned day, or a past one to do again, as a list to tick off while training, set by set. Nothing is logged until it's ticked, or saved from the form. */
-export default function PlannedWorkout({ version, started, isFinished, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, form }: PlannedWorkoutProps): ReactNode {
+export default function PlannedWorkout({ version, started, isFinished, logged, onStart, onStop, onFound, onAllDone, onNext, onSet, onAllSets, onUndo, onRate, form }: PlannedWorkoutProps): ReactNode {
   const [toDo, setToDo] = useState<WorkoutToDo>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
@@ -135,12 +137,13 @@ export default function PlannedWorkout({ version, started, isFinished, logged, o
           done={logged.get(exerciseId)}
           unit={unit}
           isCurrent={exercise === current}
-          canUndo={exerciseId === recentId}
+          isRecent={exerciseId === recentId}
           isSaving={saving}
           changeId={`${id}-${exerciseId}`}
           onSet={() => { void change(exercise, onSet, t('plan.saveFailed')) }}
           onAllSets={() => { void change(exercise, onAllSets, t('plan.saveFailed')) }}
           onUndo={() => { void change(exercise, onUndo, t('plan.undoFailed')) }}
+          onRate={rir => { void change(exercise, rated => onRate(rated, rir), t('plan.rateFailed')) }}
           onToggleForm={() => {
             setOpenId(isOpen ? undefined : exerciseId)
             setClosedId(undefined)

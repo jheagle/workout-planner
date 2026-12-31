@@ -28,7 +28,7 @@ test('a day has its size, and what was done under it', async () => {
   await userEvent.click(await screen.findByText('Past workouts'))
   await userEvent.click(screen.getByText('Friday 2026-12-25'))
   expect(screen.getByText('2 exercises, 4 sets')).toBeVisible()
-  expect(within(screen.getByText('Bench press').closest('li') ?? container).getAllByRole('listitem').map(line => line.textContent)).toEqual(['2 x 8 at 60 kg', '1 x 6 at 65 kg · 0 left'])
+  expect(within(screen.getByText('Bench press').closest('li') ?? container).getAllByRole('listitem').map(line => line.textContent)).toEqual(['2 x 8 at 60 kg', '1 x 6 at 65 kg · 0 reps in reserve'])
   expect(screen.getByText('Unknown exercise')).toBeVisible()
   expect(await axe(container)).toHaveNoViolations()
 })

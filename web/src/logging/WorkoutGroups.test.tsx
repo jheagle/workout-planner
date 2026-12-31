@@ -258,7 +258,7 @@ test('says how many more reps were possible, for that set only', async () => {
   await user.click(left('2'))
   expect(await axe(container)).toHaveNoViolations()
   await press(user, 'Save')
-  expect(await screen.findByText('Saved: Bench Press, 1 x 10 at 135 lbs · 2 left')).toBeInTheDocument()
+  expect(await screen.findByText('Saved: Bench Press, 1 x 10 at 135 lbs · 2 reps in reserve')).toBeInTheDocument()
   await press(user, 'Add another set')
   expect(left('Not sure')).toBeChecked()
   await press(user, 'Save')

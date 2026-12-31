@@ -5,6 +5,7 @@ import type { LoggedLine } from '../../../core/src/logging/types'
 import type { ExerciseToDo } from '../../../core/src/plan/exercisesToDo'
 import type { WeightUnit } from '../../../core/src/units/types'
 import { formatLine } from '../logging/format/formatLine'
+import RepsLeft from '../logging/RepsLeft'
 import PlannedExerciseLine from './PlannedExerciseLine'
 import SetList from './SetList'
 import { t } from '../text/t'
@@ -21,27 +22,30 @@ type PlannedExerciseItemProps = {
   unit: WeightUnit,
   /** The one to do now: its sets are listed, and its button stands out. */
   isCurrent: boolean,
-  /** A set of it was the last thing logged, so it can be taken back. */
-  canUndo: boolean,
+  /** A set of it was the last thing logged: it can be taken back, and asked how it went. */
+  isRecent: boolean,
   isSaving: boolean,
   /** The id of the button that opens the form. */
   changeId: string,
   onSet: () => void,
   onAllSets: () => void,
   onUndo: () => void,
+  /** Say how many reps were in reserve in its last set. */
+  onRate: (rir: number | undefined) => void,
   onToggleForm: () => void,
   /** The form to log a set another way, while it's open. */
   form: ReactNode
 }
 
 /** One exercise of the workout being done: a button for each set, then what else can be done with it. */
-export default function PlannedExerciseItem({ exercise, done, unit, isCurrent, canUndo, isSaving, changeId, onSet, onAllSets, onUndo, onToggleForm, form }: PlannedExerciseItemProps): ReactNode {
+export default function PlannedExerciseItem({ exercise, done, unit, isCurrent, isRecent, isSaving, changeId, onSet, onAllSets, onUndo, onRate, onToggleForm, form }: PlannedExerciseItemProps): ReactNode {
   const { name } = exercise
   const sets = countSets(exercise.lines)
   const lines = done?.lines ?? []
   const setsDone = countSets(lines)
   const isLogged = setsDone >= sets
   const isOpen = Boolean(form)
+  const last = lines.at(-1)
   const lastTap = useRef(-Infinity)
   const tapped = ({ timeStamp }: MouseEvent, action: () => void): void => {
     if (timeStamp - lastTap.current < DOUBLE_TAP_MS) return
@@ -61,8 +65,10 @@ export default function PlannedExerciseItem({ exercise, done, unit, isCurrent, c
         {setsDone === 0 && sets > 1 && <button type="button" className="button-quiet" aria-disabled={isSaving} onClick={onAllSets} {...labelled(t('plan.allSets', { count: sets }))} />}
       </>}
       <button id={changeId} type="button" className="button-quiet" aria-expanded={isOpen} onClick={onToggleForm} {...labelled(t(isOpen ? 'plan.cancel' : isLogged ? 'plan.addLine' : 'plan.change'))} />
-      {canUndo && setsDone > 0 && !isOpen && <button type="button" className="button-quiet" aria-disabled={isSaving} onClick={event => { tapped(event, onUndo) }} {...labelled(t('plan.undoSet', { number: setsDone }))} />}
+      {isRecent && setsDone > 0 && !isOpen && <button type="button" className="button-quiet" aria-disabled={isSaving} onClick={event => { tapped(event, onUndo) }} {...labelled(t('plan.undoSet', { number: setsDone }))} />}
     </span>
+    {/* Below the buttons, so they stay where they are */}
+    {isRecent && last && last.seconds === undefined && !isOpen && <RepsLeft legend={t('repsLeft.legendSet', { number: setsDone })} value={last.rir} onChange={onRate} />}
     {isOpen && <div className="my-2 border-s-4 border-rule ps-3">{form}</div>}
   </li>
 }
