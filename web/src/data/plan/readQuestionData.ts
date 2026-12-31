@@ -4,6 +4,7 @@ import type { EquipmentKey } from '../../../../core/src/gym/types'
 import type { LoggingExercise } from '../../../../core/src/logging/types'
 import { canBeGoal } from '../../../../core/src/planAnswers/canBeGoal'
 import { hasRecentLift } from '../../../../core/src/planAnswers/hasRecentLift'
+import type { MadePlan } from '../../../../core/src/madePlan/types'
 import type { PlanAnswers } from '../../../../core/src/planAnswers/types'
 import type { ExerciseId, Workout } from '../../../../core/src/records/types'
 import { groupBy } from '../../../../core/src/utilities/groupBy'
@@ -12,6 +13,7 @@ import { readExerciseFilters } from '../exercises/readExerciseFilters'
 import { readLoggingExercises } from '../exercises/readLoggingExercises'
 import { fetchSharedData } from '../shared/fetchSharedData'
 import { userStore } from '../store/userStore'
+import { readMadePlan } from './readMadePlan'
 import { readPlanAnswers } from './readPlanAnswers'
 
 const MOST_LOGGED = 5
@@ -19,6 +21,8 @@ const MOST_LOGGED = 5
 /** What the questions before a first plan are asked with. */
 export type QuestionData = {
   answers: PlanAnswers,
+  /** The plan that waits for their choice, if one was made. */
+  madePlan: MadePlan | null,
   /** Every exercise a plan can have, in name order: not the user's own, like in readPlanContext. */
   exercises: LoggingExercise[],
   /** Those that can be a goal. The ones logged most are in both lists, the most logged first. */
@@ -51,6 +55,7 @@ export const readQuestionData = async (today: DateString): Promise<QuestionData>
   const all = exercises.filter(({ _id }) => canBeGoal(needsOf(_id)))
   return {
     answers: readPlanAnswers(store),
+    madePlan: readMadePlan(store),
     exercises,
     lifts: { most: all.filter(lift => timesLogged(lift) > 0).toSorted((a, b) => timesLogged(b) - timesLogged(a)).slice(0, MOST_LOGGED), all },
     filters,

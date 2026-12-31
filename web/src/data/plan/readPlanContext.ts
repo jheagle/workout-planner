@@ -1,6 +1,6 @@
 import { planInput } from '../../../../core/src/planAnswers/planInput'
 import { buildPlanContext } from '../../../../core/src/planner/buildPlanContext'
-import type { PlanContext } from '../../../../core/src/planner/types'
+import type { Goal, PlanContext } from '../../../../core/src/planner/types'
 import type { BodyWeight, Workout } from '../../../../core/src/records/types'
 import { withOwnMuscles } from '../exercises/withOwnMuscles'
 import { fetchSharedData } from '../shared/fetchSharedData'
@@ -14,14 +14,16 @@ import { readPlanAnswers } from './readPlanAnswers'
  * The user's own exercises aren't in it: the app doesn't know what equipment they need, so a plan could ask for one without a
  * weight. What was logged with them still counts for their muscles.
  * @param today - Only its date counts.
+ * @param changes - What this plan's goal has instead of what they answered: a day to start, or a weight on the way to theirs.
  * @returns null while an answer that every plan needs is missing.
  * @throws When the exercises or the user's data can't be read.
  */
-export const readPlanContext = async (today: Date): Promise<PlanContext | null> => {
+export const readPlanContext = async (today: Date, changes: Partial<Pick<Goal, 'startDate' | 'weight'>> = {}): Promise<PlanContext | null> => {
   const [{ exercises, muscles, exerciseMuscle, equipment, exerciseEquipment }, store] = await Promise.all([fetchSharedData(), userStore()])
   const input = planInput(readPlanAnswers(store), readPreferredUnit())
   return input && buildPlanContext({
     ...input,
+    goal: { ...input.goal, ...changes },
     rows: {
       exercises,
       muscles,
