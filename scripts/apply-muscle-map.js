@@ -12,7 +12,7 @@ const index = args.indexOf('--database')
 configure({ databasePath: index === -1 ? 'database/' : args[index + 1] })
 
 applyMuscleMap(query, quote)
-  // Repack, so the page reads each record in one request instead of every entry file
+  // Repack, so a read takes one file for each record instead of every entry file
   .then(report => packDatabase().then(() => report))
   .then(report => {
     console.log(`Muscles: ${report.musclesAdded.length} added, ${report.musclesUpdated.length} updated.`)

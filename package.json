@@ -13,11 +13,9 @@
     "readme": "gulp readme",
     "release": "release-it",
     "release:dry-run": "release-it --dry-run",
-    "sass": "gulp sass",
     "db:pack": "node -e \"import('./assets/js/data/index.js').then(({ packDatabase }) => packDatabase()).then(r => console.log('database/ packed:', r))\"",
     "data:logging": "node scripts/write-logging-data.js",
     "data:backup": "node scripts/write-backup.js",
-    "serve:api": "node server/server.js",
     "plan": "node --env-file-if-exists=$HOME/.config/anthropic/env scripts/generate-plan.js",
     "evals": "node --env-file-if-exists=$HOME/.config/anthropic/env scripts/run-evals.js",
     "test": "gulp testFull",
@@ -52,16 +50,11 @@
     "js-build-tools": "^10.0.0",
     "jsdoc": "^4.0.5",
     "release-it": "^21.1.1",
-    "sharp": "^0.35.6",
     "test-filesystem": "^2.0.0"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "browser-or-node": "^3.0.0",
-    "json-fs-query": "^3.7.0",
-    "si-funciona": "^2.10.0",
-    "treeloom": "^2.0.0",
-    "treeloom-components": "^0.2.0"
+    "json-fs-query": "^3.7.0"
   },
   "standard": {
     "env": [

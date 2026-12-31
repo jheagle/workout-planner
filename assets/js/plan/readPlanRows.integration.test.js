@@ -2,9 +2,8 @@
  * @jest-environment node
  */
 import { setUp } from 'test-filesystem'
-import { query } from '../data/index.js'
+import { query, quote } from '../data/index.js'
 import { createTestDatabase } from '../data/testDatabase.js'
-import { addExercise } from '../data/workoutQueries.js'
 import { buildPlanContext } from '#core/planner/buildPlanContext.ts'
 import { planRequest } from '#core/planner/planRequest.ts'
 import { readPlanRows } from './readPlanRows.js'
@@ -35,7 +34,8 @@ describe('readPlanRows against a real database', () => {
 
   test('an exercise added in the app keeps its name on the device: the plan request has a label and its muscles', async () => {
     const [[chest]] = await query("read muscles where key = 'chest'")
-    await addExercise({ name: 'Press after my surgery', description: 'private' }, [{ muscleId: chest._id, rank: 100 }])
+    const [[added]] = await query("insert exercises values (name = 'Press after my surgery', description = 'private', custom = true)")
+    await query(`insert exercise_muscle values (exercise_id = ${quote(added._id)}, muscle_id = ${quote(chest._id)}, muscle_rank = 100)`)
     const rows = await readPlanRows(query)
     const bench = rows.exercises.find(row => row.name === 'Bench Press')
     const goal = { exerciseId: bench._id, weight: { amount: 135, unit: 'lbs' }, reps: 10, weeks: 8 }

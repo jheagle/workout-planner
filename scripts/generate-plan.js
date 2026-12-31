@@ -18,7 +18,7 @@
  * fallback is asked only when the first model gives no passing plan; --no-fallback turns it off.
  *
  * --save stores a plan that passed every check in the database (plans and planned_workouts), replacing the active
- * plan, and packs the database so the page shows it. --from reads a plan saved earlier with --out instead of calling
+ * plan, and packs the database. --from reads a plan saved earlier with --out instead of calling
  * a model (free): it is checked again against the same goal and start, so give the options it was made with.
  */
 import { readFile, writeFile } from 'node:fs/promises'

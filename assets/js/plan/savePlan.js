@@ -1,7 +1,7 @@
 /**
  * Saving an accepted plan: the plan's weeks become dated rows in planned_workouts, one per exercise, under one row in
  * plans. Only a plan that passed every check is saved (generatePlan's status 'ok'); a newer plan replaces the active
- * one, so the page always shows a single plan.
+ * one, so there's always a single plan.
  * @module savePlan
  */
 import { localDate } from '#core/dates/localDate.ts'
