@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
-import type { SetWeight } from '../../../core/src/gym/types'
 import { QUESTIONS } from '../../../core/src/planAnswers/openQuestion'
 import type { Question } from '../../../core/src/planAnswers/openQuestion'
 import type { PlanAnswers } from '../../../core/src/planAnswers/types'
@@ -8,6 +7,7 @@ import type { QuestionData } from '../data/plan/readQuestionData'
 import { LOCALE } from '../text/locale'
 import { t } from '../text/t'
 import { weekdayName } from './weekdayName'
+import { weightText } from './weightText'
 
 type AnswerSummaryProps = {
   data: QuestionData,
@@ -15,15 +15,15 @@ type AnswerSummaryProps = {
   answers: PlanAnswers,
   /** The last question was just answered: its button is gone. */
   isFocused: boolean,
-  onChange: (question: Question) => void
+  onChange: (question: Question) => void,
+  /** What to do with them. */
+  children: ReactNode
 }
 
 const list = new Intl.ListFormat(LOCALE)
-// As it was typed: 82.25 stays 82.25
-const weightText = ({ amount, unit }: SetWeight): string => `${String(amount)} ${t(`units.${unit}`)}`
 
 /** Everything that was answered, each with a way to change it. */
-export default function AnswerSummary({ data, answers: { goal, liftNow, trainingDays = [], sessionMinutes = 0, equipment = {}, avoid = [], bodyweight }, isFocused, onChange }: AnswerSummaryProps): ReactNode {
+export default function AnswerSummary({ data, answers: { goal, liftNow, trainingDays = [], sessionMinutes = 0, equipment = {}, avoid = [], bodyweight }, isFocused, onChange, children }: AnswerSummaryProps): ReactNode {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (isFocused) heading.current?.focus() }, [isFocused])
 
@@ -54,5 +54,6 @@ export default function AnswerSummary({ data, answers: { goal, liftNow, training
         <button type="button" className="button-quiet -me-3 shrink-0" aria-label={t('questions.changeOne', { name: t(`questions.${question}.title`) })} onClick={() => { onChange(question) }}>{t('questions.change')}</button>
       </li>)}
     </ul>
+    {children}
   </section>
 }

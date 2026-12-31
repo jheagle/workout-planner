@@ -12,7 +12,12 @@ import AnswerSummary from './AnswerSummary'
 import AvoidQuestion from './AvoidQuestion'
 import EquipmentQuestion from './EquipmentQuestion'
 import GoalQuestion from './GoalQuestion'
+import MadePlanCard from './MadePlanCard'
+import MakePlan from './MakePlan'
+import type { PlanChoice } from './MakePlan'
+import MakingPlan from './MakingPlan'
 import type { QuestionProps } from './types'
+import { useMakePlan } from './useMakePlan'
 import WeekQuestion from './WeekQuestion'
 
 const FORMS: Record<Question, (props: QuestionProps) => ReactNode> = {
@@ -47,7 +52,7 @@ function Start({ isAgain, isFocused, onStart }: StartProps): ReactNode {
   </div>
 }
 
-/** The questions before a first plan. They can stop at any of them and go on later. */
+/** The questions before a first plan, and having it made. They can stop at any of them and go on later. */
 export default function PlanQuestions({ version }: {
   /** A new number reads the user's data again, after it changed. */
   version: number
@@ -57,6 +62,15 @@ export default function PlanQuestions({ version }: {
   const [question, setQuestion] = useState<Question>()
   /** A question was answered or left here, so the focus has to go somewhere. */
   const [wasAsked, setWasAsked] = useState(false)
+  /** The first day of the plan, as they filled it in. */
+  const [day, setDay] = useState<string>()
+  /** They went back from the plan that was made to their answers. */
+  const [isBack, setIsBack] = useState(false)
+  const [saveProblem, setSaveProblem] = useState('')
+  const { isMaking, advice, problem, make, stop, forget } = useMakePlan(madePlan => {
+    setData(current => current && { ...current, madePlan })
+    setIsBack(false)
+  })
 
   useEffect(() => {
     let isMounted = true
@@ -70,10 +84,15 @@ export default function PlanQuestions({ version }: {
   if (failed) return <p role="alert" className="card">{t('questions.loadFailed')}</p>
   if (!data) return <p>{t('plan.loading')}</p>
 
-  const { answers } = data
+  const { answers, madePlan } = data
   const ask = (next: Question | undefined): void => {
+    forget()
     setWasAsked(true)
     setQuestion(next)
+  }
+  const save = async (changed: PlanAnswers): Promise<void> => {
+    await savePlanAnswers(changed)
+    setData(current => current && { ...current, answers: { ...current.answers, ...changed } })
   }
 
   if (question) {
@@ -82,16 +101,36 @@ export default function PlanQuestions({ version }: {
       key={question}
       data={data}
       answers={answers}
-      onSave={async changed => {
-        await savePlanAnswers(changed)
-        setData(current => current && { ...current, answers: { ...current.answers, ...changed } })
-      }}
+      onSave={save}
       onNext={changed => { ask(nextOpen({ ...answers, ...changed }, data) ?? undefined) }}
       onBack={() => { ask(QUESTIONS[QUESTIONS.indexOf(question) - 1]) }}
     />
   }
 
+  if (isMaking) return <MakingPlan onStop={stop} />
+  if (madePlan && !isBack) {
+    return <MadePlanCard madePlan={madePlan} exercises={data.exercises} wanted={answers.goal} isFocused={wasAsked} onBack={() => {
+      setWasAsked(true)
+      setIsBack(true)
+    }} />
+  }
+
   const open = nextOpen(answers, data)
-  if (!open) return <AnswerSummary data={data} answers={answers} isFocused={wasAsked} onChange={ask} />
-  return <Start isAgain={answers.goal !== undefined} isFocused={wasAsked} onStart={() => { ask(open) }} />
+  const { goal, trainingDays } = answers
+  if (open || !goal || !trainingDays) return <Start isAgain={goal !== undefined} isFocused={wasAsked} onStart={() => { ask(open ?? 'goal') }} />
+
+  const makeWith = async ({ startDate, changes, isOwnDecision = false }: PlanChoice): Promise<void> => {
+    setWasAsked(true)
+    setSaveProblem('')
+    try {
+      if (changes) await save({ goal: { ...goal, ...changes } })
+    } catch {
+      setSaveProblem(t('questions.saveFailed'))
+      return
+    }
+    await make(startDate, isOwnDecision)
+  }
+  return <AnswerSummary data={data} answers={answers} isFocused={wasAsked && !advice} onChange={ask}>
+    <MakePlan goal={goal} trainingDays={trainingDays} day={day} onDay={setDay} advice={advice} problem={saveProblem || problem} onMake={choice => { void makeWith(choice) }} />
+  </AnswerSummary>
 }
