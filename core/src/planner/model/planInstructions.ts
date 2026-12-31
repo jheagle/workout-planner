@@ -16,6 +16,7 @@ export const planInstructions = (): string => [
   'Rules (code checks every one; a plan that breaks any is sent back):',
   '- One entry in weeks per week of the goal, numbered from 1. At most profile.daysPerWeek training days a week, each on its own dayOfWeek (1 Monday to 7 Sunday); ' +
   'when profile.trainingDays is set, only on those days.',
+  '- Every week runs seven days from firstWeekday, so with firstWeekday 4 it goes from Thursday to Wednesday. List its days in that order.',
   '- exerciseId is an id from context.exercises. Every exercise on profile.mustInclude in every week. ' +
   'When profile.firstExercise is set, every session starts with it (a warm-up). On a day with the goal lift, the goal lift comes next ' +
   '(or first, with no firstExercise): nothing before it.',
@@ -34,7 +35,7 @@ export const planInstructions = (): string => [
   'or at most one load.step less.',
   `- A session fits profile.sessionMinutes: ${String(LIMITS.warmUpMinutes)} minutes of warm-up plus ${String(LIMITS.minutesPerSet)} minutes per set.`,
   `- Weighted sets per muscle (sets x the muscle's share / 100) are at most ${String(LIMITS.maxWeeklySets)} a week. ` +
-  `A muscle with ${String(LIMITS.hardDaySets)} or more weighted sets in a day is worked hard; never hard on two days in a row (Sunday to Monday counts).`,
+  `A muscle with ${String(LIMITS.hardDaySets)} or more weighted sets in a day is worked hard; never hard on two days in a row (the last day of a week and the first day of the next one count).`,
   `- When profile.minDaysPerMuscle is set, every muscle group (exercises[].muscles[].groupId) gets ${String(LIMITS.workedDaySets)}+ weighted set on that many days of each week, except the test week.`,
   '- profile.otherTraining is other training on fixed weekdays. On its day and the day before, the muscle groups it uses get fewer than ' +
   `${String(LIMITS.hardDaySets)} weighted sets each (${Object.entries(ACTIVITY_MUSCLE_GROUPS).map(([activity, groups]) => `${activity}: groups ${groups.join(', ')}`).join('; ')}).`,
