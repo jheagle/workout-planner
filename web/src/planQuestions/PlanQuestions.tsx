@@ -72,7 +72,7 @@ export default function PlanQuestions({ version, plannedUntil, onUsed }: {
   /** They went back from the plan that was made to their answers. */
   const [isBack, setIsBack] = useState(false)
   const [saveProblem, setSaveProblem] = useState('')
-  const { isMaking, advice, problem, make, stop, forget } = useMakePlan(madePlan => {
+  const { isMaking, advice, problem, make, stop, forget } = useMakePlan(data !== undefined, madePlan => {
     setData(current => current && { ...current, madePlan })
     setIsBack(false)
   })

@@ -9,9 +9,13 @@ import { fetchSharedData } from '../shared/fetchSharedData'
 import { forgetStore, userStore } from '../store/userStore'
 import { savePreferredUnit } from '../units/savePreferredUnit'
 import { askPlanner } from './askPlanner'
+import { goOnWithPlan } from './goOnWithPlan'
 import { makePlan } from './makePlan'
+import { Paused } from './Paused'
+import { PlannerProblem } from './PlannerProblem'
 import { readMadePlan } from './readMadePlan'
 import { savePlanAnswers } from './savePlanAnswers'
+import { readWaitingPlan } from './waitingPlan'
 
 vi.mock('../shared/fetchSharedData', () => ({ fetchSharedData: vi.fn() }))
 vi.mock('./askPlanner', () => ({ askPlanner: vi.fn() }))
@@ -89,4 +93,56 @@ test("a plan that comes in after it was stopped isn't kept, and a failed one lea
   vi.mocked(askPlanner).mockRejectedValueOnce(new Error('No plan'))
   await expect(make()).rejects.toThrow('No plan')
   expect(await kept()).toEqual(madePlan)
+})
+
+/** Ask for a plan and leave before it's there. */
+const leave = async (options: Partial<Parameters<typeof makePlan>[0]> = {}) => {
+  const controller = new AbortController()
+  vi.mocked(askPlanner).mockImplementationOnce((_context, _signal, waiting) => {
+    waiting?.onStarted?.('a')
+    const reason = new Paused()
+    controller.abort(reason)
+    return Promise.reject(reason)
+  })
+  await expect(make({ signal: controller.signal, ...options })).rejects.toThrow(Paused)
+}
+
+test('after they left, the same plan is gone on with, for the day it was asked', async () => {
+  await leave()
+  expect(readWaitingPlan()).toMatchObject({ id: 'a', today: '2026-12-30', isOwnDecision: false })
+  // Logging something in between doesn't lose it
+  await saveEntry(testEntry({ date: '2026-12-31', reps: 5, weight: lbs(165) }))
+  const madePlan = await goOnWithPlan(new AbortController().signal)
+  expect(madePlan).toMatchObject({ made: '2026-12-30', schedule: [{ startDate: '2026-12-31' }, {}, {}, {}] })
+  expect(vi.mocked(askPlanner).mock.calls[1]?.[2]?.id).toBe('a')
+  expect(vi.mocked(askPlanner).mock.calls[1]?.[0]).toMatchObject({ goal: vi.mocked(askPlanner).mock.calls[0]?.[0].goal })
+  expect(await kept()).toEqual(madePlan)
+  expect(readWaitingPlan()).toBeUndefined()
+  expect(await goOnWithPlan(new AbortController().signal)).toBeNull()
+})
+
+test('a milestone is gone on with as it was asked', async () => {
+  await savePlanAnswers({ goal: goalOf(190) })
+  await leave({ isOwnDecision: true })
+  expect(JSON.stringify(window.localStorage)).not.toContain('175')
+  expect(await goOnWithPlan(new AbortController().signal)).toMatchObject({ goal: goalOf(175) })
+})
+
+test('asking again waits for the same one, or makes a new one when it is gone', async () => {
+  await leave()
+  vi.mocked(askPlanner).mockRejectedValueOnce(new PlannerProblem('offline'))
+  await expect(make()).rejects.toMatchObject({ reason: 'offline' })
+  expect(readWaitingPlan()?.id).toBe('a')
+  vi.mocked(askPlanner).mockRejectedValueOnce(new PlannerProblem('gone'))
+  await make()
+  expect(vi.mocked(askPlanner).mock.calls.map(call => call[2]?.id)).toEqual([undefined, 'a', 'a', undefined])
+})
+
+test('another choice or a changed answer is not for the plan that was asked', async () => {
+  await leave()
+  await make({ startDate: '2027-01-04' })
+  expect(vi.mocked(askPlanner).mock.calls[1]?.[2]?.id).toBeUndefined()
+  await leave({ startDate: '2027-01-05' })
+  await savePlanAnswers({ sessionMinutes: 45 })
+  expect(readWaitingPlan()).toBeUndefined()
 })

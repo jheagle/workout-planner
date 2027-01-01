@@ -11,13 +11,16 @@ const EXAMPLE_MS = 5000
 
 /**
  * Have a plan made by the server's AI planner. Without a server, or when it has no planner, it's an example, made here.
+ * @param context
+ * @param signal
+ * @param waiting - To go on with one that was asked for, or to hear when it started. An example doesn't use it.
  * @throws {PlannerProblem} When no plan came and they can do something about it.
  * @throws When it's stopped with the signal, or no plan came out.
  */
-export const askPlanner = async (context: PlanContext, signal: AbortSignal): Promise<Pick<MadePlan, 'plan' | 'isExample'>> => {
+export const askPlanner = async (context: PlanContext, signal: AbortSignal, waiting?: Parameters<typeof askServerPlanner>[3]): Promise<Pick<MadePlan, 'plan' | 'isExample'>> => {
   signal.throwIfAborted()
   const address = serverAddress()
-  const plan = address ? await askServerPlanner(address, context, signal) : null
+  const plan = address ? await askServerPlanner(address, context, signal, waiting) : null
   if (plan) return { plan }
   await wait(EXAMPLE_MS, signal)
   return { plan: examplePlan(context, t('made.exampleSummary')), isExample: true }
