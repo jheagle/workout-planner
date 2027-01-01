@@ -17,7 +17,7 @@ let cookies: Record<string, string>
 
 beforeAll(async () => {
   database = await testDatabase()
-  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve() })
+  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve(), log: () => undefined })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   address = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/key`
   stop = () => { server.close(); server.closeAllConnections() }

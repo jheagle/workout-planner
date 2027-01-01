@@ -18,8 +18,8 @@ let bo: UUID
 const cookies: Record<string, string> = {}
 const stops: Array<() => void> = []
 
-const start = async (pool: Pool, report?: (code: string) => void): Promise<string> => {
-  const server = createSyncServer({ pool, app: 'https://app.example', sendMail: () => Promise.resolve(), ...report && { report } })
+const start = async (pool: Pool, log: (line: string) => void = () => undefined): Promise<string> => {
+  const server = createSyncServer({ pool, app: 'https://app.example', sendMail: () => Promise.resolve(), log })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   stops.push(() => { server.close(); server.closeAllConnections() })
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
@@ -136,13 +136,23 @@ describe('the sync server', () => {
     expect((await database.owner.query('select 1 from entries where account = $1', [eve])).rowCount).toBe(0)
   })
 
-  test('a database failure tells the sender nothing, and only its code is reported', async () => {
-    const reported: string[] = []
+  test('a database failure tells the sender only a reference, which is in the log with its code', async () => {
+    const lines: string[] = []
     const secret = 'the values that were sent'
     const broken = { connect: () => Promise.reject(Object.assign(new Error(secret), { code: '08006' })) } as unknown as Pool
-    const response = await post({ entries: wire(makeEntries(randomUUID(), 1, 1)) }, 'ann', 'application/json', await start(broken, code => { reported.push(code) }))
+    const response = await post({ entries: wire(makeEntries(randomUUID(), 1, 1)) }, 'ann', 'application/json', await start(broken, line => { lines.push(line) }))
     expect(response.status).toBe(500)
-    expect(await response.text()).not.toContain(secret)
-    expect(reported).toEqual(['08006'])
+    const body = await response.json() as { reference: string }
+    expect(body).toEqual({ error: 'Something went wrong', reference: expect.stringMatching(/^[B-Z2-9]{3}-[B-Z2-9]{3}$/) as string })
+    expect(lines).toEqual([expect.stringMatching(new RegExp(`^POST /entries 500 \\d+ms ${body.reference} 08006$`)) as string])
+  })
+
+  test('the log has a line for each request, without who it is from or what was sent', async () => {
+    const lines: string[] = []
+    const at = await start(database.pool, line => { lines.push(line) })
+    await fetch(`${at}/entries?after=0`, { headers: { cookie: cookies.ann ?? '' } })
+    await fetch(`${at}/entries?after=0`)
+    await fetch(`${at}/bo@example.com`)
+    expect(lines.map(line => line.replace(/ \d+ms [\w-]+$/, ''))).toEqual(['GET /entries 200', 'GET /entries 401', 'GET other 404'])
   })
 })

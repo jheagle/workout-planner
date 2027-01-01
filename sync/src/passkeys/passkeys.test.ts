@@ -21,7 +21,7 @@ let cookies: Record<string, string>
 
 /** A server with its own counts and challenges. */
 const start = async (): Promise<string> => {
-  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve() })
+  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve(), log: () => undefined })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   stops.push(() => { server.close(); server.closeAllConnections() })
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`

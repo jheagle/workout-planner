@@ -9,6 +9,12 @@ x-locked: &locked
   security_opt:
     - no-new-privileges:true
   pids_limit: 100
+  # The server logs a line for each request: the oldest ones go by themselves
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
 
 services:
   database:
