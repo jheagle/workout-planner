@@ -3,7 +3,7 @@ import type { DateString } from '../../../core/src/dates/types'
 import type { MadePlan } from '../../../core/src/madePlan/types'
 import type { GoalAdvice } from '../../../core/src/planner/goalAdvice'
 import { makePlan } from '../data/plan/makePlan'
-import { t } from '../text/t'
+import { planProblem } from './planProblem'
 
 type Making = {
   isMaking: boolean,
@@ -43,9 +43,9 @@ export const useMakePlan = (onMade: (madePlan: MadePlan) => void): Making => {
       if (signal.aborted) return
       if ('advice' in result) setAdvice(result.advice)
       else onMade(result.madePlan)
-    } catch {
+    } catch (error) {
       if (signal.aborted) return
-      setProblem(t('make.failed'))
+      setProblem(planProblem(error))
     }
     setIsMaking(false)
   }
