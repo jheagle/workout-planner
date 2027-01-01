@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { TextKey } from '../text/catalog'
+import { serverFailure } from '../text/serverFailure'
 import { t } from '../text/t'
 
 type Asking = {
@@ -13,7 +14,7 @@ type Asking = {
 
 /**
  * Asking the server something from a form.
- * @param problemOf - Which text to show for an error.
+ * @param problemOf - Which text to show for an error. One on our server has its own text.
  */
 export const useAsk = (problemOf: (error: unknown) => TextKey): Asking => {
   const [problem, setProblem] = useState('')
@@ -25,7 +26,7 @@ export const useAsk = (problemOf: (error: unknown) => TextKey): Asking => {
     try {
       await question()
     } catch (error) {
-      setProblem(t(problemOf(error)))
+      setProblem(serverFailure(error) ?? t(problemOf(error)))
     } finally {
       setIsBusy(false)
     }

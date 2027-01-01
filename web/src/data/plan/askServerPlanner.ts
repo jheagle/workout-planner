@@ -21,7 +21,7 @@ const MOST_ERRORS = 200
 const isAway = (error: unknown): boolean => !(error instanceof ServerRefusal) || error.status >= 500
 
 const problemOf = (error: unknown): unknown => {
-  if (isAway(error)) return new PlannerProblem('offline')
+  if (isAway(error)) return new PlannerProblem('offline', undefined, { cause: error })
   const { status, until } = error as ServerRefusal
   if (status === 401) return new PlannerProblem('signIn')
   if (status === 409) return new PlannerProblem('busy')

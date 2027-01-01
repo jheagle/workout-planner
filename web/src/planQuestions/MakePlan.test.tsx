@@ -15,6 +15,7 @@ import { PlannerProblem } from '../data/plan/PlannerProblem'
 import { readWaitingPlan } from '../data/plan/waitingPlan'
 import { readPlanAnswers } from '../data/plan/readPlanAnswers'
 import { savePlanAnswers } from '../data/plan/savePlanAnswers'
+import { ServerRefusal } from '../data/sync/askServer'
 import { fetchSharedData } from '../data/shared/fetchSharedData'
 import { userStore } from '../data/store/userStore'
 import { savePreferredUnit } from '../data/units/savePreferredUnit'
@@ -117,6 +118,7 @@ test('when no plan came out it says so, and they can try again', async () => {
 test.each([
   [new PlannerProblem('signIn'), /^Sign in first/],
   [new PlannerProblem('offline'), /^Couldn't reach the server/],
+  [new PlannerProblem('offline', undefined, { cause: new ServerRefusal(500, 'Something went wrong', { reference: '7F3-K2Q' }) }), /^Something went wrong on our server.*7F3-K2Q/],
   [new PlannerProblem('busy'), /^A plan is being made already/],
   [new PlannerProblem('later', new Date(2027, 0, 11, 9)), /^You've had your plans for now.* from Monday 2027-01-11\.$/],
   [new PlannerProblem('checks'), /^None of the plans were safe enough/]

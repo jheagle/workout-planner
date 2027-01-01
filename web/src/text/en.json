@@ -503,6 +503,7 @@
   "account.deleteCancel": "Keep my account",
   "account.deleted": "Your account is deleted. Your workouts are still on this device.",
   "account.tryAgain": "Try again",
+  "problem.server": "Something went wrong on our server, so try again later. Everything on this device is safe. If it goes on, tell us this reference: {reference}.",
   "account.unreachable": "Couldn't reach the server. The rest of the app works without it.",
   "account.wrongEmail": "This doesn't look like an email address.",
   "account.wrongCode": "That didn't work. Check the code, or ask for a new one: they stop working after a while.",

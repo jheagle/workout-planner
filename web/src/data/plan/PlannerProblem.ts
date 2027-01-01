@@ -17,8 +17,8 @@ export class PlannerProblem extends Error {
   /** With 'later': when the next one can be made. */
   readonly until: Date | undefined
 
-  constructor (reason: PlannerProblemReason, until?: Date) {
-    super(reason)
+  constructor (reason: PlannerProblemReason, until?: Date, options?: ErrorOptions) {
+    super(reason, options)
     this.name = 'PlannerProblem'
     this.reason = reason
     this.until = until

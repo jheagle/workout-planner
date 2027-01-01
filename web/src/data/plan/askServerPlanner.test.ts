@@ -83,6 +83,7 @@ test.each([
   ['one is being made', [409, { error: 'A plan is being made already' }], { reason: 'busy' }],
   ['too many plans', [429, { error: 'Wait', until: '2027-01-11T09:00:00.000Z' }], { reason: 'later', until: new Date('2027-01-11T09:00:00.000Z') }],
   ['no connection', new TypeError('Failed to fetch'), { reason: 'offline' }],
+  ['a failure on the server', [500, { error: 'Something went wrong', reference: '7F3-K2Q' }], { reason: 'offline', cause: { reference: '7F3-K2Q' } }],
   ['a wrong request', [400, { error: 'request.goal is missing' }], { message: 'request.goal is missing' }]
 ] as Array<[string, [number, object] | Error, object]>)("%s: it doesn't start", async (_, answer, error) => {
   answers = [answer]

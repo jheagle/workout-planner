@@ -14,6 +14,7 @@ import { isSharedComputer } from '../data/shared/tabKey'
 import { deleteAllData } from '../data/store/deleteAllData'
 import { ServerRefusal } from '../data/sync/askServer'
 import type { TextKey } from '../text/catalog'
+import { serverFailure } from '../text/serverFailure'
 import { t } from '../text/t'
 import SyncStatus from '../sync/SyncStatus'
 import type { Sync } from '../sync/useSync'
@@ -59,7 +60,7 @@ export default function Account({ linkToken, sync, onRemoved }: { linkToken: str
     let isMounted = true
     readAccount().then(
       found => { if (isMounted) { setProblem(''); setEmail(found) } },
-      () => { if (isMounted) setProblem(t('account.unreachable')) })
+      (error: unknown) => { if (isMounted) setProblem(serverFailure(error) ?? t('account.unreachable')) })
     return () => { isMounted = false }
   }, [tries, setProblem])
 

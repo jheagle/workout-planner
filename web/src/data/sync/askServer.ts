@@ -3,11 +3,14 @@ export class ServerRefusal extends Error {
   readonly status: number
   /** When to ask again, if the server said so. */
   readonly until: Date | undefined
+  /** What finds it in the server's log, when something went wrong there: 7F3-K2Q. */
+  readonly reference: string | undefined
 
-  constructor(status: number, reason: string, until?: Date) {
+  constructor(status: number, reason: string, { until, reference }: { until?: Date | undefined, reference?: string | undefined } = {}) {
     super(reason)
     this.status = status
     this.until = until
+    this.reference = reference
   }
 }
 
@@ -18,11 +21,15 @@ export class ServerRefusal extends Error {
  */
 export const askServer = async (url: string, options: RequestInit = {}): Promise<unknown> => {
   const response = await fetch(url, { ...options, credentials: 'same-origin', cache: 'no-store' })
-  const answer = await response.json().catch(() => null) as { error?: unknown, until?: unknown } | null
+  const answer = await response.json().catch(() => null) as { error?: unknown, until?: unknown, reference?: unknown } | null
   if (response.ok) return answer
   throw new ServerRefusal(
     response.status, typeof answer?.error === 'string' ? answer.error : `The sync server answered ${String(response.status)}`,
-    typeof answer?.until === 'string' ? new Date(answer.until) : undefined)
+    {
+      until: typeof answer?.until === 'string' ? new Date(answer.until) : undefined,
+      // Only what looks like one: it's shown as it is
+      reference: typeof answer?.reference === 'string' && /^[\w-]{1,12}$/.test(answer.reference) ? answer.reference : undefined
+    })
 }
 
 /** Send something as JSON (askServer). */
