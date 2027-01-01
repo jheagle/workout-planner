@@ -10,6 +10,8 @@ import { workoutWeight } from '../units/workoutWeight.ts'
 export type ExerciseToDo = {
   exercise_id: ExerciseId,
   name: string,
+  /** What it's done with, when the name doesn't say so (unsaidEquipment). */
+  equipment?: string,
   /** What to do of it, in order. Never empty. */
   lines: LoggedLine[]
 }
@@ -18,6 +20,7 @@ export type ExerciseToDo = {
 export const plannedToDo = (exercises: readonly PlannedExercise[]): ExerciseToDo[] => exercises.map(exercise => ({
   exercise_id: exercise.exercise_id,
   name: exercise.name,
+  ...(exercise.equipment ? { equipment: exercise.equipment } : {}),
   lines: [{ sets: exercise.sets, reps: exercise.reps, weight: workoutWeight(exercise) }]
 }))
 

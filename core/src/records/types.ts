@@ -113,6 +113,8 @@ export type DayKind = 'build' | 'lighter' | 'taper' | 'test'
 export type PlannedExercise = {
   exercise_id: ExerciseId,
   name: string,
+  /** What it's done with, when the name doesn't say so (unsaidEquipment). */
+  equipment?: string,
   sets: number,
   reps: number,
   weight?: NumericString,
