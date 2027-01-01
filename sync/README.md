@@ -179,10 +179,32 @@ docker compose up -d --build --wait server
   network `workout-planner-internal` reaches it at `workout-planner-sync:3200`. It has to serve it on the app's own site, take the `/sync` off the
   address, and add the visitor's address to `X-Forwarded-For`.
 - `OWNER_PASSWORD` only counts when the database is first made. The others can change: start it again after.
-- `docker compose down` keeps the data. With `-v` it's deleted for good. There are no backups yet, so no real accounts.
+- `docker compose down` keeps the data. With `-v` it's deleted for good, and the backups with it.
 - `HOSTING.md` has the steps to put it on a server, with the proxy's settings.
 
 `npm run mail:mock` makes a page that shows how the sign-in email looks.
+
+## Backups
+
+`docker compose run --rm backup` makes one: all of the database, locked with [age](https://age-encryption.org) before it's written.
+**They're on the same server for now and nothing makes them by itself, so they don't help yet when it's lost (WP-51): no real
+accounts before that.**
+
+1. At home, not on the server: `age-keygen -o backup-key.txt`. Keep that file somewhere safe and never on the server. Without it, no
+   backup can ever be opened.
+2. Add to `.env` on the server: `BACKUP_KEY`, the public key it shows (`age1...`), which can only lock. And `BACKUP_PASSWORD`, made like
+   the other passwords.
+3. `docker compose up -d --build --wait server` makes the role for it: it reads everything and changes nothing. Then
+   `docker compose build backup`.
+
+**To restore,** into an empty database only: `docker compose up -d --wait database`, then
+`docker compose run --rm -T restore <name> < backup-key.txt`, and start the server as always. It's all of it or nothing: a damaged
+copy or another key is refused. The key passes through the server's memory, so take it off that computer afterwards.
+
+- **Everyone has to sign in again** after a restore: who was signed in isn't in a backup.
+- **An account deleted after the backup was made comes back with it.** Delete it again first (WP-51 still has to say how).
+
+`npm run test:backup` makes and restores one with made-up accounts.
 
 ## Working on it
 

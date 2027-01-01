@@ -45,6 +45,14 @@ jobs:
             - run: npm run lint
             - run: npm run typecheck
             - run: npm test
+    # A real backup of made-up accounts, restored into an empty database
+    backup:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+            - run: bash sync/backup/test.sh
+
     sync:
         runs-on: ubuntu-latest
         defaults:
