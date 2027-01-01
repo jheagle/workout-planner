@@ -13,6 +13,8 @@ let account: string | null
 let asked: Array<[string, string, unknown]>
 let refuse: Partial<Record<string, number>>
 let isDown: boolean
+/** What the server's answer has when it failed. */
+let reference: unknown
 
 const server = (url: string, { method = 'GET', body }: RequestInit = {}): Promise<Response> => {
   if (!url.startsWith('/sync/')) return Promise.reject(new Error('Not the sync server'))
@@ -21,7 +23,7 @@ const server = (url: string, { method = 'GET', body }: RequestInit = {}): Promis
   const question = `${method} ${url.slice('/sync'.length)}`
   if (method !== 'GET') asked.push([question, document.location.hash, sent])
   const status = refuse[question]
-  if (status) return Promise.resolve(new Response(JSON.stringify({ error: 'In English only' }), { status }))
+  if (status) return Promise.resolve(new Response(JSON.stringify({ error: 'In English only', ...status === 500 && { reference } }), { status }))
   if (question === 'POST /sign-in') return Promise.resolve(Response.json({ request: 'the-request' }))
   if (question === 'POST /session') account = 'ann@example.com'
   if (question === 'DELETE /session') account = null
@@ -33,6 +35,7 @@ beforeEach(() => {
   asked = []
   refuse = {}
   isDown = false
+  reference = undefined
   window.localStorage.clear()
   window.localStorage.setItem('workoutPlanner.introSeen', 'yes')
   vi.stubEnv('VITE_SYNC_SERVER', '/sync')
@@ -166,4 +169,20 @@ test('without a connection it says so, and tries again', async () => {
   isDown = false
   await press('Try again')
   await waitFor(() => { expect(screen.getByLabelText('Email address')).toBeInTheDocument() })
+})
+
+test('when our server failed it says so with the reference, and only with what looks like one', async () => {
+  reference = '7F3-K2Q'
+  refuse['GET /session'] = 500
+  refuse['POST /sign-in'] = 500
+  render(<App />)
+  expect(await screen.findByText(/^Something went wrong on our server.* tell us this reference: 7F3-K2Q\.$/)).toBeInTheDocument()
+  refuse['GET /session'] = undefined
+  await press('Try again')
+  await type('Email address', 'ann@example.com')
+  await press('Send me a code')
+  expect(await screen.findByText(/this reference: 7F3-K2Q\.$/)).toBeInTheDocument()
+  reference = 'call us at example.com'
+  await press('Send me a code')
+  expect(await screen.findByText(/^Couldn't reach the server/)).toBeInTheDocument()
 })
