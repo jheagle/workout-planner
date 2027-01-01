@@ -58,12 +58,48 @@ services:
       PGUSER: postgres
       PGPASSWORD: ${OWNER_PASSWORD}
       SERVER_PASSWORD: ${SERVER_PASSWORD:?Set SERVER_PASSWORD in .env first (openssl rand -hex 32)}
+      # Empty: no backups
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
     networks:
       - database
     mem_limit: 256m
     depends_on:
       database:
         condition: service_healthy
+
+  # Makes one backup, then stops: docker compose run --rm backup
+  backup: &backup
+    <<: *locked
+    profiles:
+      - backup
+    build: backup
+    image: workout-planner-backup
+    restart: "no"
+    environment:
+      PGHOST: database
+      PGDATABASE: sync
+      # Can read everything and change nothing
+      PGUSER: sync_backup
+      PGPASSWORD: ${BACKUP_PASSWORD:-}
+      # Only locks them. The key that opens them is never on the server
+      BACKUP_KEY: ${BACKUP_KEY:-}
+    volumes:
+      - backups:/backups
+    networks:
+      - database
+    mem_limit: 256m
+
+  # Puts one into an empty database: docker compose run --rm -T restore <name> < the secret key
+  restore:
+    <<: *backup
+    entrypoint: ["sh", "/usr/local/bin/restore.sh"]
+    environment:
+      PGHOST: database
+      PGDATABASE: sync
+      PGUSER: postgres
+      PGPASSWORD: ${OWNER_PASSWORD}
+    volumes:
+      - backups:/backups:ro
 
   server:
     <<: *locked
@@ -126,3 +162,5 @@ networks:
 
 volumes:
   database:
+  # On the same server for now, so they don't help yet when it's lost (WP-51)
+  backups:
