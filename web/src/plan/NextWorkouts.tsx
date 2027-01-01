@@ -6,6 +6,7 @@ import type { WeightUnit } from '../../../core/src/units/types'
 import { readPreferredUnit } from '../data/units/readPreferredUnit'
 import type { DateString } from '../../../core/src/dates/types'
 import { localDate } from '../../../core/src/dates/localDate'
+import { readWaitingPlan } from '../data/plan/waitingPlan'
 import { readPlannedDays } from '../data/plan/readPlannedDays'
 import { formatPlannedAmount } from './format/formatPlannedAmount'
 import PlannedExerciseLine from './PlannedExerciseLine'
@@ -66,7 +67,8 @@ function PlannedDayList({ version = 0, onStart, onPlanned, onLoaded }: NextWorko
   const list = useRef<HTMLDivElement>(null)
   /** A plan was used just now, and isn't read yet. */
   const isUsed = useRef(false)
-  const [isReplanning, setIsReplanning] = useState(false)
+  // They come back to a plan that's being made
+  const [isReplanning, setIsReplanning] = useState(() => readWaitingPlan() !== undefined)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 

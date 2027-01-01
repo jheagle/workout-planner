@@ -20,7 +20,7 @@ test("the server's planner makes it", async () => {
   vi.mocked(askServerPlanner).mockResolvedValueOnce(plan)
   const { signal } = new AbortController()
   expect(await askPlanner(context, signal)).toEqual({ plan })
-  expect(askServerPlanner).toHaveBeenCalledWith('/sync', context, signal)
+  expect(askServerPlanner).toHaveBeenCalledWith('/sync', context, signal, undefined)
 })
 
 test.each(['', '/sync'])('without a planner at "%s", an example comes after a while', async address => {

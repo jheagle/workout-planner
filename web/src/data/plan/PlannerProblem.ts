@@ -9,6 +9,8 @@ export type PlannerProblemReason =
   | 'later'
   /** None of the plans passed the checks. */
   | 'checks'
+  /** The server doesn't have it any more: it waited too long, or another device asked for one. */
+  | 'gone'
 
 export class PlannerProblem extends Error {
   readonly reason: PlannerProblemReason

@@ -5,6 +5,7 @@ import { fixtureGoal, fixtureProfile, fixtureRows, fixtureToday, validPlan } fro
 import { hideNames } from '../../../../core/src/planner/hideNames'
 import { planRequest } from '../../../../core/src/planner/planRequest'
 import { askServerPlanner } from './askServerPlanner'
+import { Paused } from './Paused'
 
 const context = buildPlanContext({ goal: fixtureGoal(), profile: fixtureProfile(), rows: fixtureRows(), today: fixtureToday() })
 /** Breaks the rules: its first week is gone. */
@@ -34,8 +35,8 @@ afterEach(() => {
 })
 
 /** Ask, and let the time pass. */
-const ask = async (signal = new AbortController().signal) => {
-  const result = askServerPlanner('/sync', context, signal).then(plan => ({ plan }), (error: unknown) => ({ error }))
+const ask = async (signal = new AbortController().signal, waiting?: Parameters<typeof askServerPlanner>[3]) => {
+  const result = askServerPlanner('/sync', context, signal, waiting).then(plan => ({ plan }), (error: unknown) => ({ error }))
   await vi.runAllTimersAsync()
   return result
 }
@@ -72,6 +73,8 @@ test('after five minutes without the server it gives up', async () => {
   answers = [working(), new TypeError('Failed to fetch')]
   const start = Date.now()
   expect(await ask()).toMatchObject({ error: { reason: 'offline' } })
+  // They can go on with it later
+  expect(methods()).not.toContain('DELETE /sync/plans?id=a')
   expect(Date.now() - start).toBeLessThan(6 * 60_000)
 })
 
@@ -95,8 +98,8 @@ test('a server without a planner gives nothing', async () => {
 test.each([
   ['no plan passed', { status: 'failed', id: 'a', round: 2, reason: 'checks' }, { reason: 'checks' }],
   ['the model failed', { status: 'failed', id: 'a', round: 0, reason: 'refusal' }, { message: 'No plan: refusal' }],
-  ['the server started again', { status: 'none' }, { message: 'The plan is gone' }],
-  ['another device asked', { status: 'working', id: 'b', round: 0 }, { message: 'The plan is gone' }]
+  ['the server started again', { status: 'none' }, { reason: 'gone' }],
+  ['another device asked', { status: 'working', id: 'b', round: 0 }, { reason: 'gone' }]
 ])('%s: it ends', async (_, state, error) => {
   answers = [working(), state]
   expect(await ask()).toMatchObject({ error })
@@ -108,4 +111,19 @@ test('when they stop it, the server hears that too', async () => {
   setTimeout(() => { controller.abort() }, 10_000)
   expect(await ask(controller.signal)).toMatchObject({ error: { name: 'AbortError' } })
   expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/sync/plans?id=a' })
+})
+
+test('when they leave, the server goes on, and later they get that plan without asking again', async () => {
+  answers = [working()]
+  const controller = new AbortController()
+  const onStarted = vi.fn()
+  setTimeout(() => { controller.abort(new Paused()) }, 10_000)
+  expect(await ask(controller.signal, { onStarted })).toMatchObject({ error: expect.any(Paused) as Paused })
+  expect(onStarted).toHaveBeenCalledWith('a')
+  expect(methods()).not.toContain('DELETE /sync/plans?id=a')
+
+  calls = []
+  answers = [made(validPlan())]
+  expect(await ask(undefined, { id: 'a' })).toEqual({ plan: validPlan() })
+  expect(methods()).toEqual(['GET /sync/plans', 'DELETE /sync/plans?id=a'])
 })

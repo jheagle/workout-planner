@@ -10,7 +10,9 @@ import type { SetWeight } from '../../../core/src/gym/types'
 import { examplePlan } from '../../../core/src/madePlan/examplePlan'
 import { saveEntry } from '../data/entries/saveEntry'
 import { askPlanner } from '../data/plan/askPlanner'
+import { Paused } from '../data/plan/Paused'
 import { PlannerProblem } from '../data/plan/PlannerProblem'
+import { readWaitingPlan } from '../data/plan/waitingPlan'
 import { readPlanAnswers } from '../data/plan/readPlanAnswers'
 import { savePlanAnswers } from '../data/plan/savePlanAnswers'
 import { fetchSharedData } from '../data/shared/fetchSharedData'
@@ -87,13 +89,20 @@ test('it can be stopped while they wait', async () => {
   expect(signal?.aborted).toBe(true)
 })
 
-test('leaving the page stops it', async () => {
-  vi.mocked(askPlanner).mockImplementationOnce(() => new Promise(() => undefined))
+test('leaving the page does not stop it, and it goes on once they are back', async () => {
+  vi.mocked(askPlanner).mockImplementationOnce((_context, _signal, waiting) => {
+    waiting?.onStarted?.('a')
+    return new Promise(() => undefined)
+  })
   await open()
   await press('Make my plan')
-  await vi.waitFor(() => { expect(askPlanner).toHaveBeenCalled() })
+  await vi.waitFor(() => { expect(readWaitingPlan()).toBeDefined() })
   cleanup()
-  expect(vi.mocked(askPlanner).mock.calls[0]?.[1].aborted).toBe(true)
+  expect(vi.mocked(askPlanner).mock.calls[0]?.[1].reason).toBeInstanceOf(Paused)
+
+  render(<PlanQuestions version={0} onUsed={vi.fn()} />)
+  await title('Your plan: Bench Press, 175 lbs in 4 weeks')
+  expect(vi.mocked(askPlanner).mock.calls[1]?.[2]?.id).toBe('a')
 })
 
 test('when no plan came out it says so, and they can try again', async () => {
