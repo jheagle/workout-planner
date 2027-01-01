@@ -5,9 +5,12 @@ const all = { APP_ADDRESS: 'https://app.example/', MAIL_FOLDER: '/mail', TESTERS
 
 test('reads the settings', () => {
   expect(readSettings(all)).toEqual({
-    app: 'https://app.example', port: 3200, mailFolder: '/mail', testers: new Set(['ann@example.com', 'bob@example.com'])
+    app: 'https://app.example', port: 3200, mailFolder: '/mail', testers: new Set(['ann@example.com', 'bob@example.com']), planKey: null
   })
   expect(readSettings({ ...all, APP_ADDRESS: 'http://localhost:5173', PORT: '80' })).toMatchObject({ app: 'http://localhost:5173', port: 80 })
+  expect(readSettings({ ...all, ANTHROPIC_API_KEY: ' key ' }).planKey).toBe('key')
+  // What compose passes on when it isn't in .env
+  expect(readSettings({ ...all, ANTHROPIC_API_KEY: '' }).planKey).toBeNull()
 })
 
 test.each([

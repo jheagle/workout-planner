@@ -70,6 +70,11 @@ services:
       APP_ADDRESS: ${APP_ADDRESS:?Set APP_ADDRESS in .env first, where the app is}
       TESTERS: ${TESTERS:?Set TESTERS in .env first, the email addresses that may sign in}
       MAIL_FOLDER: /mail
+      # Empty: no plans
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # The only way out, for the models that write plans
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://way-out:3128
     tmpfs:
       # In memory only, and only for the server's own user
       - /mail:uid=1000,gid=1000,mode=0700,size=1m
@@ -79,18 +84,39 @@ services:
         # The proxy is on other apps' networks too, where "server" could be anyone
         aliases:
           - workout-planner-sync
+      planner:
     mem_limit: 256m
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      way-out:
+        condition: service_started
+
+  # Passes the server's requests on to the AI provider's address, and to no other. It can't read them, and it has no secrets
+  way-out:
+    <<: *locked
+    image: workout-planner-sync
+    command: ["node", "src/wayOut/wayOut.ts"]
+    healthcheck:
+      disable: true
+    networks:
+      - planner
+      - outside
+    mem_limit: 128m
     depends_on:
       setup:
         condition: service_completed_successfully
 
 networks:
-  # Neither has a way out to the internet, and there are no ports. Nothing else joins the first; the proxy joins the second
+  # There are no ports, and only the last one has a way out to the internet. The proxy joins "proxy"; nothing else joins the others
   database:
     internal: true
   proxy:
     name: workout-planner-internal
     internal: true
+  planner:
+    internal: true
+  outside:
 
 volumes:
   database:

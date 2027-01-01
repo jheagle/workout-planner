@@ -44,8 +44,8 @@ when each device signed in, and about which day it was last used, when each pass
 
 ## Plans
 
-The AI planner's part on the server (WP-56, `src/planner`). **It's off:** `startServer` gives the server no planner, so there's no
-`/plans` until the model and a way out to it are there.
+The AI planner's part on the server (WP-56, `src/planner`). **It's off without a key:** when `ANTHROPIC_API_KEY` isn't set, there's
+no `/plans`. The app still shows an example plan; it doesn't ask the server yet.
 
 - A plan request can be read here, unlike everything else. It's kept in memory only, until the phone has the plan and says so,
   or an hour after it was made. Never on disk, and never in a log: a failure is one word.
@@ -55,6 +55,15 @@ The AI planner's part on the server (WP-56, `src/planner`). **It's off:** `start
   starts fresh with two. After that there's no plan, and it doesn't count.
 - When someone stops a plan halfway, the model still finishes: what it cost can't be known otherwise. The answer is dropped.
 - A restart loses what's being made. The phone then hears `"none"`.
+
+### The models, and the way out
+
+- Haiku is asked first, then Opus (`core/src/planner/model/plannerModels.ts`). When Opus declines by mistake, the API may ask
+  another model itself. Haiku doesn't have that, so there the next one in line is Opus.
+- The server has no way to the internet but one: the container `way-out`, a small proxy that only connects to
+  `api.anthropic.com` (`src/wayOut`). What goes through stays encrypted, so it sees neither the key nor a request. It has no
+  secrets, and isn't on the database's network.
+- The SDK tries again by itself when the API is busy. Its log is off, and the API's own words about an error are left out of ours.
 
 ### What plans may cost
 
@@ -155,6 +164,7 @@ let go of it as well: within 30 days (WP-36).
 | `SERVER_PASSWORD` | The server's own, made the same way. Not the same one |
 | `APP_ADDRESS` | Where the app is, for the link in the emails: `https://...` |
 | `TESTERS` | The email addresses that may sign in, with commas between them |
+| `ANTHROPIC_API_KEY` | For the plans, and only for them: a key from its own workspace in the Claude Console, with a monthly spend limit there. Leave it out for no plans |
 
 ```shell
 docker compose up -d --build --wait server
@@ -164,10 +174,11 @@ docker compose up -d --build --wait server
   role in it, then stops. The server never has the owner's password, and doesn't start when it's signed in as the owner.
 - **Emails aren't sent.** They're files in the server's memory, gone when it stops, and only for the addresses in `TESTERS`. The
   others get the same answer and no email. To read them: `docker compose exec server sh -c 'cat /mail/*'`
-- **Nothing is open to the outside.** There are no ports, and the containers can't reach the internet. A proxy that joins the
+- **Nothing is open to the outside.** There are no ports. The containers can't reach the internet either, other than the one address
+  that `way-out` passes on. A proxy that joins the
   network `workout-planner-internal` reaches it at `workout-planner-sync:3200`. It has to serve it on the app's own site, take the `/sync` off the
   address, and add the visitor's address to `X-Forwarded-For`.
-- `OWNER_PASSWORD` only counts when the database is first made. The other three can change: start it again after.
+- `OWNER_PASSWORD` only counts when the database is first made. The others can change: start it again after.
 - `docker compose down` keeps the data. With `-v` it's deleted for good. There are no backups yet, so no real accounts.
 - `HOSTING.md` has the steps to put it on a server, with the proxy's settings.
 
