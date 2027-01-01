@@ -45,7 +45,7 @@ when each device signed in, and about which day it was last used, when each pass
 ## Plans
 
 The AI planner's part on the server (WP-56, `src/planner`). **It's off without a key:** when `ANTHROPIC_API_KEY` isn't set, there's
-no `/plans`. The app still shows an example plan; it doesn't ask the server yet.
+no `/plans`, and the app shows an example.
 
 - A plan request can be read here, unlike everything else. It's kept in memory only, until the phone has the plan and says so,
   or an hour after it was made. Never on disk, and never in a log: a failure is one word.
