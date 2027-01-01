@@ -3,6 +3,7 @@ import type { DateString } from '../../../../core/src/dates/types'
 import type { MadePlan } from '../../../../core/src/madePlan/types'
 import type { GoalAdvice } from '../../../../core/src/planner/goalAdvice'
 import { goalAdvice } from '../../../../core/src/planner/goalAdvice'
+import { serverAddress } from '../account/serverAddress'
 import { userStore } from '../store/userStore'
 import { askPlanner } from './askPlanner'
 import { readMadePlan } from './readMadePlan'
@@ -28,7 +29,8 @@ type Options = {
 export const makePlan = async ({ today, startDate, isOwnDecision, signal }: Options): Promise<{ madePlan: MadePlan } | { advice: GoalAdvice }> => {
   const madeFrom = await readPlanFingerprint(startDate)
   const kept = readMadePlan(await userStore())
-  if (kept?.madeFrom === madeFrom) return { madePlan: kept }
+  // A server may have a planner by now, so an example isn't the answer there
+  if (kept?.madeFrom === madeFrom && !(kept.isExample && serverAddress())) return { madePlan: kept }
 
   const day = startDate ? { startDate } : {}
   const wanted = await readPlanContext(today, day)

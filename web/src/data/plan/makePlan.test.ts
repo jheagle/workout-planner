@@ -51,6 +51,16 @@ test('with nothing changed the kept plan is the answer, also the next day, and n
   expect(askPlanner).toHaveBeenCalledTimes(3)
 })
 
+test("an example that's kept isn't the answer where a server can make a real one", async () => {
+  await make()
+  vi.stubEnv('VITE_SYNC_SERVER', '/sync')
+  vi.mocked(askPlanner).mockImplementation(context => Promise.resolve({ plan: examplePlan(context, 'Real') }))
+  expect(await make()).toMatchObject({ madePlan: { plan: { summary: 'Real' } } })
+  await make()
+  expect(askPlanner).toHaveBeenCalledTimes(2)
+  vi.unstubAllEnvs()
+})
+
 test("a goal that's out of reach isn't asked for, unless they decide to. Then the plan works up to what's within reach", async () => {
   await savePlanAnswers({ goal: goalOf(190) })
   expect(await make()).toEqual({ advice: { weeks: 8, weight: lbs(175), isMilestone: true } })

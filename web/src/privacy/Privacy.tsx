@@ -8,7 +8,7 @@ import { tNodes } from '../text/tNodes'
 const REPOSITORY = 'https://github.com/jheagle/workout-planner'
 const GITHUB_PAGES = 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection'
 
-const LAST_CHANGED = new Date(2026, 11, 31)
+const LAST_CHANGED = new Date(2027, 0, 1)
 
 /** A link that leaves the app, in a tab of its own. */
 const away = (href: string, text: string): ReactNode => <a href={href} target="_blank" rel="noreferrer" className="link">{text}</a>
@@ -33,8 +33,8 @@ const partsOf = (hasAccounts: boolean): readonly Part[] => [
       <p>{tNodes('privacy.others.host', { link: away(GITHUB_PAGES, t('privacy.others.hostLink')) })}</p>
       {hasAccounts && <>
         <h3 className="font-semibold">{t('privacy.plan.title')}</h3>
-        <p>{t('privacy.plan.now')}</p>
-        <p>{t('privacy.plan.later')}</p>
+        <p>{t('privacy.plan.sent')}</p>
+        <p>{t('privacy.plan.kept')}</p>
       </>}
     </>
   },

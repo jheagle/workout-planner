@@ -10,6 +10,7 @@ import type { SetWeight } from '../../../core/src/gym/types'
 import { examplePlan } from '../../../core/src/madePlan/examplePlan'
 import { saveEntry } from '../data/entries/saveEntry'
 import { askPlanner } from '../data/plan/askPlanner'
+import { PlannerProblem } from '../data/plan/PlannerProblem'
 import { readPlanAnswers } from '../data/plan/readPlanAnswers'
 import { savePlanAnswers } from '../data/plan/savePlanAnswers'
 import { fetchSharedData } from '../data/shared/fetchSharedData'
@@ -102,6 +103,19 @@ test('when no plan came out it says so, and they can try again', async () => {
   expect(await screen.findByText(/^Couldn't make your plan/)).toBeInTheDocument()
   await press('Make my plan')
   await title(/^Your plan/)
+})
+
+test.each([
+  [new PlannerProblem('signIn'), /^Sign in first/],
+  [new PlannerProblem('offline'), /^Couldn't reach the server/],
+  [new PlannerProblem('busy'), /^A plan is being made already/],
+  [new PlannerProblem('later', new Date(2027, 0, 11, 9)), /^You've had your plans for now.* from Monday 2027-01-11\.$/],
+  [new PlannerProblem('checks'), /^None of the plans were safe enough/]
+])('it says what they can do about it: %s', async (problem, text) => {
+  vi.mocked(askPlanner).mockRejectedValueOnce(problem)
+  await open()
+  await press('Make my plan')
+  expect(await screen.findByText(text)).toBeInTheDocument()
 })
 
 test('they can pick another day to start, not in the past or far away', async () => {
