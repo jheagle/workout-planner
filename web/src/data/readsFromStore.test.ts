@@ -10,6 +10,7 @@ import { saveExercise } from './exercises/saveExercise'
 import { updateExercise } from './exercises/updateExercise'
 import { readMusclePriority } from './plan/readMusclePriority'
 import { readPlannedDays } from './plan/readPlannedDays'
+import { readWorkoutToDo } from './plan/readWorkoutToDo'
 import { readPastWorkouts } from './progress/readPastWorkouts'
 import { readProgress } from './progress/readProgress'
 import { fetchSharedData } from './shared/fetchSharedData'
@@ -99,4 +100,17 @@ test('past workouts are the ones from before today, with the names of the exerci
   const { workouts, names } = await readPastWorkouts('2026-12-24')
   expect(workouts).toEqual([{ date: '2026-12-14', exercises: [{ exercise_id: BENCH, lines: [{ sets: 1, reps: 5, weight: { amount: 185, unit: 'lbs' } }] }] }])
   expect(names.get(BENCH)).toBe(testShared.exercises.find(({ _id }) => _id === BENCH)?.name)
+})
+
+test('a planned exercise and one done again say what they are done with, when the name does not', async () => {
+  const [barbell] = testShared.equipment
+  vi.mocked(fetchSharedData).mockResolvedValue({ ...testShared, equipment: barbell ? [{ ...barbell, key: 'barbell' }] : [] })
+  const plan = crypto.randomUUID()
+  await put('plans', { _id: plan, created: '2026-12-08', status: 'active' })
+  await put('planned_workouts', { plan_id: plan, date: '2026-12-28', week: 3, kind: 'build', exercise_id: BENCH, sets: 3, reps: 5, order: 1 })
+  await saveEntry(testEntry({ date: '2026-12-21' }))
+  expect((await readPlannedDays('2026-12-24'))[0]?.exercises).toMatchObject([{ name: 'Bench Press', equipment: 'Barbell' }])
+  for (const started of [{ from: 'plan', date: '2026-12-28' }, { from: 'past', date: '2026-12-21' }] as const) {
+    expect((await readWorkoutToDo(started))?.exercises).toMatchObject([{ name: 'Bench Press', equipment: 'Barbell' }])
+  }
 })

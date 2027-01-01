@@ -37,7 +37,7 @@ function PlannedExercisesList({ day, preferredUnit }: { day: PlannedDay; preferr
     {(isOpen || !isLong) && <ol className="divide-y divide-rule">
       {exercises.map(
         (exercise: PlannedExercise): ReactNode =>
-          <li key={exercise.exercise_id} className="py-2"><PlannedExerciseLine name={exercise.name} amount={formatPlannedAmount(exercise, preferredUnit)} /></li>
+          <li key={exercise.exercise_id} className="py-2"><PlannedExerciseLine name={exercise.name} equipment={exercise.equipment} amount={formatPlannedAmount(exercise, preferredUnit)} /></li>
       )}
     </ol>}
     {isLong && <button

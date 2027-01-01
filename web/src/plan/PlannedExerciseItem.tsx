@@ -55,7 +55,7 @@ export default function PlannedExerciseItem({ exercise, done, unit, isCurrent, i
   const labelled = (action: string): { 'aria-label': string, children: string } => ({ 'aria-label': t('plan.action', { action, name }), children: action })
 
   return <li className="grid gap-2 py-3">
-    <PlannedExerciseLine name={name} amount={exercise.lines.map(line => formatLine(line, unit)).join(', ')} />
+    <PlannedExerciseLine name={name} equipment={exercise.equipment} amount={exercise.lines.map(line => formatLine(line, unit)).join(', ')} />
     {done && done.name !== name && !isLogged && <span className="text-sm">{t('plan.instead', { name: done.name })}</span>}
     {!isLogged && (isCurrent || setsDone > 0) && <SetList exercise={exercise} lines={lines} unit={unit} />}
     <span className="flex flex-wrap items-center gap-2">
