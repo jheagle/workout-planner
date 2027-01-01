@@ -8,7 +8,7 @@ const LENGTH = 8
  * A new code to type in. Six digits would be too few: someone who keeps asking for codes for an address and guesses
  * would have a fair chance in a year.
  */
-export const makeCode = (): string => Array.from({ length: LENGTH }, () => LETTERS.charAt(randomInt(LETTERS.length))).join('')
+export const makeCode = (length = LENGTH): string => Array.from({ length }, () => LETTERS.charAt(randomInt(LETTERS.length))).join('')
 
 /** A code in two halves, to read it over more easily. */
 export const showCode = (code: string): string => `${code.slice(0, LENGTH / 2)}-${code.slice(LENGTH / 2)}`

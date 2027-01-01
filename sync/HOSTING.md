@@ -41,6 +41,7 @@ Below, `user@server` is the server and `test.example` the domain.
 - `https://test.example/sync/session` answers `{"email":null}`, and `https://test.example/sync/entries` answers 401.
 - Ask for a code in Settings, read it on the server (README.md, "Running it"), and sign in.
 - With a key for the plans, `docker compose logs server` says `plans on`. `docker compose ps` shows `way-out` running.
+- When someone gives a reference from the app, like `7F3-K2Q`: `docker compose logs server | grep 7F3-K2Q`. The last 30 MB or so is kept.
 - The app is sent compressed: `curl -sI --compressed https://test.example/` shows a `content-encoding`.
 - The other sites still work.
 

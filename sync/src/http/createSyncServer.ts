@@ -39,6 +39,8 @@ import { sendLink } from '../signIn/sendLink.ts'
 import type { SendMail } from '../signIn/types.ts'
 import { useCode } from '../signIn/useCode.ts'
 import { useLink } from '../signIn/useLink.ts'
+import { logLine } from './logLine.ts'
+import { makeReference } from './makeReference.ts'
 import { networkOf } from './networkOf.ts'
 import { rateLimit } from './rateLimit.ts'
 import { readBody } from './readBody.ts'
@@ -55,8 +57,8 @@ export type SyncOptions = {
   planner?: Planner,
   /** Whether our own proxy is in front of it (networkOf). */
   isBehindProxy?: boolean,
-  /** Told about a failure that isn't the request's fault: a code, never what was sent. */
-  report?: (code: string) => void
+  /** Gets a line for each request (logLine). */
+  log?: (line: string) => void
 }
 
 const wholeNumber = (text: string | null, otherwise: number, least: number): number => {
@@ -199,20 +201,26 @@ const send = (response: ServerResponse, status: number, body: unknown): void => 
 export const createSyncServer = (options: SyncOptions): Server => {
   const counts: Counts = { asked: rateLimit(signInLimits.asked, 15), tried: rateLimit(signInLimits.tried, 15), challenged: rateLimit(passkeyLimits.asked, 15) }
   const challenges = createChallenges()
+  const log = options.log ?? (line => { console.log(line) })
   const server = createServer((request, response) => {
+    const [start, reference] = [performance.now(), makeReference()]
+    const finish = (status: number, body: unknown, failure?: string): void => {
+      send(response, status, body)
+      log(logLine({ method: request.method, url: request.url, status, took: performance.now() - start, reference, failure }))
+    }
     answer(request, response, options, counts, challenges).then(
-      body => { send(response, 200, body) },
+      body => { finish(200, body) },
       (error: unknown) => {
         // The rest of a refused body isn't read, so this connection can't take another request
         if (!request.complete) response.setHeader('connection', 'close')
         if (error instanceof Refused) {
-          send(response, error.status, { error: error.message, ...error.until && { until: error.until.toISOString() } })
+          finish(error.status, { error: error.message, ...error.until && { until: error.until.toISOString() } })
           return
         }
         // Only the code: a database error's text can hold the values that were sent
         const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
-        ;(options.report ?? (text => { console.error(`Sync request failed: ${text}`) }))(code)
-        send(response, 500, { error: 'Something went wrong' })
+        // With the reference, someone can tell us which one it was
+        finish(500, { error: 'Something went wrong', reference }, code)
       })
   })
   server.headersTimeout = 10_000

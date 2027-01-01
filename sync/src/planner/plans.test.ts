@@ -64,8 +64,9 @@ beforeEach(async () => {
   reports.length = 0
   ;[haiku, opus] = [madeUpModel('claude-haiku-5-5'), madeUpModel('claude-opus-5-5')]
   const report = (code: string): void => { reports.push(code) }
+  const log = (line: string): void => { reports.push(...line.split(' ').slice(5)) }
   planner = createPlanner(database.pool, [haiku.model, opus.model], report)
-  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve(), planner, report })
+  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve(), planner, log })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   address = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
   stop = () => { server.close(); server.closeAllConnections() }
@@ -372,7 +373,7 @@ describe('what stays private', () => {
 })
 
 test("a server without a planner has no /plans", async () => {
-  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve() })
+  const server = createSyncServer({ pool: database.pool, app: 'https://app.example', sendMail: () => Promise.resolve(), log: () => undefined })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   const response = await fetch(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/plans`)
   server.close()

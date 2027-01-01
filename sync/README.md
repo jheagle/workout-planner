@@ -40,7 +40,7 @@ different entry under a stored one, a second key, a passphrase without a recover
 ## What the server can see
 
 Each account's email address. Which account an entry belongs to, which device wrote it (a random id), its number, its size and when it arrived. Also
-when each device signed in, and about which day it was last used, when each passkey was made and last used, and what its plans cost and when the last ones were made. Never what's in an entry. Failures are reported by their code only, since a database error's text can hold what was sent.
+when each device signed in, and about which day it was last used, when each passkey was made and last used, and what its plans cost and when the last ones were made. Never what's in an entry. The log has a line for each request: its method, path, status, how long it took, and a reference, without who it's from. A failure also has its code, and never its text, since a database error's can hold what was sent. The answer to it has the same `reference`, so someone can tell us which one it was.
 
 ## Plans
 

@@ -18,7 +18,7 @@ const stops: Array<() => void> = []
 /** A server with its own counts. */
 const start = async (options: Partial<SyncOptions> = {}): Promise<string> => {
   const server = createSyncServer({
-    pool: database.pool, app: 'https://app.example', sendMail: mail => { mails.push(mail); return Promise.resolve() }, ...options
+    log: () => undefined, pool: database.pool, app: 'https://app.example', sendMail: mail => { mails.push(mail); return Promise.resolve() }, ...options
   })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   stops.push(() => { server.close(); server.closeAllConnections() })
@@ -244,12 +244,12 @@ describe('signing in by email', () => {
   })
 
   test('an email that could not be sent is reported by its code only', async () => {
-    const report = vi.fn()
+    const log = vi.fn()
     const failure = Object.assign(new Error('no mailbox ann@example.com'), { code: 'EMAIL_DOWN' })
-    const at = await start({ report, sendMail: () => Promise.reject(failure) })
+    const at = await start({ log, sendMail: () => Promise.reject(failure) })
     const response = await ask(at, 'ann@example.com')
-    expect([response.status, await response.json()]).toEqual([500, { error: 'Something went wrong' }])
-    expect(report.mock.calls).toEqual([['EMAIL_DOWN']])
+    expect([response.status, await response.json()]).toEqual([500, { error: 'Something went wrong', reference: expect.any(String) as string }])
+    expect(log.mock.calls).toEqual([[expect.stringMatching(/^POST \/sign-in 500 \d+ms [\w-]{7} EMAIL_DOWN$/)]])
   })
 })
 
