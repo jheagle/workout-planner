@@ -12,13 +12,7 @@ import { parsePlan } from '#core/planner/model/parsePlan.ts'
 import { PlanModelError } from '#core/planner/model/PlanModelError.ts'
 import { readReply } from '#core/planner/model/readReply.ts'
 
-/**
- * The models a plan is asked of, from the LJS-2 evals (2026-12-07): Haiku first (about $0.02 a plan, passes most on
- * the first round), Opus at medium effort when Haiku gives no passing plan (it sometimes thinks past the token
- * limit). Comparisons and costs on LJS-2.
- */
-export const PLANNER = { model: 'claude-haiku-5-5', effort: 'high' }
-export const PLANNER_FALLBACK = { model: 'claude-opus-5-5', effort: 'medium' }
+export { PLANNER, PLANNER_FALLBACK } from '#core/planner/model/plannerModels.ts'
 
 /**
  * Claude as a plan model: structured output with the plan's schema, streamed (a 12-week plan is long), with the

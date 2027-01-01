@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@simplewebauthn/server": "^14.2.1",
     "pg": "^8.23.1"
   },

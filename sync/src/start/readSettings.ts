@@ -7,7 +7,9 @@ export type Settings = {
   /** Where the emails are written. */
   mailFolder: string,
   /** The only addresses that get one. */
-  testers: ReadonlySet<string>
+  testers: ReadonlySet<string>,
+  /** The key for the models that write plans. Without one, there are no plans. */
+  planKey: string | null
 }
 
 const readApp = (text: string): string => {
@@ -32,5 +34,5 @@ export const readSettings = (environment: Readonly<Record<string, string | undef
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT has to be a port number')
   const testers = read('TESTERS').split(',').filter(address => address.trim()).map(email => readEmail({ email }))
   if (!testers.length) throw new Error('TESTERS needs at least one email address')
-  return { app: readApp(read('APP_ADDRESS')), port, mailFolder: read('MAIL_FOLDER'), testers: new Set(testers) }
+  return { app: readApp(read('APP_ADDRESS')), port, mailFolder: read('MAIL_FOLDER'), testers: new Set(testers), planKey: environment.ANTHROPIC_API_KEY?.trim() || null }
 }
