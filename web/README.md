@@ -70,6 +70,15 @@ points at the part of the app with the same `data-tour` name, so keep that attri
 
 The app doesn't use the API server. A new browser starts empty: put a backup back in Settings to have workouts to look at.
 
+## When something breaks
+
+A screen that can't be drawn shows "Something went wrong" (`src/problems/`) in place of an empty page. That, and any error
+nothing else handled, leaves a short note on the device (`src/data/problems/`): the last ten, in the browser's storage.
+
+A note has the time, the kind of error, the screen, and the places in the built code. It never has the error's message,
+which can quote what the user typed. The built file's name in a place says which build it was: build that commit again with
+`npx vite build --sourcemap` to find the line. Nothing is sent.
+
 ## Entries on the phone
 
 The logging screen saves on the device, encrypted (see the next section), so it needs no server or connection. The functions are in
