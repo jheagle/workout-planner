@@ -25,6 +25,7 @@ const partsOf = (hasAccounts: boolean): readonly Part[] => [
       <ul className="grid list-disc gap-2 ps-5">
         <li>{t('privacy.kept.log')}</li>
         <li>{t('privacy.kept.settings')}</li>
+        <li>{t('privacy.kept.problems')}</li>
         {hasAccounts && <li>{t('privacy.account.settings')}</li>}
         <li>{t(hasAccounts ? 'privacy.account.noTracking' : 'privacy.kept.noTracking')}</li>
       </ul>
